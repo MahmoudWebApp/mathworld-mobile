@@ -1,9 +1,9 @@
+import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
 import '../../models/learning_journey.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/repositories_provider.dart';
@@ -135,10 +135,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
       if(!mounted||!_sameOwner)return;
       final pdf=Uint8List.fromList(bytes);
       setState(()=>_preparingPdf=false);
-      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(
-        appBar:AppBar(title:Text(tr('معاينة الشهادة','Certificate preview'))),
-        body:PdfPreview(build:(_)=>pdf,pdfFileName:'mathsuper-certificate-$id-$lang.pdf',canChangePageFormat:false,canChangeOrientation:false,canDebug:false,allowPrinting:true,allowSharing:true),
-      )));
+      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>CertificatePdfPreview(bytes:pdf,fileName:'mathsuper-certificate-$id-$lang.pdf',title:tr('معاينة الشهادة','Certificate preview'),arabic:lang=='ar',canUse:()=>mounted&&_sameOwner)));
     }catch(_){if(mounted&&_sameOwner)setState(()=>_error=true);}
     finally{if(mounted)setState((){_busy=false;_preparingPdf=false;});}
   }
