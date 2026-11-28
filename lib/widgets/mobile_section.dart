@@ -22,7 +22,7 @@ class MobileSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
   const MobileSectionTitle({super.key,required this.title,this.actionLabel,this.onAction});
   @override Widget build(BuildContext context)=>Row(children:[
-    Expanded(child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800))),
+    Expanded(child:ShaderMask(shaderCallback:AppGradients.primary.createShader,blendMode:BlendMode.srcIn,child:Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)))),
     if(actionLabel!=null&&onAction!=null)TextButton(onPressed:onAction,child:Text(actionLabel!)),
   ]);
 }
@@ -36,7 +36,7 @@ class MobileActionRow extends StatelessWidget {
   @override Widget build(BuildContext context)=>ListTile(
     contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:2),
     leading:Container(width:42,height:42,decoration:BoxDecoration(
-      color:color==AppColors.rewardGold?AppColors.pointsSurface:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(12)),
+      color:color==AppColors.rewardGold?Colors.transparent:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(12)),
       child:Icon(icon,color:color,size:23)),
     title:Text(title,style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700)),
     subtitle:subtitle==null?null:Text(subtitle!,style:Theme.of(context).textTheme.bodySmall,maxLines:2,overflow:TextOverflow.ellipsis),

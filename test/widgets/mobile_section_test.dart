@@ -4,6 +4,12 @@ import 'package:mathworld_mobile/widgets/mobile_section.dart';
 import 'package:mathworld_mobile/config/design_tokens.dart';
 
 void main(){
+  testWidgets('shared section title uses branded gradient',(tester)async{
+    await tester.pumpWidget(const MaterialApp(home:Scaffold(body:MobileSectionTitle(title:'Reports'))));
+    final mask=find.descendant(of:find.byType(MobileSectionTitle),matching:find.byType(ShaderMask));
+    expect(mask,findsOneWidget);
+    expect(find.text('Reports'),findsOneWidget);
+  });
   testWidgets('mobile panels use branded borders even with a black outlineVariant',(tester)async{
     for(final brightness in [Brightness.light,Brightness.dark]){
       final scheme=ColorScheme.fromSeed(seedColor:AppColors.brandPurple,brightness:brightness).copyWith(outlineVariant:Colors.black);

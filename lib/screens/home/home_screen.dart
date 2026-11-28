@@ -213,7 +213,7 @@ class _Metric extends StatelessWidget {
   final IconData? icon;
   const _Metric({required this.label,required this.value,required this.color,this.icon});
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Container(padding:color==AppColors.rewardGold?const EdgeInsets.symmetric(horizontal:6,vertical:4):EdgeInsets.zero,decoration:color==AppColors.rewardGold?BoxDecoration(color:AppColors.pointsSurface,borderRadius:BorderRadius.circular(8)):null,child:Row(children:[if(icon!=null)...[Icon(icon,color:color,size:16),const SizedBox(width:4)],Flexible(child:Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis))])),
+    Row(children:[if(icon!=null)...[Icon(icon,color:color,size:16),const SizedBox(width:4)],Flexible(child:Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis))]),
     Text(label,style:Theme.of(context).textTheme.labelSmall,maxLines:2),
   ]);
 }
