@@ -54,7 +54,7 @@ class MobileMedal extends StatelessWidget {
   @override Widget build(BuildContext context)=>SizedBox.square(dimension:size,child:Stack(
     clipBehavior:Clip.none,children:[
       Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(borderRadius:BorderRadius.circular(size*.25),
-        color:AppColors.rewardGold.withValues(alpha:earned&&!locked?.18:.08),
+        color:AppColors.rewardGold.withValues(alpha: earned && !locked ? .18 : .08),
         border:Border.all(color:AppColors.rewardGold.withValues(alpha:.38))),
         child:Center(child:Icon(icon,size:size*.56,color:AppColors.rewardGold)))),
       if(earned)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.check_circle,color:AppColors.success,size:size*.34)),
