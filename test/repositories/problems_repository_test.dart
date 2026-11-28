@@ -7,6 +7,14 @@ import 'package:mathworld_mobile/models/problem_search.dart';
 import 'package:mathworld_mobile/repositories/problems_repository.dart';
 
 void main() {
+  test('notebook requires a matching archive confirmation', () async {
+    final valid=ProblemsRepository(_FakeApiClient(putBody:{'Data':{'ProblemId':9,'IsArchived':true}}));
+    expect(await valid.setErrorNotebookArchive(problemId:9,isArchived:true),isTrue);
+    for(final body in [{'Data':{'ProblemId':9}}, {'Data':{'ProblemId':10,'IsArchived':true}}, {'Data':{'ProblemId':9,'IsArchived':false}}]) {
+      final repository=ProblemsRepository(_FakeApiClient(putBody:body));
+      await expectLater(repository.setErrorNotebookArchive(problemId:9,isArchived:true),throwsFormatException);
+    }
+  });
   test('search parses localized problem previews and pagination', () async {
     final client = _FakeApiClient(
       getBody: {
@@ -91,13 +99,14 @@ void main() {
 class _FakeApiClient implements ApiClient {
   final dynamic getBody;
   final dynamic postBody;
+  final dynamic putBody;
   final StreamController<void> _sessionController =
       StreamController<void>.broadcast();
 
   Map<String, dynamic>? lastQueryParameters;
   Map<String, dynamic>? lastPostData;
 
-  _FakeApiClient({this.getBody, this.postBody});
+  _FakeApiClient({this.getBody, this.postBody,this.putBody});
 
   @override
   Stream<void> get sessionExpiredStream => _sessionController.stream;
@@ -162,6 +171,6 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? data,
     bool handleUnauthorized = true,
   }) {
-    throw UnimplementedError();
+    return Future.value(_response(path,putBody));
   }
 }

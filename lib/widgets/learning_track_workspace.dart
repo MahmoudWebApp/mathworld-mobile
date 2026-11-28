@@ -131,9 +131,15 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
         message:'$name\n\n'+(ar?'يعود تقدم التدريب ودفتر الأخطاء في هذا النطاق فقط إلى البداية. النقاط الدائمة والمفضلة والشهادات وتقدم الصفوف الأخرى محفوظة.':'Only practice progress and review errors in this scope reset. Lifetime points, favorites, certificates and other tracks remain.'),
         cancel:ar?'إلغاء':'Cancel',confirm:ar?'تأكيد':'Confirm');
       if(accepted!=true||!mounted||ref.read(authProvider).user?.id!=actor)return;
-      final selection=ref.read(trackSelectionProvider).valueOrNull;
-      if(selection?['StageId']!=stageId||selection?['TrackId']!=id)throw StateError('Practice scope changed');
-      await ref.read(apiClientProvider).post('/users/practice/reset',data:{'StageId':stageId,'TrackId':id,if(categoryId!=null)'CategoryId':categoryId});
+      final selected=ref.read(trackSelectionProvider);
+      final selection=selected.valueOrNull;
+      if(selected.isLoading||selected.hasError||selection?['StageId']!=stageId||selection?['TrackId']!=id)throw StateError('Practice scope changed');
+      final response=await ref.read(apiClientProvider).post('/users/practice/reset',data:{'StageId':stageId,'TrackId':id,if(categoryId!=null)'CategoryId':categoryId});
+      final result=ApiEnvelope.map(response.data);
+      if(result['PracticeCycleReset']!=true||result['StageId']!=stageId||result['TrackId']!=id||result['CategoryId']!=categoryId||
+        ['ResetProblems','ResetSolved','PreservedFavorites'].any((key)=>result[key] is! int||(result[key] as int)<0)){
+        throw StateError('Practice reset scope not confirmed');
+      }
       if(!mounted||ref.read(authProvider).user?.id!=actor)return;
       ref.invalidate(trackProgressProvider(id));ref.invalidate(trackPracticeProvider);
       ref.invalidate(learningJourneyProvider);ref.invalidate(dashboardProvider);

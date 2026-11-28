@@ -195,7 +195,11 @@ class ProblemsRepository {
 
     final data = ApiEnvelope.map(response.data);
     final value = data['IsArchived'] ?? data['isArchived'];
-    return value is bool ? value : isArchived;
+    final id = data['ProblemId'] ?? data['problemId'];
+    if(value is! bool || value!=isArchived || id!=problemId) {
+      throw const FormatException('Archive confirmation did not match request');
+    }
+    return value;
   }
 
   /// Sets the requested favorite state on the backend.

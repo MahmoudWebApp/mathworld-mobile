@@ -57,6 +57,7 @@ class AppEmptyView extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? action;
+  final Color? iconColor;
 
   const AppEmptyView({
     super.key,
@@ -64,6 +65,7 @@ class AppEmptyView extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.action,
+    this.iconColor,
   });
 
   @override
@@ -79,14 +81,11 @@ class AppEmptyView extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.1),
+                  color: (iconColor ?? Theme.of(context).colorScheme.primary).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon,
-                    size: 34, color: Theme.of(context).colorScheme.primary),
+                    size: 34, color: iconColor ?? Theme.of(context).colorScheme.primary),
               ),
               const SizedBox(height: 16),
               Text(title,

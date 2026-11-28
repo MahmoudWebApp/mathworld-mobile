@@ -50,12 +50,7 @@ class PlatformContactCard extends ConsumerWidget {
                   color:Colors.transparent,
                   borderRadius:BorderRadius.circular(12),
                   clipBehavior:Clip.antiAlias,
-                  child:Ink(decoration:BoxDecoration(gradient:AppGradients.primary,borderRadius:BorderRadius.circular(12)),child:IconButton(
-                  tooltip:ar?link.labelAr:link.labelEn,
-                  style: IconButton.styleFrom(foregroundColor:Colors.white, minimumSize:const Size(48,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
-                  onPressed:()=>_open(context,link.url),
-                  icon:_SocialIcon(url:link.url),
-                ))),
+                  child:_SocialLinkButton(url:link.url, label:ar?link.labelAr:link.labelEn,onPressed:()=>_open(context,link.url))),
               ]),
             ),
           ],
@@ -65,9 +60,42 @@ class PlatformContactCard extends ConsumerWidget {
   }
 }
 
+class _SocialLinkButton extends StatefulWidget {
+  final Uri url;
+  final String label;
+  final VoidCallback onPressed;
+  const _SocialLinkButton({required this.url, required this.label, required this.onPressed});
+  @override
+  State<_SocialLinkButton> createState()=>_SocialLinkButtonState();
+}
+class _SocialLinkButtonState extends State<_SocialLinkButton> {
+  bool active=false;
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip:widget.label,
+      style:IconButton.styleFrom(minimumSize:const Size(48,48),foregroundColor:Theme.of(context).colorScheme.onSurfaceVariant),
+      onPressed:widget.onPressed,
+      icon:MouseRegion(
+        onEnter:(_)=>setState(()=>active=true),
+        onExit:(_)=>setState(()=>active=false),
+        child:Listener(
+          onPointerDown:(_)=>setState(()=>active=true),
+          onPointerUp:(_)=>setState(()=>active=false),
+          onPointerCancel:(_)=>setState(()=>active=false),
+          child:active
+            ? ShaderMask(shaderCallback:AppGradients.primary.createShader,blendMode:BlendMode.srcIn,child:_SocialIcon(url:widget.url,color:Colors.white))
+            : _SocialIcon(url:widget.url,color:Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+}
+
 class _SocialIcon extends StatelessWidget {
   final Uri url;
-  const _SocialIcon({required this.url});
+  final Color color;
+  const _SocialIcon({required this.url,required this.color});
   @override
   Widget build(BuildContext context) {
     final host=url.host.toLowerCase();
@@ -86,7 +114,7 @@ class _SocialIcon extends StatelessWidget {
     }else if(matches('linkedin.com')){
       artwork='<path d="M2 8h4v14H2zM4 1a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 8h4v2c1-2 3-2.5 5-2.5 4 0 4 3 4 6v8.5h-4v-8c0-2-1-3-2.5-3S13 12 13 14v8H9z"/>';
     }
-    if(artwork==null)return const Icon(Icons.open_in_new);
-    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">$artwork</svg>',width:22,height:22,colorFilter:const ColorFilter.mode(Colors.white,BlendMode.srcIn));
+    if(artwork==null)return Icon(Icons.open_in_new,color:color);
+    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">$artwork</svg>',width:22,height:22,colorFilter:ColorFilter.mode(color,BlendMode.srcIn));
   }
 }

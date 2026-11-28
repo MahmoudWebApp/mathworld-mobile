@@ -4,6 +4,12 @@ import 'package:mathworld_mobile/widgets/mobile_section.dart';
 import 'package:mathworld_mobile/config/design_tokens.dart';
 
 void main(){
+  testWidgets('shared section title uses branded gradient',(tester)async{
+    await tester.pumpWidget(const MaterialApp(home:Scaffold(body:MobileSectionTitle(title:'Reports'))));
+    final mask=find.descendant(of:find.byType(MobileSectionTitle),matching:find.byType(ShaderMask));
+    expect(mask,findsOneWidget);
+    expect(find.text('Reports'),findsOneWidget);
+  });
   testWidgets('mobile panels use branded borders even with a black outlineVariant',(tester)async{
     for(final brightness in [Brightness.light,Brightness.dark]){
       final scheme=ColorScheme.fromSeed(seedColor:AppColors.brandPurple,brightness:brightness).copyWith(outlineVariant:Colors.black);
@@ -22,7 +28,7 @@ void main(){
     expect(find.byIcon(Icons.check_circle),findsOneWidget);
     expect(find.byIcon(Icons.emoji_events_rounded),findsOneWidget);
     final boxes=tester.widgetList<DecoratedBox>(find.descendant(of:find.byType(MobileMedal),matching:find.byType(DecoratedBox)));
-    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).gradient is LinearGradient),isTrue);
+    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).borderRadius is BorderRadius&&(b.decoration as BoxDecoration).gradient==null),isTrue);
     expect(tester.takeException(),isNull);
   });
   testWidgets('flat action row fits a narrow screen with large text',(tester)async{

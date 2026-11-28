@@ -67,6 +67,9 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
   final String _languageCode;
   final int? stageId;
   int _loadRevision = 0;
+  // Cache only within this authenticated, stage/language-scoped notifier.
+  final Map<({bool archived,bool due,int page}),({List<ErrorNotebookProblem> items,int total,int dueCount,DateTime at})> _pages = {};
+  ({bool archived,bool due,int page}) get _key => (archived:state.includeArchived,due:state.dueOnly,page:state.page);
 
   ErrorNotebookNotifier({
     required ProblemsRepository repository,
@@ -78,8 +81,14 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
     load();
   }
 
-  Future<void> load({bool retainVisible = false}) async {
+  Future<void> load({bool retainVisible = false,bool allowCached = false}) async {
     final revision = ++_loadRevision;
+    final key = _key;
+    final cached = _pages[key];
+    if(allowCached && cached!=null && DateTime.now().difference(cached.at)<const Duration(seconds:30)){
+      state=state.copyWith(problems:AsyncValue.data(cached.items),total:cached.total,dueCount:cached.dueCount);
+      return;
+    }
     if (!retainVisible || !state.problems.hasValue) {
       state = state.copyWith(problems: const AsyncValue.loading());
     }
@@ -96,6 +105,8 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
       if(!mounted||revision!=_loadRevision)return;
       final last=((result.total+AppConstants.pageSize-1)~/AppConstants.pageSize).clamp(1,10000).toInt();
       if(state.page>last){state=state.copyWith(page:last);await load();return;}
+      if(_pages.length>=12)_pages.remove(_pages.keys.first);
+      _pages[key]=(items:result.items,total:result.total,dueCount:result.dueCount,at:DateTime.now());
       state=state.copyWith(problems:AsyncValue.data(result.items),total:result.total,dueCount:result.dueCount);
     } catch (error, stackTrace) {
       if (!mounted || revision != _loadRevision) return;
@@ -111,18 +122,18 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
     }
 
     state = state.copyWith(includeArchived: value,dueOnly:false,page:1);
-    await load();
+    await load(allowCached:true);
   }
 
   Future<void> setDueOnly(bool value) async {
     if(state.dueOnly==value)return;
     state=state.copyWith(dueOnly:value,page:1);
-    await load();
+    await load(allowCached:true);
   }
   Future<void> setPage(int page) async {
     if(page==state.page||page<1||page>state.totalPages)return;
     state=state.copyWith(page:page);
-    await load();
+    await load(allowCached:true);
   }
 
   Future<void> setArchived({
@@ -138,17 +149,25 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
     );
 
     try {
-      await _repository.setErrorNotebookArchive(
+      final confirmed=await _repository.setErrorNotebookArchive(
         problemId: problemId,
         isArchived: isArchived,
       );
+      if(confirmed!=isArchived)throw const FormatException('Archive state not confirmed');
 
       if (!mounted) return;
+      _pages.clear();
       // Hide the moved row immediately; the authoritative reload refreshes
       // the list and totals without replacing the entire page with skeletons.
       final current = state.problems.valueOrNull;
       if (state.includeArchived != isArchived && current != null && current.any((item) => item.id == problemId)) {
-        state = state.copyWith(problems: AsyncValue.data(current.where((item) => item.id != problemId).toList()));
+        final moved=current.firstWhere((item)=>item.id==problemId);
+        final wasDue=!state.includeArchived&&moved.nextReviewAt!=null&&!moved.nextReviewAt!.isAfter(DateTime.now());
+        state = state.copyWith(
+          problems: AsyncValue.data(current.where((item) => item.id != problemId).toList()),
+          total:(state.total-1).clamp(0,state.total).toInt(),
+          dueCount:wasDue?(state.dueCount-1).clamp(0,state.dueCount).toInt():state.dueCount,
+        );
       }
       await load(retainVisible: true);
     } finally {

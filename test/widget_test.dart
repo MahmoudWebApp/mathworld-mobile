@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('points share the same contrast-aware gold', (tester) async {
+  testWidgets('points share the same yellow gold without requiring a dark chip', (tester) async {
     for(final dark in [false,true]){
       Color? gold;
       await tester.pumpWidget(MaterialApp(themeAnimationDuration:Duration.zero,theme:dark?ThemeData.dark():ThemeData.light(),home:Builder(builder:(context){
@@ -43,9 +43,7 @@ void main() {
         return const SizedBox.shrink();
       })));
       expect(gold,const Color(0xFFFFD700));
-      final foreground=gold!.computeLuminance();
-      final background=AppColors.pointsSurface.computeLuminance();
-      expect((foreground+0.05)/(background+0.05),greaterThanOrEqualTo(4.5));
+
     }
   });
   testWidgets('small loading sections never occupy a full-page skeleton', (tester) async {
