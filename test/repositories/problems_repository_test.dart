@@ -15,6 +15,14 @@ void main() {
       await expectLater(repository.setErrorNotebookArchive(problemId:9,isArchived:true),throwsFormatException);
     }
   });
+  test('notebook sends the original row track even when it is zero', () async {
+    final client=_FakeApiClient(putBody:{'Data':{'ProblemId':9,'IsArchived':true}});
+    final repository=ProblemsRepository(client);
+    for(final track in [0,7]){
+      expect(await repository.setErrorNotebookArchive(problemId:9,isArchived:true,notebookTrackId:track),isTrue);
+      expect(client.lastPutData,{'IsArchived':true,'NotebookTrackId':track});
+    }
+  });
   test('search parses localized problem previews and pagination', () async {
     final client = _FakeApiClient(
       getBody: {
@@ -75,6 +83,24 @@ void main() {
     expect(result.detailedSolution, 'Explanation');
   });
 
+  test('favorite rejects missing or contradictory server confirmation', () async {
+    for (final body in [
+      {'Data': <String, dynamic>{}},
+      {'Data': {'IsFavorite': false}},
+      {'Data': {'IsFavorite': 'true'}},
+    ]) {
+      final repository = ProblemsRepository(_FakeApiClient(postBody: body));
+      await expectLater(
+        repository.setFavorite(problemId: 9, isFavorite: true),
+        throwsFormatException,
+      );
+    }
+    final repository = ProblemsRepository(_FakeApiClient(
+      postBody: {'Data': {'IsFavorite': false}},
+    ));
+    expect(await repository.setFavorite(problemId: 9, isFavorite: false), isFalse);
+  });
+
   test('favorite update sends explicit requested state', () async {
     final client = _FakeApiClient(
       postBody: {
@@ -105,6 +131,7 @@ class _FakeApiClient implements ApiClient {
 
   Map<String, dynamic>? lastQueryParameters;
   Map<String, dynamic>? lastPostData;
+  Map<String, dynamic>? lastPutData;
 
   _FakeApiClient({this.getBody, this.postBody,this.putBody});
 
@@ -171,6 +198,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? data,
     bool handleUnauthorized = true,
   }) {
+    lastPutData=data;
     return Future.value(_response(path,putBody));
   }
 }

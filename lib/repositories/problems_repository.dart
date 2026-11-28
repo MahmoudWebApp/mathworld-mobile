@@ -187,10 +187,11 @@ class ProblemsRepository {
   Future<bool> setErrorNotebookArchive({
     required int problemId,
     required bool isArchived,
+    int? notebookTrackId,
   }) async {
     final response = await _apiService.put(
       '${ApiConstants.errorNotebook}/$problemId/archive',
-      data: {'IsArchived': isArchived},
+      data: {'IsArchived': isArchived, if(notebookTrackId!=null) 'NotebookTrackId':notebookTrackId},
     );
 
     final data = ApiEnvelope.map(response.data);
@@ -218,12 +219,12 @@ class ProblemsRepository {
     final data = ApiEnvelope.data(response.data);
     if (data is Map) {
       final value = data['IsFavorite'] ?? data['isFavorite'];
-      if (value is bool) {
+      if (value is bool && value == isFavorite) {
         return value;
       }
     }
 
-    return isFavorite;
+    throw const FormatException('Favorite state not confirmed');
   }
 
   /// Checks whether a problem is currently in the user's favorites.
