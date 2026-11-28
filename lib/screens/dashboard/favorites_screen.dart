@@ -9,7 +9,6 @@ import '../../providers/user_lists_provider.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
-import '../../widgets/compact_problem_count.dart';
 import '../../widgets/mathworld_pagination.dart';
 
 /// Displays localized favorite problems with consistent spacing.
@@ -87,7 +86,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               );
             }
 
-            final headerOffset = embedded ? 2 : 1;
+            const headerOffset = 1;
 
             return RefreshIndicator(
               onRefresh: () => ref.refresh(favoritesProvider(_page).future),
@@ -103,25 +102,27 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 separatorBuilder: (_, __) =>
                     const SizedBox(height: AppSpacing.lg),
                 itemBuilder: (context, index) {
-                  if (embedded && index == 0) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Text(
-                        'favorites'.tr(),
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
+                  if (index == 0) {
+                    final ar=context.locale.languageCode=='ar';
+                    final count=Row(mainAxisSize:MainAxisSize.min,children:[
+                      Icon(Icons.favorite_rounded,color:AppColors.error,size:19),
+                      const SizedBox(width:6),
+                      Text('${result.total}',style:Theme.of(context).textTheme.titleMedium?.copyWith(color:AppColors.error,fontWeight:FontWeight.w800)),
+                      const SizedBox(width:6),
+                      Flexible(child:Text(ar?'إجمالي المفضلة':'Favorites',style:Theme.of(context).textTheme.labelMedium)),
+                    ]);
+                    return Container(
+                      padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),
+                      decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,borderRadius:BorderRadius.circular(16),border:Border.all(color:Theme.of(context).colorScheme.outlineVariant)),
+                      child:LayoutBuilder(builder:(context,box){
+                        final title=Text('favorites'.tr(),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800));
+                        if(!embedded)return count;
+                        if(box.maxWidth<260||MediaQuery.textScalerOf(context).scale(1)>1.25)return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[title,const SizedBox(height:8),count]);
+                        return Row(children:[Expanded(child:title),const SizedBox(width:8),Flexible(child:count)]);
+                      }),
                     );
                   }
-
-                  if (index == (embedded ? 1 : 0)) {
-                    return CompactProblemCount(
-                      count: result.total,
-                      label: context.locale.languageCode == 'ar'
-                          ? 'إجمالي المفضلة' : 'Favorites',
-                      icon: Icons.favorite_rounded,
-                      accent: AppColors.error,
-                    );
-                  }
+                  if(index==items.length+headerOffset&&result.totalPages<=1)return const SizedBox.shrink();
                   if(index==items.length+headerOffset)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                   final problem = items[index - headerOffset];
                   return ProblemCard(
