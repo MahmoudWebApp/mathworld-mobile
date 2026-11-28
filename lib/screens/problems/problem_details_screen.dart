@@ -317,9 +317,13 @@ class _ProblemContent extends ConsumerWidget {
     final canSelect = state.answerResult == null &&
         (!problem.hasAttempted || state.isRetryMode);
     final solved=state.answerResult?.isCorrect ?? problem.isSolved;
-    Future<void> openResult() async {
+    Future<void> openResult({bool celebrate=false}) async {
       if(!context.mounted)return;
       onResultOpened();
+      if(celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect==true && !MediaQuery.of(context).disableAnimations){
+        await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>const _CorrectAnswerCelebration());
+        if(!context.mounted)return;
+      }
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
         builder:(dialogContext,dialogRef,_) {
           final activeState=dialogRef.watch(problemDetailsProvider(problem.id));
@@ -340,13 +344,13 @@ class _ProblemContent extends ConsumerWidget {
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
           return AlertDialog(
-            title:Text(solved?(isArabic?'أحسنت! إجابة صحيحة':'Well done! Correct answer'):(isArabic?'حاول مرة أخرى':'Try again')),
+            insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
+            titlePadding:const EdgeInsetsDirectional.fromSTEB(16,8,8,4),
+            contentPadding:const EdgeInsets.fromLTRB(16,4,16,12),
+            actionsPadding:const EdgeInsets.fromLTRB(16,0,16,12),
+            title:Row(children:[Expanded(child:Text(solved?(isArabic?'أحسنت!':'Well done!'):(isArabic?'حاول مرة أخرى':'Try again'))),IconButton(tooltip:MaterialLocalizations.of(dialogContext).closeButtonTooltip,onPressed:()=>Navigator.pop(dialogContext),icon:const Icon(Icons.close))]),
             scrollable:true,
             content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              if(solved) Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-                for(final color in [AppColors.rewardGold,AppColors.success,Theme.of(dialogContext).colorScheme.primary,AppColors.rewardGold])
-                  Padding(padding:const EdgeInsets.all(4),child:TweenAnimationBuilder<double>(tween:Tween(begin:0.6,end:1),duration:MediaQuery.of(dialogContext).disableAnimations?Duration.zero:const Duration(milliseconds:450),builder:(_,value,child)=>Transform.scale(scale:value,child:child),child:Icon(Icons.auto_awesome,color:color,size:25))),
-              ]),
               _AnswerResultCard(result:activeState.answerResult!),
               if(solved)...[
                 const SizedBox(height:16),
@@ -407,8 +411,7 @@ class _ProblemContent extends ConsumerWidget {
               if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
             ]),
             actions:[
-              TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(isArabic?'إغلاق':'Close')),
-              if(!isDailyChallenge)TextButton(onPressed:()=>Navigator.pop(dialogContext,'back'),child:Text('back_to_problems'.tr())),
+              if(!isDailyChallenge)OutlinedButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr())),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(solved&&isDailyChallenge)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
               if(solved&&!isDailyChallenge&&hasNext)FilledButton.icon(onPressed:()=>Navigator.pop(dialogContext,'next'),icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
@@ -429,7 +432,7 @@ class _ProblemContent extends ConsumerWidget {
         AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
-        AppSpacing.xxxl,
+        AppSpacing.xxxl + MediaQuery.paddingOf(context).bottom + 24,
       ),
       children: [
         _ProblemHeader(
@@ -495,7 +498,7 @@ class _ProblemContent extends ConsumerWidget {
                 : () async {
                     await onSubmit();
                     if(!context.mounted)return;
-                    if(ref.read(problemDetailsProvider(problem.id)).answerResult!=null)await openResult();
+                    if(ref.read(problemDetailsProvider(problem.id)).answerResult!=null)await openResult(celebrate:true);
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
@@ -627,7 +630,7 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
         :bytes.length>100&&bytes[0]==80&&bytes[1]==75&&bytes[2]==3&&bytes[3]==4;
       if(!valid)throw const FormatException('Invalid export file');
       final mime=format=='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-      final name='MathWorld-question-${widget.problemId}-$lang.$format';
+      final name='MathSuper-question-${widget.problemId}-$lang.$format';
       final box=context.findRenderObject();
       final origin=box is RenderBox&&box.hasSize?box.localToGlobal(Offset.zero)&box.size:null;
       await SharePlus.instance.share(ShareParams(files:[XFile.fromData(Uint8List.fromList(bytes),mimeType:mime,name:name)],fileNameOverrides:[name],sharePositionOrigin:origin));
@@ -642,8 +645,8 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
       Text(ar?'تحميل السؤال والحل':'Download question and solution',style:Theme.of(context).textTheme.titleSmall),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
-        OutlinedButton.icon(onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        OutlinedButton.icon(onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
+        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F),side:const BorderSide(color:Color(0xFFD32F2F))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF185ABD),side:const BorderSide(color:Color(0xFF185ABD))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
       ]),
       if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing document…')],
       if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
@@ -916,6 +919,44 @@ class _InfoPill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CorrectAnswerCelebration extends StatelessWidget {
+  const _CorrectAnswerCelebration();
+  @override
+  Widget build(BuildContext context) {
+    return Center(child:Material(type:MaterialType.transparency,child:Semantics(
+      label:context.locale.languageCode=='ar'?'إجابة صحيحة':'Correct answer',
+      child:TweenAnimationBuilder<double>(
+        tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:850),
+        onEnd:(){if(context.mounted&&ModalRoute.of(context)?.isCurrent==true)Navigator.pop(context);},
+        builder:(context,value,child)=>SizedBox(width:280,height:280,child:Stack(alignment:Alignment.center,children:[
+          Positioned.fill(child:CustomPaint(painter:_CelebrationPainter(value))),
+          Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_circle_rounded,color:AppColors.success,size:86)),
+        ])),
+      ),
+    )));
+  }
+}
+
+class _CelebrationPainter extends CustomPainter {
+  final double progress;
+  const _CelebrationPainter(this.progress);
+  @override
+  void paint(Canvas canvas,Size size) {
+    const colors=[AppColors.brandPurple,AppColors.brandPink,AppColors.rewardGold,AppColors.success];
+    final center=size.center(Offset.zero);
+    for(var i=0;i<32;i++){
+      final vx=((i*37)%101-50)*2.4;
+      final vy=-70.0-(i*19)%100;
+      final position=center+Offset(vx*progress,vy*progress+155*progress*progress);
+      final paint=Paint()..color=colors[i%colors.length].withValues(alpha:(1-progress*.7).clamp(0.0,1.0).toDouble());
+      canvas.save();canvas.translate(position.dx,position.dy);canvas.rotate(progress*(i%5-2));
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4,-2,8,4),const Radius.circular(1)),paint);canvas.restore();
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _CelebrationPainter oldDelegate)=>oldDelegate.progress!=progress;
 }
 
 class _AnswerResultCard extends StatelessWidget {
