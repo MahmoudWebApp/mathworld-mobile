@@ -222,7 +222,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                             category: category, stageId: stage.id, stageOrder: stage.order),
                           onRestart: (user?.role == 'Student' &&
                               (hasFullAccess || access.freeCategoryIds.contains(category.id)) &&
-                              category.problemsCount>0 && (solvedCounts[category.id] ?? 0)==category.problemsCount)
+                              (category.problemsCount ?? 0)>0 && (solvedCounts[category.id] ?? 0)==category.problemsCount)
                             ? () => restartPractice(categoryId: category.id,
                                 name: category.getName(localeCode))
                             : null,
@@ -288,7 +288,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
                       if (user?.role == 'Student' &&
                           journey?.stageId == stage.id &&
-                          categories.isNotEmpty && categories.every((c)=>c.problemsCount>0&&(solvedCounts[c.id]??0)==c.problemsCount) && (hasFullAccess||categories.every((c)=>access.freeCategoryIds.contains(c.id))))
+                          categories.isNotEmpty && categories.every((c)=>(c.problemsCount ?? 0)>0&&(solvedCounts[c.id]??0)==c.problemsCount) && (hasFullAccess||categories.every((c)=>access.freeCategoryIds.contains(c.id))))
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: Align(
