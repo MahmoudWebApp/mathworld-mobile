@@ -197,7 +197,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
             Row(children:[Expanded(child:Text(ar?'التقدم':'Progress')),Text('${trackNumber(p['Solved'])}/${trackNumber(p['ProblemsCount'])} · ${percent.toStringAsFixed(1)}%',style:TextStyle(color:accent,fontWeight:FontWeight.w700))]),
             const SizedBox(height:8),LearningProgressBar(value:percent/100,height:6),
           ])),
-          if(p?['TrackPracticeIsolationEnabled']==true&&stats.values.any((c)=>trackNumber(c['Attempted'])>0))
+          if(p?['TrackPracticeIsolationEnabled']==true&&!progress.isLoading&&!progress.hasError&&trackNumber(p?['ProblemsCount'])>0&&trackNumber(p?['Solved'])==trackNumber(p?['ProblemsCount'])&&categories.every((c)=>stats[trackNumber(c['Id'])]?['IsLocked']==false))
             Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(track,'Name',ar)),icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب الصف':'Restart grade practice'))),
           const SizedBox(height:16),MobileSectionTitle(title:ar?'الفئات التعليمية':'Learning topics'),
         ]))),
@@ -226,7 +226,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
               Row(children:[
                 Expanded(child:TextButton(style:TextButton.styleFrom(foregroundColor:accent,padding:EdgeInsets.zero),onPressed:locked==null?null:()=>open(c),child:Text(locked==true?(ar?'ترقية':'Upgrade'):(ar?'المسائل':'Problems'),maxLines:1,overflow:TextOverflow.ellipsis))),
                 IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'عرض المهارات':'View skills',onPressed:()=>skills(c),icon:Icon(Icons.list_alt_outlined,color:accent,size:20)),
-                if(p?['TrackPracticeIsolationEnabled']==true&&locked==false&&trackNumber(s?['Attempted'])>0)
+                if(p?['TrackPracticeIsolationEnabled']==true&&!progress.isLoading&&!progress.hasError&&locked==false&&count>0&&solved==count)
                   IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'إعادة تدريب الفئة':'Restart topic',onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(c,'Name',ar),categoryId:trackNumber(c['Id'])),icon:Icon(Icons.restart_alt,color:accent,size:20)),
               ]),
             ]))));
