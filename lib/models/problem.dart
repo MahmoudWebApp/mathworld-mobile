@@ -608,6 +608,7 @@ class ProblemAttemptHistory {
 /// Represents one item in the user's error notebook.
 class ErrorNotebookProblem {
   final int id;
+  final int? notebookTrackId;
   final String title;
   final int stageId;
   final String stageName;
@@ -623,6 +624,7 @@ class ErrorNotebookProblem {
 
   const ErrorNotebookProblem({
     required this.id,
+    this.notebookTrackId,
     required this.title,
     required this.stageId,
     required this.stageName,
@@ -643,6 +645,7 @@ class ErrorNotebookProblem {
   }) {
     return ErrorNotebookProblem(
       id: _int(json['Id'] ?? json['id']),
+      notebookTrackId: _nullableInt(json['NotebookTrackId'] ?? json['notebookTrackId']),
       title: localizedString(
         json,
         languageCode: languageCode,
@@ -689,6 +692,7 @@ class ErrorNotebookProblem {
   }) {
     return ErrorNotebookProblem(
       id: id,
+      notebookTrackId: notebookTrackId,
       title: title,
       stageId: stageId,
       stageName: stageName,
