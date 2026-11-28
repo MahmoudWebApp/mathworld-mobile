@@ -75,6 +75,24 @@ void main() {
     expect(result.detailedSolution, 'Explanation');
   });
 
+  test('favorite rejects missing or contradictory server confirmation', () async {
+    for (final body in [
+      {'Data': <String, dynamic>{}},
+      {'Data': {'IsFavorite': false}},
+      {'Data': {'IsFavorite': 'true'}},
+    ]) {
+      final repository = ProblemsRepository(_FakeApiClient(postBody: body));
+      await expectLater(
+        repository.setFavorite(problemId: 9, isFavorite: true),
+        throwsFormatException,
+      );
+    }
+    final repository = ProblemsRepository(_FakeApiClient(
+      postBody: {'Data': {'IsFavorite': false}},
+    ));
+    expect(await repository.setFavorite(problemId: 9, isFavorite: false), isFalse);
+  });
+
   test('favorite update sends explicit requested state', () async {
     final client = _FakeApiClient(
       postBody: {
