@@ -5,6 +5,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/network/api_envelope.dart';
@@ -107,12 +109,18 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     show(await post('$root/start',{'RequestId':request,'CategoryId':category==0?null:category,'Count':count,'DifficultyLevel':difficulty==0?null:difficulty}));
     if(active){request=null;await reload();}
   });
-  Future<void> open(String id)=>run(()async{show(await get('$root/$id'));});
+  Future<void> completeIfReady(Map<String,dynamic> value) async {
+    show(value);
+    if(!active||value['FinishedAtUtc']!=null||value['AbandonedAtUtc']!=null||value['Answered']!=value['Total']||(value['Total'] as num? ?? 0)<=0)return;
+    show(await post('$root/${value['Id']}/finish'));
+    if(active)await reload();
+  }
+  Future<void> open(String id)=>run(()async{await completeIfReady(await get('$root/$id'));});
   Future<void> answer()=>run(()async{
     final e=exam,o=chosen;if(e==null||o==null)return;
-    show(await post('$root/${e['Id']}/answer',{'Position':e['Answered'],'OptionId':o}));
+    await completeIfReady(await post('$root/${e['Id']}/answer',{'Position':e['Answered'],'OptionId':o}));
   });
-  Future<void> finish()=>run(()async{final id=exam?['Id'];if(id==null)return;show(await post('$root/$id/finish'));if(active)await reload();});
+  Future<void> retryCompletion()=>run(()async{final value=exam;if(value!=null)await completeIfReady(value);});
   Future<void> abandon(String id)async{
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text(tr('إلغاء الامتحان','Abandon exam')),content:Text(tr('لن تستطيع استئناف هذا الامتحان.','This exam cannot be resumed.')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(tr('تراجع','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('إلغاء','Abandon')))]));
     if(yes!=true||!active)return;
@@ -126,9 +134,10 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final pdf=Uint8List.fromList(bytes);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder:(ctx)=>Scaffold(
       appBar:AppBar(title:Text(lang=='ar'?'معاينة شهادة الامتحان':'Exam certificate preview')),
+      bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:()async{if(!active)return;final name='MathSuper-exam-$lang.pdf';await SharePlus.instance.share(ShareParams(files:[XFile.fromData(pdf,name:name,mimeType:'application/pdf')],fileNameOverrides:[name]));},icon:const Icon(Icons.download),label:Text(lang=='ar'?'حفظ PDF أو مشاركته':'Save or share PDF')))),
       body:PdfPreview(
         build:(_)=>pdf,
-        pdfFileName:'mathworld-exam-$lang.pdf',
+        pdfFileName:'MathSuper-exam-$lang.pdf',
         canChangePageFormat:false,
         canChangeOrientation:false,
         canDebug:false,
@@ -164,7 +173,12 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         ],
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
-          Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge),
+          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
+            const SizedBox(height:12),
+            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${e['Answered']}/${e['Total']}"),const SizedBox(height:8),LearningProgressBar(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),height:8)],
+          ])),
+          const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
             Text("${e['Score']}/${e['Total']} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
             if(e['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(e['Id'].toString()),icon:const Icon(Icons.download),label:Text(tr('معاينة الشهادة','Preview certificate'))),
@@ -178,14 +192,19 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             if(reviewPages>1)MathWorldPagination(page:reviewPage,pageCount:reviewPages,arabic:ar,onChanged:(p)=>setState(()=>reviewPage=p)),
             TextButton(onPressed:()=>setState(()=>exam=null),child:Text(tr('العودة','Back'))),
           ]else...[
-            Text("${e['Answered']}/${e['Total']}"),
-            LinearProgressIndicator(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),color:AppColors.progressFill((e['Answered'] as num)/(e['Total'] as num)),backgroundColor:AppColors.progressTrack(context)),
+
             if(q!=null)...[
-              RichMathText(text:name(q,'QuestionText')),
+              MobilePanel(child:RichMathText(text:name(q,'QuestionText'))),
+              const SizedBox(height:16),
               for(final o in rows(q['Options']))Card(child:ListTile(selected:chosen==o['Id'],leading:Icon(chosen==o['Id']?Icons.radio_button_checked:Icons.radio_button_unchecked),title:RichMathText(text:o['LatexCode'].toString(),assumeMath:true),onTap:busy?null:()=>setState(()=>chosen=(o['Id'] as num).toInt()))),
+              const SizedBox(height:16),
               FilledButton(onPressed:busy||chosen==null||!premium?null:answer,child:Text(tr('إرسال الإجابة','Submit answer'))),
             ],
-            if(e['Answered']==e['Total'])FilledButton(onPressed:busy||!premium?null:finish,child:Text(tr('إنهاء وتصحيح الامتحان','Finish and grade exam'))),
+            if(e['Answered']==e['Total'])...[
+              if(busy)Text(tr('جاري تصحيح الامتحان…','Grading exam…'))
+              else if(error!=null)OutlinedButton(onPressed:retryCompletion,child:Text(tr('إعادة محاولة الاتصال','Retry connection'))),
+            ],
+            const SizedBox(height:12),
             TextButton(onPressed:busy?null:()=>abandon(e['Id'].toString()),child:Text(tr('إلغاء الامتحان','Abandon exam'))),
           ],
         ]else if(!showHistory&&premium&&s!=null)...[

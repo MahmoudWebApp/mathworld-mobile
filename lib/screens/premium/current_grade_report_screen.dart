@@ -184,13 +184,8 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
     final ar=context.locale.languageCode=='ar';
     setState(()=>_busy=true);
     try {
-      final language=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
-        title:Text(ar?'لغة التقرير':'Report language'),children:[
-          SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'ar'),child:const Text('العربية')),
-          SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'en'),child:const Text('English')),
-        ],
-      ));
-      if(language==null||!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
+      final language=ar?'ar':'en';
+      if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final selected=ref.read(trackSelectionProvider).valueOrNull;
       if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
       final filter=(stageId:stageId>0?stageId:null,categoryId:null as int?,trackId:trackId,days:null as int?);
