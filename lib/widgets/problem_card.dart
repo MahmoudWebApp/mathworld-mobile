@@ -33,7 +33,7 @@ class ProblemCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 36,
@@ -63,56 +63,19 @@ class ProblemCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              // Points star and View action remain at the top corner in
-              // RTL and LTR, including small phones (not below the badges).
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.star_rounded,
-                        size: 17, color: AppColors.pointsGold(context)),
-                      const SizedBox(width: 3),
-                      Text('${problem.points}',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppColors.pointsGold(context), fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                  if (problem.isSolved)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Icon(Icons.check_circle_rounded,
-                        color: AppColors.success, size: 18),
-                    ),
-                  if (problem.isFavorite)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Icon(Icons.favorite_rounded,
-                        color: AppColors.error, size: 18),
-                    ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(Localizations.localeOf(context).languageCode == 'ar' ? 'عرض' : 'View',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: stageAccent, fontWeight: FontWeight.w800)),
-                      const SizedBox(width: 3),
-                      LayoutUtils.forwardIcon(context,
-                        size: 17, color: stageAccent),
-                    ],
-                  ),
-                ],
-              ),
+              Row(mainAxisSize:MainAxisSize.min,children:[
+                Icon(Icons.star_rounded,size:17,color:AppColors.pointsGold(context)),
+                const SizedBox(width:3),
+                Text('${problem.points}',style:Theme.of(context).textTheme.labelMedium?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
+              ]),
             ],
           ),
-          if (problem.progressKnown || showCategory) const SizedBox(height: AppSpacing.sm),
-          if (problem.progressKnown || showCategory) Wrap(
+          if ((problem.progressKnown&&!problem.isSolved) || showCategory) const SizedBox(height: AppSpacing.sm),
+          if ((problem.progressKnown&&!problem.isSolved) || showCategory) Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              if (problem.progressKnown) _MetaPill(
+              if (problem.progressKnown&&!problem.isSolved) _MetaPill(
                 icon: problem.isSolved
                     ? Icons.check_circle_outline_rounded
                     : problem.hasAttempted
@@ -141,6 +104,14 @@ class ProblemCard extends StatelessWidget {
 
             ],
           ),
+          const SizedBox(height:AppSpacing.sm),
+          Row(children:[
+            if(problem.isSolved) Semantics(label:Localizations.localeOf(context).languageCode=='ar'?'محلولة':'Solved',child:const Icon(Icons.check_circle_rounded,color:AppColors.success,size:20)),
+            if(problem.isFavorite) const Padding(padding:EdgeInsetsDirectional.only(start:6),child:Icon(Icons.favorite_rounded,color:AppColors.error,size:18)),
+            const Spacer(),
+            Text(Localizations.localeOf(context).languageCode=='ar'?'عرض':'View',style:Theme.of(context).textTheme.labelMedium?.copyWith(color:stageAccent,fontWeight:FontWeight.w800)),
+            const SizedBox(width:4),LayoutUtils.forwardIcon(context,size:17,color:stageAccent),
+          ]),
         ],
       ),
     );
