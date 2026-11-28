@@ -189,6 +189,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                                 await notifier.setArchived(
                                   problemId: problem.id,
                                   isArchived: !problem.isArchived,
+                                  notebookTrackId: problem.notebookTrackId,
                                 );
                               } catch (error) {
                                 if (!context.mounted) {
