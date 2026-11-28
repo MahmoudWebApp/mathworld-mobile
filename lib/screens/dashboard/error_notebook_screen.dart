@@ -112,7 +112,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                         ),
                         Expanded(child: _buildNotebookList(
                           context, visible, hasFilter, notifier,
-                          state.busyProblemIds,state.page,state.totalPages,
+                          state.busyProblemIds,state.page,state.totalPages,state.includeArchived,
                         )),
                       ],
                     );
@@ -131,7 +131,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
     List<ErrorNotebookProblem> problems,
     bool hasFilter,
     ErrorNotebookNotifier notifier,
-    Set<int> busyProblemIds,int page,int totalPages,
+    Set<int> busyProblemIds,int page,int totalPages,bool includeArchived,
   ) {
     if (problems.isEmpty) {
       return RefreshIndicator(
@@ -142,7 +142,9 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           children: [
                             AppEmptyView(
                               icon: Icons.auto_stories_outlined,
-                              title: 'error_notebook_empty'.tr(),
+                              title: includeArchived
+                                  ? (context.locale.languageCode=='ar'?'لا توجد مسائل مؤرشفة':'No archived problems')
+                                  : 'error_notebook_empty'.tr(),
                               subtitle: hasFilter
                                   ? (context.locale.languageCode == 'ar'
                                       ? 'لا توجد مسائل مطابقة لهذه التصفية.'
