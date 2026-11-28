@@ -758,7 +758,11 @@ class _ProblemHeader extends StatelessWidget {
         Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
           Expanded(child:Wrap(spacing:AppSpacing.sm,runSpacing:AppSpacing.sm,crossAxisAlignment:WrapCrossAlignment.center,children:[
             _InfoPill(icon:Icons.category_outlined,label:problem.categoryName,color:AppColors.stageForIdentity(problem.stageId,problem.stageName)),
-            _InfoPill(icon:Icons.star_rounded,label:'points_value'.tr(namedArgs:{'count':'${problem.points}'}),color:AppColors.pointsGold(context)),
+            Semantics(
+              label: 'points_value'.tr(namedArgs: {'count': '${problem.points}'}),
+              excludeSemantics: true,
+              child: _InfoPill(icon: Icons.star_rounded, label: '${problem.points}', color: AppColors.pointsGold(context)),
+            ),
           ])),
           const SizedBox(width:AppSpacing.sm),
             IconButton.filledTonal(
