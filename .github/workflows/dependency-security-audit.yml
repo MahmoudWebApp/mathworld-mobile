@@ -1,0 +1,32 @@
+name: Flutter dependency security review
+
+on:
+  pull_request:
+    paths:
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/dependency-security-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.10'
+          cache: true
+      - name: Review locked package resolution and pub security warnings
+        run: flutter pub get --enforce-lockfile
+      - name: Report direct and transitive package update candidates
+        run: flutter pub outdated --show-all
+      - name: Confirm lockfile was not changed
+        run: git diff --exit-code -- pubspec.lock
