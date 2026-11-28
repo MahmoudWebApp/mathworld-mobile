@@ -172,8 +172,10 @@ class ProblemsRepository {
       'includeArchived':includeArchived,'stageId':stageId,'dueOnly':dueOnly,
       'page':page,'pageSize':AppConstants.pageSize,
     });
-    final total=int.tryParse(response.headers.value('x-total-count')??'');
-    final due=int.tryParse(response.headers.value('x-due-count')??'');
+    final body=response.data;
+    final meta=body is Map ? (body['Meta']??body['meta']) : null;
+    final total=int.tryParse(response.headers.value('x-total-count')??'')??(meta is Map?int.tryParse('${meta['Total']??meta['total']}'):null);
+    final due=int.tryParse(response.headers.value('x-due-count')??'')??(meta is Map?int.tryParse('${meta['DueCount']??meta['dueCount']}'):null);
     final items=ApiEnvelope.list(response.data).whereType<Map>().map(
       (x)=>ErrorNotebookProblem.fromJson(Map<String,dynamic>.from(x),languageCode:languageCode),
     ).toList();
