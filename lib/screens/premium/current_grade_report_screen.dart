@@ -1,6 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../providers/premium_analytics_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/network/api_envelope.dart';
@@ -58,17 +61,18 @@ class CurrentGradeReportScreen extends ConsumerWidget {
                 :localizedErrorMessage(e);
             return AppErrorView(message:message,onRetry:(){ref.invalidate(trackSelectionProvider);ref.invalidate(currentGradeReportProvider);});
           },
-          data:(p)=>CurrentGradeReportBody(report:p,ar:ar,onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}}),
+          data:(p)=>CurrentGradeReportBody(report:p,ar:ar,exportActions:_GradeExportActions(key:ValueKey(p['TrackId']),trackId:trackNumber(p['TrackId']),stageId:trackNumber(p['StageId'])),onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}}),
         ),
       ))));
   }
 }
 
 class CurrentGradeReportBody extends StatefulWidget {
-  const CurrentGradeReportBody({super.key,required this.report,required this.ar,required this.onRefresh});
+  const CurrentGradeReportBody({super.key,required this.report,required this.ar,required this.onRefresh,this.exportActions});
   final Map<String,dynamic> report;
   final bool ar;
   final Future<void> Function() onRefresh;
+  final Widget? exportActions;
   @override State<CurrentGradeReportBody> createState()=>_CurrentGradeReportBodyState();
 }
 class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
@@ -126,6 +130,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
           tile(ar?'النقاط المكتسبة':'Earned points',p['Points'],Icons.star_rounded,gold),
           tile(ar?'المحاولات المسجلة':'Recorded attempts',p['Attempts'],Icons.history,colors.primary),
         ]),
+        if(widget.exportActions!=null)...[const SizedBox(height:12),widget.exportActions!],
         const SizedBox(height:12),
         MobilePanel(padding:EdgeInsets.zero,child:ExpansionTile(
           initiallyExpanded:false,
@@ -159,5 +164,62 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
       final date=DateTime.tryParse(a['SubmittedAtUtc']?.toString()??'')?.toLocal();
       return Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(padding:EdgeInsets.zero,child:ListTile(leading:Icon(correct?Icons.check_circle_outline:Icons.cancel_outlined,color:correct?AppColors.success:theme.colorScheme.error),title:Text(trackText(a,'Title',ar),maxLines:2,overflow:TextOverflow.ellipsis),subtitle:Text(date==null?'—':DateFormat.yMMMd(Localizations.localeOf(context).languageCode).add_jm().format(date)),trailing:Text('+${a['PointsEarned']??0}',style:TextStyle(color:gold,fontWeight:FontWeight.bold)))));
     }));
+  }
+}
+
+class _GradeExportActions extends ConsumerStatefulWidget {
+  final int trackId,stageId;
+  const _GradeExportActions({super.key,required this.trackId,required this.stageId});
+  @override
+  ConsumerState<_GradeExportActions> createState()=>_GradeExportActionsState();
+}
+class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
+  bool _busy=false;
+  Future<void> _export(bool pdf) async {
+    if(_busy||widget.trackId<=0||ref.read(studentPremiumProvider).valueOrNull!=true)return;
+    final owner=ref.read(authProvider).user?.id;
+    if(owner==null)return;
+    final trackId=widget.trackId;
+    final stageId=widget.stageId;
+    final ar=context.locale.languageCode=='ar';
+    setState(()=>_busy=true);
+    try {
+      final language=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
+        title:Text(ar?'لغة التقرير':'Report language'),children:[
+          SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'ar'),child:const Text('العربية')),
+          SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'en'),child:const Text('English')),
+        ],
+      ));
+      if(language==null||!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
+      final selected=ref.read(trackSelectionProvider).valueOrNull;
+      if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
+      final filter=(stageId:stageId>0?stageId:null,categoryId:null as int?,trackId:trackId,days:null as int?);
+      final service=ref.read(premiumAnalyticsServiceProvider);
+      final bytes=pdf?await service.exportPdf(language:language,filter:filter):await service.exportXlsx(language:language,filter:filter);
+      if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
+      final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';
+      final box=context.findRenderObject();
+      await SharePlus.instance.share(ShareParams(
+        files:[XFile.fromData(bytes,name:name,mimeType:pdf?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
+        fileNameOverrides:[name],subject:'MathSuper',
+        sharePositionOrigin:box is RenderBox?box.localToGlobal(Offset.zero)&box.size:null,
+      ));
+    }catch(error){
+      if(mounted&&ref.read(authProvider).user?.id==owner)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ar?'تعذّر تجهيز التقرير، حاول مرة أخرى.':'Could not prepare the report. Please retry.')));
+    }finally{if(mounted)setState(()=>_busy=false);}
+  }
+  @override
+  Widget build(BuildContext context){
+    final ar=context.locale.languageCode=='ar';
+    if(widget.trackId<=0)return const SizedBox.shrink();
+    return MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      MobileSectionTitle(title:ar?'تحميل تحليلات الصف الحالي':'Download current grade analytics'),
+      const SizedBox(height:8),
+      Wrap(spacing:8,runSpacing:8,children:[
+        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F)),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF217346)),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
+      ]),
+      if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing file…')],
+    ]));
   }
 }
