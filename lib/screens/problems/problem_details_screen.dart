@@ -755,11 +755,12 @@ class _ProblemHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Spacer(),
-            const SizedBox(width: AppSpacing.sm),
+        Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+          Expanded(child:Wrap(spacing:AppSpacing.sm,runSpacing:AppSpacing.sm,crossAxisAlignment:WrapCrossAlignment.center,children:[
+            _InfoPill(icon:Icons.category_outlined,label:problem.categoryName,color:AppColors.stageForIdentity(problem.stageId,problem.stageName)),
+            _InfoPill(icon:Icons.star_rounded,label:'points_value'.tr(namedArgs:{'count':'${problem.points}'}),color:AppColors.pointsGold(context)),
+          ])),
+          const SizedBox(width:AppSpacing.sm),
             IconButton.filledTonal(
               iconSize: 28,
               style: IconButton.styleFrom(
@@ -783,27 +784,7 @@ class _ProblemHeader extends StatelessWidget {
                       color: AppColors.error,
                     ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            _InfoPill(
-              icon: Icons.category_outlined,
-              label: problem.categoryName,
-              color: AppColors.stageForIdentity(problem.stageId, problem.stageName),
-            ),
-            _InfoPill(
-              icon: Icons.star_rounded,
-              label: 'points_value'.tr(
-                namedArgs: {'count': '${problem.points}'},
-              ),
-              color: AppColors.pointsGold(context),
-            ),
-          ],
-        ),
+        ]),
       ],
     );
   }
@@ -897,8 +878,8 @@ class _InfoPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveColor = color ?? Theme.of(context).colorScheme.primary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
+      padding: icon == Icons.star_rounded ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: icon == Icons.star_rounded ? null : BoxDecoration(
         color: effectiveColor.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: effectiveColor.withValues(alpha: 0.18)),
@@ -908,13 +889,13 @@ class _InfoPill extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: effectiveColor),
           const SizedBox(width: 5),
-          Text(
+          Flexible(child:Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: icon == Icons.star_rounded ? effectiveColor : null,
+                  color: effectiveColor,
                 ),
-          ),
+          )),
         ],
       ),
     );

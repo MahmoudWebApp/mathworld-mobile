@@ -53,11 +53,10 @@ class MobileMedal extends StatelessWidget {
   const MobileMedal({super.key,required this.icon,this.earned=false,this.locked=false,this.size=48});
   @override Widget build(BuildContext context)=>SizedBox.square(dimension:size,child:Stack(
     clipBehavior:Clip.none,children:[
-      Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(shape:BoxShape.circle,
-        gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
-          colors:locked?[const Color(0xFFEEE9DC),const Color(0xFFC9BFA7)]:const [Color(0xFFFFF0A3),Color(0xFFF5C518),Color(0xFFD89A08)]),
-        border:Border.all(color:locked?const Color(0xFF9E9279):const Color(0xFFD39A13),width:1.5)),
-        child:Center(child:Icon(icon,size:size*.52,color:const Color(0xFF795000))))),
+      Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(borderRadius:BorderRadius.circular(size*.25),
+        color:AppColors.rewardGold.withValues(alpha:earned&&!locked?.18:.08),
+        border:Border.all(color:AppColors.rewardGold.withValues(alpha:.38))),
+        child:Center(child:Icon(icon,size:size*.56,color:AppColors.rewardGold)))),
       if(earned)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.check_circle,color:AppColors.success,size:size*.34)),
       if(locked)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.lock_rounded,color:Theme.of(context).colorScheme.onSurfaceVariant,size:size*.32)),
     ],

@@ -28,7 +28,7 @@ void main(){
     expect(find.byIcon(Icons.check_circle),findsOneWidget);
     expect(find.byIcon(Icons.emoji_events_rounded),findsOneWidget);
     final boxes=tester.widgetList<DecoratedBox>(find.descendant(of:find.byType(MobileMedal),matching:find.byType(DecoratedBox)));
-    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).gradient is LinearGradient),isTrue);
+    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).borderRadius is BorderRadius&&(b.decoration as BoxDecoration).gradient==null),isTrue);
     expect(tester.takeException(),isNull);
   });
   testWidgets('flat action row fits a narrow screen with large text',(tester)async{

@@ -68,6 +68,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   ],
                   AppEmptyView(
                     icon: Icons.favorite_border,
+                    iconColor: AppColors.error,
                     title: 'no_favorites_yet'.tr(),
                     action: FilledButton.icon(
                       onPressed: () {

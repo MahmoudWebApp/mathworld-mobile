@@ -109,15 +109,15 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     final gold=AppColors.pointsGold(context);
     final progress=_progress(badge);
     final medal=MobileMedal(icon:_badgeIcon(badge.icon),earned:earned,locked:locked,size:showAll?54:44);
-    final details=Column(crossAxisAlignment:showAll?CrossAxisAlignment.start:CrossAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
-      Text(name,style:Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700),textAlign:showAll?TextAlign.start:TextAlign.center,maxLines:showAll?3:2,overflow:TextOverflow.ellipsis),
+    final details=Column(crossAxisAlignment:CrossAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
+      Text(name,style:Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700),textAlign:TextAlign.center,maxLines:showAll?3:2,overflow:TextOverflow.ellipsis),
       if(showAll&&earned&&badge.milestoneReachedAtUtc!=null)
         Text((ar?'بلوغ الهدف: ':'Milestone reached: ')+DateFormat.yMMMd(context.locale.languageCode).format(badge.milestoneReachedAtUtc!.toLocal()),style:Theme.of(context).textTheme.bodySmall),
-      if(showAll&&description.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text(description,style:Theme.of(context).textTheme.bodySmall)),
+      if(showAll&&description.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text(description,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)),
       const SizedBox(height:4),
       if(locked)Text('Premium',style:TextStyle(color:gold,fontSize:11,fontWeight:FontWeight.w700))
       else ...[
-        Directionality(textDirection:ui.TextDirection.ltr,child:Text('${badge.currentProgress}/${badge.requiredSolved}',style:TextStyle(color:gold,fontSize:12,fontWeight:FontWeight.w700))),
+        Directionality(textDirection:ui.TextDirection.ltr,child:Text('${badge.currentProgress}/${badge.requiredSolved}',style:TextStyle(color:Theme.of(context).colorScheme.onSurface,fontSize:12,fontWeight:FontWeight.w700))),
         if(showAll)Text(_badgeUnit(badge.unit,ar),style:Theme.of(context).textTheme.labelSmall),
         const SizedBox(height:5),
         LinearProgressIndicator(value:progress,minHeight:4,color:earned?AppColors.success:AppColors.rewardGoldBright,backgroundColor:AppColors.progressTrack(context),borderRadius:BorderRadius.circular(8)),
@@ -125,11 +125,11 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     ]);
     return Semantics(label:name,hint:description,button:locked,child:InkWell(
       borderRadius:BorderRadius.circular(12),onTap:locked?()=>_showPremiumBadge(context,name,ar):null,
-      child:Padding(padding:const EdgeInsets.all(4),child:showAll?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[medal,const SizedBox(width:14),Expanded(child:details)]):Column(mainAxisSize:MainAxisSize.min,children:[medal,const SizedBox(height:8),details])),
+      child:MobilePanel(padding:const EdgeInsets.all(12),borderColor:earned?gold.withValues(alpha:.6):null,child:Column(mainAxisSize:MainAxisSize.min,children:[medal,const SizedBox(height:12),details])),
     ));
   }
   Widget _grid(BuildContext context,List<MathBadge> badges,bool ar)=>LayoutBuilder(builder:(context,limits){
-    final columns=showAll?1:(limits.maxWidth>=280&&MediaQuery.textScalerOf(context).scale(14)<=19?4:2);
+    final columns=limits.maxWidth<280||MediaQuery.textScalerOf(context).scale(14)>19?1:limits.maxWidth>=640?4:2;
     final width=(limits.maxWidth-(columns-1)*12)/columns;
     return Wrap(spacing:12,runSpacing:16,children:[for(final b in badges)SizedBox(width:width,child:_tile(context,b,ar))]);
   });
@@ -162,7 +162,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
         final page=_page.clamp(1,pages<1?1:pages).toInt();
         final visible=ordered.skip((page-1)*5).take(5).map((b)=>b.key).toSet();
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.bold)),
+          Directionality(textDirection:ui.TextDirection.ltr,child:Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.bold))),
           const SizedBox(height:12),
           if(showAll)...[for(final group in groups.entries)if(group.value.any((b)=>visible.contains(b.key)))...[Text(group.key,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),_grid(context,group.value.where((b)=>visible.contains(b.key)).toList(),ar),const SizedBox(height:16)],if(pages>1)MathWorldPagination(page:page,pageCount:pages,arabic:ar,onChanged:(p)=>setState(()=>_page=p))]else...[
             if(featured.isEmpty)Text(ar?'ابدأ التدريب لجمع الشارات.':'Start practicing to earn badges.')else _grid(context,featured,ar),
