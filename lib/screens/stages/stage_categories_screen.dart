@@ -58,11 +58,9 @@ class StageCategoriesScreen extends ConsumerWidget {
     // Actual journey data, never a guessed learning result.
     final journey = ref.watch(learningJourneyProvider).valueOrNull;
     final solvedCounts = <int, int>{};
-    final attemptedCounts = <int, int>{};
     if (journey?.stageId == stage.id) {
       for (final result in journey!.categories) {
         solvedCounts[result.categoryId] = result.solvedProblems;
-        attemptedCounts[result.categoryId] = result.attemptedProblems;
       }
     }
     final user = ref.watch(authProvider.select((state) => state.user));
@@ -224,7 +222,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                             category: category, stageId: stage.id, stageOrder: stage.order),
                           onRestart: (user?.role == 'Student' &&
                               (hasFullAccess || access.freeCategoryIds.contains(category.id)) &&
-                              (attemptedCounts[category.id] ?? 0) > 0)
+                              category.problemsCount>0 && (solvedCounts[category.id] ?? 0)==category.problemsCount)
                             ? () => restartPractice(categoryId: category.id,
                                 name: category.getName(localeCode))
                             : null,
@@ -290,7 +288,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
                       if (user?.role == 'Student' &&
                           journey?.stageId == stage.id &&
-                          (journey?.attemptedProblems ?? 0) > 0)
+                          categories.isNotEmpty && categories.every((c)=>c.problemsCount>0&&(solvedCounts[c.id]??0)==c.problemsCount) && (hasFullAccess||categories.every((c)=>access.freeCategoryIds.contains(c.id))))
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: Align(
@@ -600,8 +598,8 @@ class _CategoryCard extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ),
-            const SizedBox(height: 6),
-            SizedBox(
+            if(onRestart!=null) const SizedBox(height: 6),
+            if(onRestart!=null) SizedBox(
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: onRestart,
