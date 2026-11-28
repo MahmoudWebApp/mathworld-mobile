@@ -15,6 +15,14 @@ void main() {
       await expectLater(repository.setErrorNotebookArchive(problemId:9,isArchived:true),throwsFormatException);
     }
   });
+  test('notebook sends the original row track even when it is zero', () async {
+    final client=_FakeApiClient(putBody:{'Data':{'ProblemId':9,'IsArchived':true}});
+    final repository=ProblemsRepository(client);
+    for(final track in [0,7]){
+      expect(await repository.setErrorNotebookArchive(problemId:9,isArchived:true,notebookTrackId:track),isTrue);
+      expect(client.lastPutData,{'IsArchived':true,'NotebookTrackId':track});
+    }
+  });
   test('search parses localized problem previews and pagination', () async {
     final client = _FakeApiClient(
       getBody: {
@@ -123,6 +131,7 @@ class _FakeApiClient implements ApiClient {
 
   Map<String, dynamic>? lastQueryParameters;
   Map<String, dynamic>? lastPostData;
+  Map<String, dynamic>? lastPutData;
 
   _FakeApiClient({this.getBody, this.postBody,this.putBody});
 
@@ -189,6 +198,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? data,
     bool handleUnauthorized = true,
   }) {
+    lastPutData=data;
     return Future.value(_response(path,putBody));
   }
 }
