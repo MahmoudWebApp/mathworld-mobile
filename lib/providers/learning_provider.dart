@@ -138,17 +138,24 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
     );
 
     try {
-      await _repository.setErrorNotebookArchive(
+      final confirmed=await _repository.setErrorNotebookArchive(
         problemId: problemId,
         isArchived: isArchived,
       );
+      if(confirmed!=isArchived)throw const FormatException('Archive state not confirmed');
 
       if (!mounted) return;
       // Hide the moved row immediately; the authoritative reload refreshes
       // the list and totals without replacing the entire page with skeletons.
       final current = state.problems.valueOrNull;
       if (state.includeArchived != isArchived && current != null && current.any((item) => item.id == problemId)) {
-        state = state.copyWith(problems: AsyncValue.data(current.where((item) => item.id != problemId).toList()));
+        final moved=current.firstWhere((item)=>item.id==problemId);
+        final wasDue=!state.includeArchived&&moved.nextReviewAt!=null&&!moved.nextReviewAt!.isAfter(DateTime.now());
+        state = state.copyWith(
+          problems: AsyncValue.data(current.where((item) => item.id != problemId).toList()),
+          total:(state.total-1).clamp(0,state.total).toInt(),
+          dueCount:wasDue?(state.dueCount-1).clamp(0,state.dueCount).toInt():state.dueCount,
+        );
       }
       await load(retainVisible: true);
     } finally {
