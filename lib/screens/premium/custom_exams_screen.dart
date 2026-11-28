@@ -1,12 +1,10 @@
+import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
-import 'package:cross_file/cross_file.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/network/api_envelope.dart';
@@ -132,19 +130,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     if(bytes.length<5||String.fromCharCodes(bytes.take(5))!='%PDF-')throw const FormatException('Invalid PDF');
     if(!active)return;
     final pdf=Uint8List.fromList(bytes);
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder:(ctx)=>Scaffold(
-      appBar:AppBar(title:Text(lang=='ar'?'معاينة شهادة الامتحان':'Exam certificate preview')),
-      bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:()async{if(!active)return;final name='MathSuper-exam-$lang.pdf';await SharePlus.instance.share(ShareParams(files:[XFile.fromData(pdf,name:name,mimeType:'application/pdf')],fileNameOverrides:[name]));},icon:const Icon(Icons.download),label:Text(lang=='ar'?'حفظ PDF أو مشاركته':'Save or share PDF')))),
-      body:PdfPreview(
-        build:(_)=>pdf,
-        pdfFileName:'MathSuper-exam-$lang.pdf',
-        canChangePageFormat:false,
-        canChangeOrientation:false,
-        canDebug:false,
-        allowPrinting:true,
-        allowSharing:true,
-      ),
-    )));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>CertificatePdfPreview(bytes:pdf,fileName:'MathSuper-exam-$lang.pdf',title:lang=='ar'?'معاينة شهادة الامتحان':'Exam certificate preview',arabic:lang=='ar',canUse:()=>active)));
   });
   @override Widget build(BuildContext context){
     final premium=ref.watch(studentPremiumProvider).valueOrNull==true;
