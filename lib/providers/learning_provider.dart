@@ -139,6 +139,7 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
   Future<void> setArchived({
     required int problemId,
     required bool isArchived,
+    int? notebookTrackId,
   }) async {
     if (state.busyProblemIds.contains(problemId)) {
       return;
@@ -152,6 +153,7 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
       final confirmed=await _repository.setErrorNotebookArchive(
         problemId: problemId,
         isArchived: isArchived,
+        notebookTrackId: notebookTrackId,
       );
       if(confirmed!=isArchived)throw const FormatException('Archive state not confirmed');
 
