@@ -218,12 +218,12 @@ class ProblemsRepository {
     final data = ApiEnvelope.data(response.data);
     if (data is Map) {
       final value = data['IsFavorite'] ?? data['isFavorite'];
-      if (value is bool) {
+      if (value is bool && value == isFavorite) {
         return value;
       }
     }
 
-    return isFavorite;
+    throw const FormatException('Favorite state not confirmed');
   }
 
   /// Checks whether a problem is currently in the user's favorites.
