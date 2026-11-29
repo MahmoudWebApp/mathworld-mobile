@@ -170,7 +170,16 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     // Reuse existing account and live category access data; no extra API request.
     final subscription = ref.watch(authProvider.select((s)=>s.user?.subscriptionType.toLowerCase()));
     final showFreeLabels = showTrackFreeLabels(subscription,categories,stats);
-    final ordered=[...categories.where((c)=>c['IsFree']==true),...categories.where((c)=>c['IsFree']!=true)];
+    // Keep catalog order within each group; live entitlement is authoritative.
+    bool? lockedFor(Map<String,dynamic> c) {
+      final value=stats[trackNumber(c['Id'])]?['IsLocked'];
+      return value is bool ? value : null;
+    }
+    final ordered=[
+      ...categories.where((c)=>lockedFor(c)==false),
+      ...categories.where((c)=>lockedFor(c)==null),
+      ...categories.where((c)=>lockedFor(c)==true),
+    ];
     void skills(Map<String,dynamic> c){
       final rows=trackRows(d['Skills']).where((s)=>s['CategoryId']==c['Id']).toList();
       showModalBottomSheet<void>(context:context,showDragHandle:true,isScrollControlled:true,builder:(ctx)=>SafeArea(child:FractionallySizedBox(heightFactor:.62,child:Column(children:[
