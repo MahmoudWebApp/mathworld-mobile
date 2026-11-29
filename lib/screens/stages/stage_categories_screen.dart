@@ -269,10 +269,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  (ar ? 'استكشف الفئات' : 'Explore topics'),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
+                                AnimatedBrandHeading(title:ar?'الفئات':'Topics',style:Theme.of(context).textTheme.headlineSmall),
                                 Text(
                                   stage.getName(localeCode),
                                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
