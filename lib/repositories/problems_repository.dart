@@ -129,7 +129,12 @@ class ProblemsRepository {
         if (categoryId != null) 'CategoryId': categoryId,
       },
     );
-    ApiEnvelope.map(response.data);
+    final result=ApiEnvelope.map(response.data);
+    if(result['PracticeCycleReset']!=true||result['StageId']!=stageId||
+        result['TrackId']!=null||result['CategoryId']!=categoryId||
+        ['ResetProblems','ResetSolved','PreservedFavorites'].any((key)=>result[key] is! int||(result[key] as int)<0)){
+      throw const FormatException('Practice reset scope not confirmed');
+    }
   }
 
   /// Loads all recorded attempts for one problem.
