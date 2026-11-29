@@ -97,11 +97,11 @@ class PremiumApiService {
     );
   }
 
-  Future<ProblemHints> getHints(int problemId,{int? level,int? practiceScopeId}) async {
+  Future<ProblemHints> getHints(int problemId,{int? level,int? practiceScopeId,String? practiceCycleVersion}) async {
     if(problemId<=0 || (level!=null && level!=1 && level!=2))throw ArgumentError('Invalid hint request');
     final response=level==null
-        ?await _api.get('/problems/$problemId/hints',queryParameters:{if(practiceScopeId!=null)'practiceScopeId':practiceScopeId})
-        :await _api.post('/problems/$problemId/hints',data:{'Level':level,if(practiceScopeId!=null)'PracticeScopeId':practiceScopeId});
+        ?await _api.get('/problems/$problemId/hints',queryParameters:{if(practiceScopeId!=null)'practiceScopeId':practiceScopeId,if(practiceCycleVersion!=null)'practiceCycleVersion':practiceCycleVersion})
+        :await _api.post('/problems/$problemId/hints',data:{'Level':level,if(practiceScopeId!=null)'PracticeScopeId':practiceScopeId,if(practiceCycleVersion!=null)'PracticeCycleVersion':practiceCycleVersion});
     return ProblemHints.fromJson(Map<String,dynamic>.from(response.data as Map));
   }
 

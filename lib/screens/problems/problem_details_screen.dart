@@ -401,7 +401,7 @@ class _ProblemContent extends ConsumerWidget {
                 _ProblemDocumentActions(problemId:activeProblem.id,isArabic:isArabic),
               ]else ...[
                 const SizedBox(height:12),
-                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,isArabic:isArabic),
+                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(solved&&!isDailyChallenge)...[
                 if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
@@ -658,8 +658,9 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
 class _DeferredHintSection extends StatefulWidget{
   final int problemId;
   final int? practiceScopeId;
+  final String? practiceCycleVersion;
   final bool isArabic;
-  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,required this.isArabic});
+  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic});
   @override State<_DeferredHintSection> createState()=>_DeferredHintSectionState();
 }
 class _DeferredHintSectionState extends State<_DeferredHintSection>{
@@ -669,7 +670,7 @@ class _DeferredHintSectionState extends State<_DeferredHintSection>{
     title:Text(widget.isArabic?'التلميحات':'Hints'),
     maintainState:_opened,
     onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
-    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
+    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
   ));
 }
 
