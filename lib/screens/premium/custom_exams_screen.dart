@@ -127,9 +127,9 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
   Future<void> removeExam(String id,bool issued)async{
     if(!active||busy)return;
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(tr('حذف الامتحان','Delete exam')),
+      title:Row(children:[Expanded(child:Text(tr('حذف الامتحان','Delete exam'))),IconButton(tooltip:tr('إغلاق','Close'),onPressed:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close_rounded))]),
       content:Text(issued?tr('سيُزال الامتحان وشهادته من حسابك، ولن يبقى رابط التحقق صالحاً. لن تتأثر بقية إنجازاتك.','The exam and its certificate will be removed from your account and verification will become invalid. Other achievements are unchanged.'):tr('سيُزال الامتحان من سجلك دون التأثير على بقية إنجازاتك.','This exam will be removed from your history without affecting other achievements.')),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(tr('تراجع','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Theme.of(ctx).colorScheme.error,foregroundColor:Theme.of(ctx).colorScheme.onError),child:Text(tr('حذف','Delete')))],
+      actions:[FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Theme.of(ctx).colorScheme.error,foregroundColor:Theme.of(ctx).colorScheme.onError),child:Text(tr('حذف','Delete')))],
     ));
     if(yes!=true||!active)return;
     await run(()async{
