@@ -177,7 +177,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
             Expanded(
               child: problemsState.when(
                 skipLoadingOnRefresh:true,skipLoadingOnReload:false,
-                loading: () => const AppContentSkeleton(count:5),
+                loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem),
                 error: (error, __) {
                   if (error is AppException &&
                       error.type == AppExceptionType.forbidden &&

@@ -37,8 +37,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       child: SafeArea(
         bottom: false,
         child: favoritesState.when(
-            skipLoadingOnRefresh:false,skipLoadingOnReload:false,
-          loading: () => AppContentSkeleton(count:5,title:embedded?'favorites'.tr():null),
+            skipLoadingOnRefresh:true,skipLoadingOnReload:false,
+          loading: () => AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem,title:embedded?'favorites'.tr():null),
           error: (error, __) => AppErrorView(
             message: localizedErrorMessage(error),
             onRetry: () => ref.invalidate(favoritesProvider),

@@ -38,7 +38,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
               Expanded(
                 child: state.problems.when(
                   skipLoadingOnRefresh:false,skipLoadingOnReload:false,
-                  loading: () => const AppContentSkeleton(count:5),
+                  loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.notebook),
                   error: (error, _) => AppErrorView(
                     message: localizedErrorMessage(error),
                     onRetry: notifier.load,
