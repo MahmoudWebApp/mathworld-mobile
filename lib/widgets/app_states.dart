@@ -166,7 +166,7 @@ class _AppSkeletonPulseState extends State<AppSkeletonPulse> with SingleTickerPr
     child:FadeTransition(opacity:_opacity,child:RepaintBoundary(child:widget.child))));
 }
 
-enum AppSkeletonLayout { generic, certificate, exam, problem, notebook }
+enum AppSkeletonLayout { generic, certificate, exam, problem, notebook, report }
 
 class AppContentSkeleton extends StatelessWidget {
   const AppContentSkeleton({super.key,this.cards=false,this.count=4,this.title,this.sectionTitle,this.cardExtent,this.layout=AppSkeletonLayout.generic});
@@ -203,7 +203,14 @@ class AppContentSkeleton extends StatelessWidget {
         Row(children:[bar(44,20),const Spacer(),bar(90,20)]),
       ],
     ));
-    Widget item()=>layout==AppSkeletonLayout.problem||layout==AppSkeletonLayout.notebook?problem():layout!=AppSkeletonLayout.generic?record():MobilePanel(
+    Widget report()=>MobilePanel(padding:const EdgeInsets.all(16),child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+        bar(140,18),const SizedBox(height:12),bar(double.infinity,9),
+        const SizedBox(height:14),Row(children:[Expanded(child:bar(double.infinity,44)),const SizedBox(width:12),Expanded(child:bar(double.infinity,44))]),
+        const SizedBox(height:14),bar(double.infinity,66),
+      ],
+    ));
+    Widget item()=>layout==AppSkeletonLayout.report?report():layout==AppSkeletonLayout.problem||layout==AppSkeletonLayout.notebook?problem():layout!=AppSkeletonLayout.generic?record():MobilePanel(
       padding:const EdgeInsets.all(12),
       child:cards
         ? Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

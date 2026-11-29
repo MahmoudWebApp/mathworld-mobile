@@ -45,13 +45,13 @@ class CurrentGradeReportScreen extends ConsumerWidget {
     final entitlement=ref.watch(studentPremiumProvider);
     return Scaffold(appBar:AppBar(title:Text(ar?'تقرير الصف الحالي':'Current grade report')),
       body:MathBackground(child:SafeArea(child:entitlement.when(
-        loading:()=>const AppContentSkeleton(),
+        loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
         data:(premium)=>!premium?Center(child:Padding(padding:const EdgeInsets.all(16),child:AppEmptyView(
           icon:Icons.workspace_premium_outlined,title:ar?'التقارير لحساب Premium':'Reports are for Premium accounts',
           action:FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account')),
         ))):ref.watch(currentGradeReportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
-          loading:()=>const AppContentSkeleton(),
+          loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
           error:(e,_){
             final code=e is AppException?e.serverMessage?.trim():null;
             final message=code=='TrackReportIsolationUnavailable'
@@ -211,8 +211,8 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
       MobileSectionTitle(title:ar?'تحميل تحليلات الصف الحالي':'Download current grade analytics'),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
-        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F)),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF217346)),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
       ]),
       if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing file…')],
     ]));
