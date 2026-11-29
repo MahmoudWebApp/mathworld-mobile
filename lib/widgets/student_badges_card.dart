@@ -101,7 +101,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
       return b.requiredSolved.compareTo(a.requiredSolved);
     });
     final pending=badges.where((b)=>b.isAvailable&&!b.earned).toList()..sort((a,b)=>_progress(b).compareTo(_progress(a)));
-    return [...earned.take(1),...pending].take(4).toList();
+    return [...earned,...pending,...badges.where((b)=>!b.isAvailable)].take(4).toList();
   }
   Widget _tile(BuildContext context,MathBadge badge,bool ar){
     final locked=!badge.isAvailable,earned=badge.isAvailable&&badge.earned;

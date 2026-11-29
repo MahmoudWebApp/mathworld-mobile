@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/layout_utils.dart';
+import '../config/design_tokens.dart';
 
 /// One-based numbered pagination. Keep bounds and server limits at the caller.
 class MathWorldPagination extends StatelessWidget {
@@ -21,7 +22,7 @@ class MathWorldPagination extends StatelessWidget {
         for(var i=0;i<pages.length;i++)...[
           if(i>0&&pages[i]-pages[i-1]>1)const Text('…'),
           Semantics(selected:pages[i]==active,button:true,label:arabic?'صفحة ${pages[i]}':'Page ${pages[i]}',
-            child:pages[i]==active?FilledButton(onPressed:disabled?null:()=>{},style:FilledButton.styleFrom(minimumSize:const Size(44,44),padding:const EdgeInsets.symmetric(horizontal:10)),child:Text('${pages[i]}')):
+            child:pages[i]==active?FilledButton(onPressed:disabled?null:()=>{},style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(44,44),padding:const EdgeInsets.symmetric(horizontal:10)),child:Text('${pages[i]}')):
               OutlinedButton(onPressed:disabled?null:()=>onChanged(pages[i]),style:OutlinedButton.styleFrom(minimumSize:const Size(44,44),padding:const EdgeInsets.symmetric(horizontal:10)),child:Text('${pages[i]}'))),
         ],
         OutlinedButton(onPressed:disabled||active>=last?null:()=>onChanged(active+1),

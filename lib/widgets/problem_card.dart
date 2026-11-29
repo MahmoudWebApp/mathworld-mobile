@@ -47,9 +47,9 @@ class ProblemCard extends StatelessWidget {
             if(showCategory&&problem.categoryName.trim().isNotEmpty)
               _MetaPill(icon:Icons.category_outlined,label:problem.categoryName,color:stageAccent),
             if(problem.progressKnown&&!problem.isSolved)
-              _MetaPill(icon:problem.hasAttempted?Icons.error_outline_rounded:Icons.fiber_new_outlined,
+              _MetaPill(icon:problem.hasAttempted?Icons.error_outline_rounded:Icons.circle_outlined,
                 label:problem.hasAttempted?(Localizations.localeOf(context).languageCode=='ar'?'تحتاج مراجعة':'Needs review'):(Localizations.localeOf(context).languageCode=='ar'?'جديدة':'New'),
-                color:problem.hasAttempted?AppColors.warning:AppColors.pointsGold(context),tintLabel:true),
+                color:problem.hasAttempted?AppColors.warning:const Color(0xFF956500),tintLabel:true,solid:!problem.hasAttempted),
           ]),
           const SizedBox(height:AppSpacing.sm),
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
@@ -80,12 +80,14 @@ class _MetaPill extends StatelessWidget {
   final String label;
   final Color color;
   final bool tintLabel;
+  final bool solid;
 
   const _MetaPill({
     required this.icon,
     required this.label,
     required this.color,
     this.tintLabel = false,
+    this.solid = false,
   });
 
   @override
@@ -93,14 +95,14 @@ class _MetaPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
+        color: solid ? color : color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 14, color: solid ? Colors.white : color),
           const SizedBox(width: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 210),
@@ -109,7 +111,7 @@ class _MetaPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: tintLabel ? (color == AppColors.success ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF80D8B7) : const Color(0xFF176B50)) : color) : Theme.of(context).colorScheme.onSurface,
+                    color: solid ? Colors.white : tintLabel ? (color == AppColors.success ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF80D8B7) : const Color(0xFF176B50)) : color) : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
             ),
