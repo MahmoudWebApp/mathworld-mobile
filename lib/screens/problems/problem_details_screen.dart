@@ -953,6 +953,10 @@ class _AnswerResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resultColor = result.isCorrect ? AppColors.success : AppColors.error;
+    final ar=context.locale.languageCode=='ar';
+    final seconds=result.attemptTimeSeconds;
+    final number=NumberFormat.decimalPattern(context.locale.languageCode);
+    final duration=seconds<60?'${number.format(seconds)} ${ar?'ث':'s'}':'${number.format(seconds~/60)} ${ar?'د':'min'} ${number.format(seconds%60)} ${ar?'ث':'s'}';
     return GlassCard(
       color: resultColor.withValues(alpha: 0.08),
       border: BorderSide(color: resultColor.withValues(alpha: 0.30)),
@@ -993,18 +997,15 @@ class _AnswerResultCard extends StatelessWidget {
                           ? 'المسألة الآن في دفتر الأخطاء. يمكنك مراجعتها وحلها من هناك.'
                           : 'This problem is in your error notebook. Review and solve it there.'),
                 ),
-                if (result.pointsEarned > 0) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'points_earned_value'.tr(
-                      namedArgs: {'count': '${result.pointsEarned}'},
-                    ),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.pointsGold(context),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(spacing:12,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[
+                  if(seconds>=0)Text('${ar?'وقت الحل':'Time'}: $duration',style:Theme.of(context).textTheme.bodySmall),
+                  if(result.pointsEarned>0)Row(mainAxisSize:MainAxisSize.min,children:[
+                    Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
+                    const SizedBox(width:4),
+                    Flexible(child:Text('points_earned_value'.tr(namedArgs:{'count':number.format(result.pointsEarned)}),style:TextStyle(fontWeight:FontWeight.w800,color:AppColors.pointsGold(context)))),
+                  ]),
+                ]),
               ],
             ),
           ),
