@@ -183,7 +183,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
             Text("${e['Score']}/${e['Total']} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
-            if(e['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(e['Id'].toString()),icon:const Icon(Icons.download),label:Text(tr('معاينة الشهادة','Preview certificate'))),
+            if(e['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(e['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة','Preview certificate'))),
              OutlinedButton.icon(onPressed:busy?null:()=>removeExam(e['Id'].toString(),e['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded),label:Text(tr('حذف الامتحان','Delete exam'))),
             Text(tr('مراجعة الإجابات','Review answers')),
             for(final r in review.skip((reviewPage-1)*AppConstants.pageSize).take(AppConstants.pageSize))Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
@@ -241,7 +241,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           Wrap(children:[
             if(!widget.certificatesOnly&&h['AbandonedAtUtc']==null&&(premium||h['FinishedAtUtc']!=null))TextButton(onPressed:busy?null:()=>open(h['Id'].toString()),child:Text(h['FinishedAtUtc']!=null?tr('النتيجة','Result'):tr('استئناف','Resume'))),
             if(!widget.certificatesOnly&&h['FinishedAtUtc']==null&&h['AbandonedAtUtc']==null)TextButton(onPressed:busy?null:()=>abandon(h['Id'].toString()),child:Text(tr('إلغاء','Abandon'))),
-            if(h['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(h['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white),icon:const Icon(Icons.download_outlined,size:18),label:Text(tr('الشهادة','Certificate'))),
+            if(h['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(h['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:Text(tr('الشهادة','Certificate'))),
             if(h['FinishedAtUtc']!=null||h['AbandonedAtUtc']!=null)OutlinedButton.icon(onPressed:busy?null:()=>removeExam(h['Id'].toString(),h['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded,size:18),label:Text(tr('حذف','Delete'))),
           ]),
         ])),

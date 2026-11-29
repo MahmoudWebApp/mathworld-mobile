@@ -43,9 +43,9 @@ class _CertificatePdfPreviewState extends State<CertificatePdfPreview>{
           if(_busy)const LinearProgressIndicator(),
           if(_error!=null)Padding(padding:const EdgeInsets.only(bottom:8),child:Text(_error!,style:TextStyle(color:theme.colorScheme.error))),
           Row(children:[
-            Expanded(child:OutlinedButton.icon(onPressed:_busy?null:()=>_action(true),icon:const Icon(Icons.print_outlined,size:20),label:Text(ar?'طباعة':'Print'),style:OutlinedButton.styleFrom(minimumSize:const Size(0,48)))),
+            Expanded(child:FilledButton.icon(onPressed:_busy?null:()=>_action(true),icon:const Icon(Icons.print_outlined,size:20),label:Text(ar?'طباعة':'Print'),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF475569),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
             const SizedBox(width:10),
-            Expanded(flex:2,child:FilledButton.icon(onPressed:_busy?null:()=>_action(false),icon:const Icon(Icons.ios_share_rounded,size:20),label:Text(ar?'حفظ أو مشاركة':'Save or share'),style:FilledButton.styleFrom(minimumSize:const Size(0,48)))),
+            Expanded(flex:2,child:FilledButton.icon(onPressed:_busy?null:()=>_action(false),icon:const Icon(Icons.ios_share_rounded,size:20),label:Text(ar?'حفظ أو مشاركة':'Save or share'),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
           ]),
         ]),
       )),

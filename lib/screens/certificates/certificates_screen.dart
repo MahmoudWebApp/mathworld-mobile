@@ -178,7 +178,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
         Text(tr('رمز التحقق','Verification code')),
         SelectableText(sessionText(c,'VerificationCode')),
         Wrap(spacing:8,children:[
-          OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F)),onPressed:_busy?null:()=>_preview(c),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة PDF','Preview certificate PDF'))),
+          FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_preview(c),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة PDF','Preview certificate PDF'))),
         ]),
       ]))),
       if(pages>1)Padding(padding:const EdgeInsets.symmetric(vertical:16),child:MathWorldPagination(page:_page,pageCount:pages,arabic:ar,onChanged:(p){if(!_busy&&!_checking)_load(page:p);})),
