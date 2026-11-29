@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/platform_contact_provider.dart';
 import 'glass_card.dart';
-import '../config/design_tokens.dart';
 
 class PlatformContactCard extends ConsumerWidget {
   const PlatformContactCard({super.key});
@@ -60,39 +59,25 @@ class PlatformContactCard extends ConsumerWidget {
   }
 }
 
-class _SocialLinkButton extends StatefulWidget {
+class _SocialLinkButton extends StatelessWidget {
   final Uri url;
   final String label;
   final VoidCallback onPressed;
   const _SocialLinkButton({required this.url, required this.label, required this.onPressed});
   @override
-  State<_SocialLinkButton> createState()=>_SocialLinkButtonState();
-}
-class _SocialLinkButtonState extends State<_SocialLinkButton> {
-  bool active=false;
-  @override
   Widget build(BuildContext context) {
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    final gray=dark?const Color(0xFF9CA3AF):const Color(0xFF6B7280);
     return IconButton(
-      tooltip:widget.label,
+      tooltip:label,
       style:IconButton.styleFrom(
         minimumSize:const Size(48,48),
-        foregroundColor:Theme.of(context).brightness==Brightness.dark?const Color(0xFF9CA3AF):const Color(0xFF6B7280),
+        foregroundColor:gray,
         shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),
-        side:BorderSide(color:Theme.of(context).brightness==Brightness.dark?const Color(0xFF6B7280):const Color(0xFF9CA3AF)),
+        side:BorderSide(color:dark?const Color(0xFF6B7280):const Color(0xFF9CA3AF)),
       ),
-      onPressed:widget.onPressed,
-      icon:MouseRegion(
-        onEnter:(_)=>setState(()=>active=true),
-        onExit:(_)=>setState(()=>active=false),
-        child:Listener(
-          onPointerDown:(_)=>setState(()=>active=true),
-          onPointerUp:(_)=>setState(()=>active=false),
-          onPointerCancel:(_)=>setState(()=>active=false),
-          child:active
-            ? ShaderMask(shaderCallback:AppGradients.primary.createShader,blendMode:BlendMode.srcIn,child:_SocialIcon(url:widget.url,color:Colors.white))
-            : _SocialIcon(url:widget.url,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFF9CA3AF):const Color(0xFF6B7280)),
-        ),
-      ),
+      onPressed:onPressed,
+      icon:_SocialIcon(url:url,color:gray),
     );
   }
 }
@@ -120,6 +105,6 @@ class _SocialIcon extends StatelessWidget {
       artwork='<path d="M2 8h4v14H2zM4 1a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 8h4v2c1-2 3-2.5 5-2.5 4 0 4 3 4 6v8.5h-4v-8c0-2-1-3-2.5-3S13 12 13 14v8H9z"/>';
     }
     if(artwork==null)return Icon(Icons.open_in_new,color:color);
-    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">$artwork</svg>',width:22,height:22,colorFilter:ColorFilter.mode(color,BlendMode.srcIn));
+    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">$artwork</svg>',width:24,height:24,colorFilter:ColorFilter.mode(color,BlendMode.srcIn));
   }
 }
