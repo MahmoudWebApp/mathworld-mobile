@@ -74,7 +74,12 @@ class _SocialLinkButtonState extends State<_SocialLinkButton> {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip:widget.label,
-      style:IconButton.styleFrom(minimumSize:const Size(48,48),foregroundColor:Theme.of(context).colorScheme.onSurfaceVariant),
+      style:IconButton.styleFrom(
+        minimumSize:const Size(48,48),
+        foregroundColor:Theme.of(context).brightness==Brightness.dark?const Color(0xFF9CA3AF):const Color(0xFF6B7280),
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),
+        side:BorderSide(color:Theme.of(context).brightness==Brightness.dark?const Color(0xFF6B7280):const Color(0xFF9CA3AF)),
+      ),
       onPressed:widget.onPressed,
       icon:MouseRegion(
         onEnter:(_)=>setState(()=>active=true),
@@ -85,7 +90,7 @@ class _SocialLinkButtonState extends State<_SocialLinkButton> {
           onPointerCancel:(_)=>setState(()=>active=false),
           child:active
             ? ShaderMask(shaderCallback:AppGradients.primary.createShader,blendMode:BlendMode.srcIn,child:_SocialIcon(url:widget.url,color:Colors.white))
-            : _SocialIcon(url:widget.url,color:Theme.of(context).colorScheme.onSurfaceVariant),
+            : _SocialIcon(url:widget.url,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFF9CA3AF):const Color(0xFF6B7280)),
         ),
       ),
     );
