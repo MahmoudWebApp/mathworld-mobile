@@ -149,7 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Row(children:[
           Container(width:48,height:48,decoration:BoxDecoration(
             color:AppColors.brandPurple,borderRadius:BorderRadius.circular(14)),
-            child:const Icon(Icons.functions_rounded,color:Colors.white,size:26)),
+            child:const Icon(Icons.menu_book_outlined,color:Colors.white,size:26)),
           const SizedBox(width:12),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr('تابع التعلم','Continue learning'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
@@ -159,7 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ])),
         ]),
         const SizedBox(height:12),
-        PremiumButton(onPressed:resumeNextProblem,isLoading:_resuming,expand:true,solidColor:AppColors.brandPurple,label:tr('متابعة التعلم','Continue learning'),trailingIcon:Icons.arrow_forward_rounded),
+        FilledButton.icon(onPressed:_resuming?null:resumeNextProblem,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:_resuming?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.menu_book_outlined,size:20),label:Text(tr('تابع التعلم','Continue learning'),style:const TextStyle(fontWeight:FontWeight.w800))),
       ])),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         MobileSectionTitle(title:tr('أدوات التعلم','Learning tools')),
