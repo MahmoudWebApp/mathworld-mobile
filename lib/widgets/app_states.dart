@@ -144,16 +144,12 @@ class AppInlineLoader extends StatelessWidget {
 
 /// Bounded, non-interactive placeholder list/grid. Animate one opacity layer,
 /// not every bar/card, and stop animation when its route/tab is inactive.
-class AppContentSkeleton extends StatefulWidget {
-  const AppContentSkeleton({super.key,this.cards=false,this.count=4,this.title,this.sectionTitle,this.cardExtent});
-  final bool cards;
-  final int count;
-  final String? title,sectionTitle;
-  final double? cardExtent;
-  @override
-  State<AppContentSkeleton> createState()=>_AppContentSkeletonState();
+class AppSkeletonPulse extends StatefulWidget {
+  const AppSkeletonPulse({super.key,required this.child});
+  final Widget child;
+  @override State<AppSkeletonPulse> createState()=>_AppSkeletonPulseState();
 }
-class _AppContentSkeletonState extends State<AppContentSkeleton> with SingleTickerProviderStateMixin {
+class _AppSkeletonPulseState extends State<AppSkeletonPulse> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse=AnimationController(vsync:this,duration:const Duration(milliseconds:900));
   late final Animation<double> _opacity=Tween<double>(begin:.55,end:1).animate(_pulse);
   @override
@@ -166,6 +162,17 @@ class _AppContentSkeletonState extends State<AppContentSkeleton> with SingleTick
   @override
   void dispose(){_pulse.dispose();super.dispose();}
   @override
+  Widget build(BuildContext context)=>ExcludeSemantics(child:IgnorePointer(
+    child:FadeTransition(opacity:_opacity,child:RepaintBoundary(child:widget.child))));
+}
+
+class AppContentSkeleton extends StatelessWidget {
+  const AppContentSkeleton({super.key,this.cards=false,this.count=4,this.title,this.sectionTitle,this.cardExtent});
+  final bool cards;
+  final int count;
+  final String? title,sectionTitle;
+  final double? cardExtent;
+  @override
   Widget build(BuildContext context) {
     final base=Theme.of(context).colorScheme.onSurface.withValues(alpha:.11);
     Widget bar(double width,double height)=>Container(width:width,height:height,decoration:BoxDecoration(
@@ -173,7 +180,7 @@ class _AppContentSkeletonState extends State<AppContentSkeleton> with SingleTick
     ));
     Widget item()=>MobilePanel(
       padding:const EdgeInsets.all(12),
-      child:widget.cards
+      child:cards
         ? Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Row(children:[bar(44,44),const Spacer(),bar(32,12)]),
             const SizedBox(height:12),bar(double.infinity,14),const SizedBox(height:7),bar(85,12),
@@ -188,21 +195,19 @@ class _AppContentSkeletonState extends State<AppContentSkeleton> with SingleTick
     );
     final ar=Localizations.localeOf(context).languageCode=='ar';
     return LayoutBuilder(builder:(context,constraints){
-      final count=widget.count.clamp(1,8).toInt();
+      final count=count.clamp(1,8).toInt();
       final height=constraints.hasBoundedHeight?constraints.maxHeight:320.0;
       final scale=(MediaQuery.textScalerOf(context).scale(14)/14).clamp(1.0,1.8).toDouble();
       final columns=constraints.maxWidth<332||scale>1.35?1:constraints.maxWidth>=732?3:2;
-      final child=widget.cards
+      final child=cards
         ? GridView.builder(physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.all(12),
-            gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,mainAxisExtent:(widget.cardExtent??236)*scale,crossAxisSpacing:12,mainAxisSpacing:12),
+            gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,mainAxisExtent:(cardExtent??236)*scale,crossAxisSpacing:12,mainAxisSpacing:12),
             itemCount:count,itemBuilder:(_,__)=>item())
         : ListView.separated(physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.all(16),itemCount:count,itemBuilder:(_,__)=>item(),separatorBuilder:(_,__)=>const SizedBox(height:12));
       return SizedBox(height:height,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        if(widget.title!=null)Padding(padding:const EdgeInsets.fromLTRB(16,12,16,4),child:Text(widget.title!,style:Theme.of(context).textTheme.headlineSmall)),
-        if(widget.sectionTitle!=null)Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:MobileSectionTitle(title:widget.sectionTitle!)),
-        Expanded(child:Semantics(label:ar?'جارٍ تحميل المحتوى':'Loading content',child:ExcludeSemantics(
-          child:IgnorePointer(child:FadeTransition(opacity:_opacity,child:RepaintBoundary(child:child))),
-        ))),
+        if(title!=null)Padding(padding:const EdgeInsets.fromLTRB(16,12,16,4),child:Text(title!,style:Theme.of(context).textTheme.headlineSmall)),
+        if(sectionTitle!=null)Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:MobileSectionTitle(title:sectionTitle!)),
+        Expanded(child:Semantics(label:ar?'جارٍ تحميل المحتوى':'Loading content',child:AppSkeletonPulse(child:child))),
       ]));
     });
   }
