@@ -7,6 +7,19 @@ import 'package:mathworld_mobile/models/problem_search.dart';
 import 'package:mathworld_mobile/repositories/problems_repository.dart';
 
 void main() {
+  test('legacy reset requires confirmation of exact scope and counters', () async {
+    final valid=<String,dynamic>{'PracticeCycleReset':true,'StageId':2,'TrackId':null,'CategoryId':7,'ResetProblems':5,'ResetSolved':5,'PreservedFavorites':1};
+    final client=_FakeApiClient(postBody:valid);
+    await ProblemsRepository(client).resetPractice(stageId:2,categoryId:7);
+    expect(client.lastPostData,{'StageId':2,'CategoryId':7});
+    for(final invalid in [
+      {...valid,'StageId':3},{...valid,'CategoryId':8},{...valid,'TrackId':9},
+      {...valid,'PracticeCycleReset':false},{...valid,'ResetSolved':-1},
+      {'StageId':2,'CategoryId':7},
+    ]){
+      await expectLater(ProblemsRepository(_FakeApiClient(postBody:invalid)).resetPractice(stageId:2,categoryId:7),throwsFormatException);
+    }
+  });
   test('notebook requires a matching archive confirmation', () async {
     final valid=ProblemsRepository(_FakeApiClient(putBody:{'Data':{'ProblemId':9,'IsArchived':true}}));
     expect(await valid.setErrorNotebookArchive(problemId:9,isArchived:true),isTrue);

@@ -1,6 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/providers/learning_tracks_provider.dart';
+import 'package:mathworld_mobile/widgets/learning_track_workspace.dart';
 void main(){
+  test('restart requires complete unlocked topics and exact track',(){
+    final detail=<String,dynamic>{'Categories':[{'Id':1,'ProblemsCount':5},{'Id':2,'ProblemsCount':5}]};
+    Map<String,dynamic> progress({int track=9,int solved=5,bool locked=false,bool enabled=true})=>{
+      'TrackId':track,'TrackPracticeIsolationEnabled':enabled,'ProblemsCount':10,'Solved':10,
+      'Categories':[{'CategoryId':1,'Solved':5,'IsLocked':false},{'CategoryId':2,'Solved':solved,'IsLocked':locked}],
+    };
+    expect(canRestartTrackPractice(detail,progress(),9),isTrue);
+    expect(canRestartTrackPractice(detail,progress(solved:4),9),isFalse);
+    expect(canRestartTrackPractice(detail,progress(locked:true),9),isFalse);
+    expect(canRestartTrackPractice(detail,progress(track:8),9),isFalse);
+    expect(canRestartTrackPractice(detail,progress(enabled:false),9),isFalse);
+    expect(canRestartTrackPractice(detail,progress(solved:4),9,categoryId:1),isTrue);
+    expect(canRestartTrackPractice(detail,progress(solved:4),9,categoryId:2),isFalse);
+    expect(canRestartTrackPractice(detail,progress(),9,categoryId:3),isFalse);
+    expect(canRestartTrackPractice(detail,null,9),isFalse);
+  });
   test('disabled or empty tracks preserve legacy catalog',(){
     expect(TrackCatalog.fromJson({'Enabled':false,'Items':[]}).enabled,isFalse);
     final catalog=TrackCatalog.fromJson({'Enabled':true,'Items':[{'Id':1,'ProblemsCount':0},{'Id':2,'ProblemsCount':3}]});

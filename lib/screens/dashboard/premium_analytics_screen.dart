@@ -43,7 +43,7 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
         title: Text(ar ? 'تقريري الشخصي' : 'My progress report'),
       ),
       body: entitlement.when(
-        loading: () => const AppLoadingView(),
+        loading: () => const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error: (error, _) => AppErrorView(
           message: localizedErrorMessage(error),
           onRetry: () => ref.invalidate(studentPremiumProvider),
@@ -64,7 +64,7 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
                   ]),
                 ])),
                 Expanded(child:ref.watch(reportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
-                loading: () => const AppLoadingView(mode:AppLoadingMode.filter),
+                loading: () => const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
                 error: (error, _) => AppErrorView(
                   message: localizedErrorMessage(error),
                   onRetry: () => ref.invalidate(reportProvider),
@@ -307,7 +307,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
             ],
             _PdfShareButton(report: report),
             const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
+            FilledButton.icon(
               onPressed: () async {
                 try {
                   final bytes=await ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter);
@@ -332,7 +332,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                         : 'Unable to share the CSV file. Try copying the table.',kind:MathWorldNoticeKind.error);
                 }
               },
-              icon: const Icon(Icons.ios_share_rounded),
+              style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
+              icon: const Icon(Icons.table_chart_outlined),
               label: Text(ar ? 'مشاركة ملف CSV / Excel' : 'Share Excel-ready CSV file'),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -418,7 +419,8 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
   @override
   Widget build(BuildContext context) {
     final ar = context.locale.languageCode == 'ar';
-    return OutlinedButton.icon(
+    return FilledButton.icon(
+      style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
       onPressed: _sharing ? null : _shareExcel,
       icon: _sharing
           ? const SizedBox(
@@ -482,7 +484,8 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
   @override
   Widget build(BuildContext context) {
     final ar = context.locale.languageCode == 'ar';
-    return OutlinedButton.icon(
+    return FilledButton.icon(
+      style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
       onPressed: _sharing ? null : _sharePdf,
       icon: _sharing
           ? const SizedBox(width: 18, height: 18,

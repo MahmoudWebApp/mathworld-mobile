@@ -307,6 +307,7 @@ class ProblemDetailsNotifier extends StateNotifier<ProblemDetailsState> {
       final result = await _repository.submitAnswer(
         problemId: problem.id,
         practiceScopeId:problem.practiceScopeId,
+        practiceCycleVersion:problem.practiceCycleVersion,
         selectedOptionId: selectedOptionId,
         timeSpentSeconds: DateTime.now()
             .difference(startedAt)
@@ -352,9 +353,9 @@ class ProblemDetailsNotifier extends StateNotifier<ProblemDetailsState> {
       if (!mounted) return;
       state = state.copyWith(isSubmitting: false);
       if (error.statusCode == 409) {
-        // A different device may have switched the learner's practice scope.
+        // A different device may have switched the learner's practice scope or reset its cycle.
         // Reload server-authoritative progress, never silently replay the answer.
-        state = state.copyWith(clearSelectedOption: true, clearAnswerResult: true, isRetryMode: false);
+        state = state.copyWith(clearSelectedOption: true, clearAnswerResult: true, clearSolutionPreview: true, isRetryMode: false);
         await load();
       }
       rethrow;

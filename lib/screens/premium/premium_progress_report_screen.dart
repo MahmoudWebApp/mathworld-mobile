@@ -56,8 +56,8 @@ class _PremiumProgressReportScreenState
                         ),
                       ),
                     )
-                  : ref.watch(premiumProgressReportProvider(stageId)).when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
-                      loading: () => const AppLoadingView(mode:AppLoadingMode.section),
+                  : ref.watch(premiumProgressReportProvider(stageId)).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
+                      loading: () => const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
                       error: (error, _) => AppErrorView(
                         message: localizedErrorMessage(error),
                         onRetry: () => ref.invalidate(

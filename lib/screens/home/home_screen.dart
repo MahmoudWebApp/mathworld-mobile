@@ -27,7 +27,6 @@ import '../certificates/certificates_screen.dart';
 import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
-import '../../widgets/premium_button.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -133,8 +132,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if(j!=null||dashboard!=null)...[
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Expanded(child:_Metric(label:tr('النقاط','Points'),value:'${j?.displayedPoints??dashboard!.totalPoints}',color:gold,icon:Icons.star_rounded)),
-            Expanded(child:_Metric(label:tr('المحلولة','Solved'),value:j==null?'${dashboard!.solvedProblemsCount}':'${j.solvedProblems}/${j.totalProblems}',color:AppColors.success)),
-            Expanded(child:_Metric(label:tr('الإنجاز','Progress'),value:j==null?'—':'${j.completionPercent}%',color:stageAccent)),
+            Expanded(child:_Metric(label:tr('المحلولة','Solved'),value:j==null?'${dashboard!.solvedProblemsCount}':'${j.solvedProblems}/${j.totalProblems}',color:AppColors.success,icon:Icons.check_circle_outline_rounded)),
+            Expanded(child:_Metric(label:tr('الإنجاز','Progress'),value:j==null?'—':'${j.completionPercent}%',color:stageAccent,icon:Icons.insights_rounded)),
           ]),
           if(j!=null)...[const SizedBox(height:12),LearningProgressBar(value:j.completionPercent/100,height:6)],
         ]else if(journeyState.isLoading||dashboardState.isLoading)
@@ -149,7 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Row(children:[
           Container(width:48,height:48,decoration:BoxDecoration(
             color:AppColors.brandPurple,borderRadius:BorderRadius.circular(14)),
-            child:const Icon(Icons.functions_rounded,color:Colors.white,size:26)),
+            child:const Icon(Icons.menu_book_outlined,color:Colors.white,size:26)),
           const SizedBox(width:12),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr('تابع التعلم','Continue learning'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
@@ -159,16 +158,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ])),
         ]),
         const SizedBox(height:12),
-        PremiumButton(onPressed:resumeNextProblem,isLoading:_resuming,expand:true,solidColor:AppColors.brandPurple,label:tr('متابعة التعلم','Continue learning'),trailingIcon:Icons.arrow_forward_rounded),
+        FilledButton.icon(onPressed:_resuming?null:resumeNextProblem,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:_resuming?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.menu_book_outlined,size:20),label:Text(tr('تابع التعلم','Continue learning'),style:const TextStyle(fontWeight:FontWeight.w800))),
       ])),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         MobileSectionTitle(title:tr('أدوات التعلم','Learning tools')),
         const SizedBox(height:8),
         MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
           MobileActionRow(icon:Icons.insights_rounded,color:const Color(0xFF0F766E),title:tr('التقارير والإحصائيات','Reports & analytics'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
-          if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:const Color(0xFF2563EB),title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
+          if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:AppColors.brandPurple,title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
           if(j?.learningSessionsEnabled==true)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.calculate_outlined,color:primary,title:tr('التدريب والتحديات','Practice & challenges'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_TrainingScreen(journey:j!))))],
-          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:const Color(0xFFDB2777),title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const _DailyChallengeScreen())))],
+          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:AppColors.brandPurple,title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const _DailyChallengeScreen())))],
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
           const Divider(height:1,indent:12,endIndent:12),
@@ -213,7 +212,8 @@ class _Metric extends StatelessWidget {
   final IconData? icon;
   const _Metric({required this.label,required this.value,required this.color,this.icon});
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[if(icon!=null)...[Icon(icon,color:color,size:16),const SizedBox(width:4)],Flexible(child:Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis))]),
+    if(icon!=null)...[Icon(icon,color:color,size:28),const SizedBox(height:6)],
+    Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis),
     Text(label,style:Theme.of(context).textTheme.labelSmall,maxLines:2),
   ]);
 }

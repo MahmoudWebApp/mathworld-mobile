@@ -32,115 +32,43 @@ class ProblemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: stageAccent.withValues(alpha:.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.functions_rounded,
-                  color: stageAccent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: RichMathText(
-                  text: problem.title,
-                  inline: true,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: titleColor,
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              // Points star and View action remain at the top corner in
-              // RTL and LTR, including small phones (not below the badges).
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.star_rounded,
-                        size: 17, color: AppColors.pointsGold(context)),
-                      const SizedBox(width: 3),
-                      Text('${problem.points}',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppColors.pointsGold(context), fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                  if (problem.isSolved)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Icon(Icons.check_circle_rounded,
-                        color: AppColors.success, size: 18),
-                    ),
-                  if (problem.isFavorite)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Icon(Icons.favorite_rounded,
-                        color: AppColors.error, size: 18),
-                    ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(Localizations.localeOf(context).languageCode == 'ar' ? 'عرض' : 'View',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: stageAccent, fontWeight: FontWeight.w800)),
-                      const SizedBox(width: 3),
-                      LayoutUtils.forwardIcon(context,
-                        size: 17, color: stageAccent),
-                    ],
-                  ),
-                ],
-              ),
+          Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+            Container(width:40,height:40,alignment:Alignment.center,
+              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:BorderRadius.circular(12)),
+              child:Icon(Icons.functions_rounded,color:stageAccent,size:22)),
+            const SizedBox(width:AppSpacing.sm),
+            Expanded(child:RichMathText(text:problem.title,inline:true,maxLines:3,overflow:TextOverflow.ellipsis,
+              style:Theme.of(context).textTheme.titleSmall?.copyWith(color:titleColor,fontWeight:FontWeight.w700,height:1.45))),
+          ]),
+          const SizedBox(height:AppSpacing.md),
+          Wrap(spacing:6,runSpacing:6,children:[
+            if(showCategory&&(problem.stageName?.trim().isNotEmpty??false))
+              _MetaPill(icon:Icons.school_outlined,label:problem.stageName!,color:stageAccent),
+            if(showCategory&&problem.categoryName.trim().isNotEmpty)
+              _MetaPill(icon:Icons.category_outlined,label:problem.categoryName,color:stageAccent),
+            if(problem.progressKnown&&!problem.isSolved)
+              _MetaPill(icon:problem.hasAttempted?Icons.error_outline_rounded:Icons.circle_outlined,
+                label:problem.hasAttempted?(Localizations.localeOf(context).languageCode=='ar'?'تحتاج مراجعة':'Needs review'):(Localizations.localeOf(context).languageCode=='ar'?'جديدة':'New'),
+                color:problem.hasAttempted?AppColors.warning:const Color(0xFF956500),tintLabel:true,solid:!problem.hasAttempted),
+          ]),
+          const SizedBox(height:AppSpacing.sm),
+          Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
+          const SizedBox(height:AppSpacing.sm),
+          Row(children:[
+            Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
+            const SizedBox(width:4),
+            Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
+            if(problem.isSolved)...[
+              const SizedBox(width:10),
+              Semantics(label:Localizations.localeOf(context).languageCode=='ar'?'محلولة':'Solved',child:const Icon(Icons.check_circle_rounded,color:AppColors.success,size:19)),
             ],
-          ),
-          if (problem.progressKnown || showCategory) const SizedBox(height: AppSpacing.sm),
-          if (problem.progressKnown || showCategory) Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              if (problem.progressKnown) _MetaPill(
-                icon: problem.isSolved
-                    ? Icons.check_circle_outline_rounded
-                    : problem.hasAttempted
-                        ? Icons.error_outline_rounded
-                        : Icons.fiber_new_outlined,
-                label: problem.isSolved
-                    ? (Localizations.localeOf(context).languageCode == 'ar' ? 'محلولة' : 'Solved')
-                    : problem.hasAttempted
-                        ? (Localizations.localeOf(context).languageCode == 'ar' ? 'تحتاج مراجعة' : 'Needs review')
-                        : (Localizations.localeOf(context).languageCode == 'ar' ? 'جديدة' : 'New'),
-                color: problem.isSolved ? AppColors.success
-                    : problem.hasAttempted ? AppColors.warning
-                    : AppColors.pointsGold(context),
-                tintLabel: true,
-              ),
-              if (showCategory && (problem.stageName?.trim().isNotEmpty ?? false)) _MetaPill(
-                icon: Icons.school_outlined,
-                label: problem.stageName!,
-                color: stageAccent,
-              ),
-              if (showCategory && problem.categoryName.trim().isNotEmpty) _MetaPill(
-                icon: Icons.category_outlined,
-                label: problem.categoryName,
-                color: stageAccent,
-              ),
-
-            ],
-          ),
+            if(problem.isFavorite)...[const SizedBox(width:10),const Icon(Icons.favorite_rounded,color:AppColors.error,size:18)],
+            const Spacer(),
+            Text(Localizations.localeOf(context).languageCode=='ar'?'عرض':'View',
+              style:Theme.of(context).textTheme.labelLarge?.copyWith(color:stageAccent,fontWeight:FontWeight.w800)),
+            const SizedBox(width:4),
+            LayoutUtils.forwardIcon(context,size:18,color:stageAccent),
+          ]),
         ],
       ),
     );
@@ -152,12 +80,14 @@ class _MetaPill extends StatelessWidget {
   final String label;
   final Color color;
   final bool tintLabel;
+  final bool solid;
 
   const _MetaPill({
     required this.icon,
     required this.label,
     required this.color,
     this.tintLabel = false,
+    this.solid = false,
   });
 
   @override
@@ -165,14 +95,14 @@ class _MetaPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
+        color: solid ? color : color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 14, color: solid ? Colors.white : color),
           const SizedBox(width: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 210),
@@ -181,7 +111,7 @@ class _MetaPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: tintLabel ? (color == AppColors.success ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF80D8B7) : const Color(0xFF176B50)) : color) : Theme.of(context).colorScheme.onSurface,
+                    color: solid ? Colors.white : tintLabel ? (color == AppColors.success ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF80D8B7) : const Color(0xFF176B50)) : color) : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
             ),

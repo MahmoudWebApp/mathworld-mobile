@@ -401,7 +401,7 @@ class _ProblemContent extends ConsumerWidget {
                 _ProblemDocumentActions(problemId:activeProblem.id,isArabic:isArabic),
               ]else ...[
                 const SizedBox(height:12),
-                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,isArabic:isArabic),
+                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(solved&&!isDailyChallenge)...[
                 if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
@@ -645,8 +645,8 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
       Text(ar?'تحميل السؤال والحل':'Download question and solution',style:Theme.of(context).textTheme.titleSmall),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
-        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F),side:const BorderSide(color:Color(0xFFD32F2F))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF185ABD),side:const BorderSide(color:Color(0xFF185ABD))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
       ]),
       if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing document…')],
       if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
@@ -658,8 +658,9 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
 class _DeferredHintSection extends StatefulWidget{
   final int problemId;
   final int? practiceScopeId;
+  final String? practiceCycleVersion;
   final bool isArabic;
-  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,required this.isArabic});
+  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic});
   @override State<_DeferredHintSection> createState()=>_DeferredHintSectionState();
 }
 class _DeferredHintSectionState extends State<_DeferredHintSection>{
@@ -669,7 +670,7 @@ class _DeferredHintSectionState extends State<_DeferredHintSection>{
     title:Text(widget.isArabic?'التلميحات':'Hints'),
     maintainState:_opened,
     onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
-    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
+    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
   ));
 }
 
@@ -952,6 +953,10 @@ class _AnswerResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resultColor = result.isCorrect ? AppColors.success : AppColors.error;
+    final ar=context.locale.languageCode=='ar';
+    final seconds=result.attemptTimeSeconds;
+    final number=NumberFormat.decimalPattern(context.locale.languageCode);
+    final duration=seconds<60?'${number.format(seconds)} ${ar?'ث':'s'}':'${number.format(seconds~/60)} ${ar?'د':'min'} ${number.format(seconds%60)} ${ar?'ث':'s'}';
     return GlassCard(
       color: resultColor.withValues(alpha: 0.08),
       border: BorderSide(color: resultColor.withValues(alpha: 0.30)),
@@ -992,18 +997,15 @@ class _AnswerResultCard extends StatelessWidget {
                           ? 'المسألة الآن في دفتر الأخطاء. يمكنك مراجعتها وحلها من هناك.'
                           : 'This problem is in your error notebook. Review and solve it there.'),
                 ),
-                if (result.pointsEarned > 0) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'points_earned_value'.tr(
-                      namedArgs: {'count': '${result.pointsEarned}'},
-                    ),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.pointsGold(context),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(spacing:12,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[
+                  if(seconds>=0)Text('${ar?'وقت الحل':'Time'}: $duration',style:Theme.of(context).textTheme.bodySmall),
+                  if(result.pointsEarned>0)Row(mainAxisSize:MainAxisSize.min,children:[
+                    Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
+                    const SizedBox(width:4),
+                    Flexible(child:Text('points_earned_value'.tr(namedArgs:{'count':number.format(result.pointsEarned)}),style:TextStyle(fontWeight:FontWeight.w800,color:AppColors.pointsGold(context)))),
+                  ]),
+                ]),
               ],
             ),
           ),

@@ -8,6 +8,7 @@ import '../config/app_routes.dart';
 import '../config/design_tokens.dart';
 import '../providers/student_badges_provider.dart';
 import 'mobile_section.dart';
+import 'app_states.dart';
 import '../services/student_badges_service.dart';
 
 IconData _badgeIcon(String icon) => switch (icon) {
@@ -101,7 +102,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
       return b.requiredSolved.compareTo(a.requiredSolved);
     });
     final pending=badges.where((b)=>b.isAvailable&&!b.earned).toList()..sort((a,b)=>_progress(b).compareTo(_progress(a)));
-    return [...earned.take(1),...pending].take(4).toList();
+    return [...earned,...pending,...badges.where((b)=>!b.isAvailable)].take(4).toList();
   }
   Widget _tile(BuildContext context,MathBadge badge,bool ar){
     final locked=!badge.isAvailable,earned=badge.isAvailable&&badge.earned;
@@ -134,13 +135,18 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     return Wrap(spacing:12,runSpacing:16,children:[for(final b in badges)SizedBox(width:width,child:_tile(context,b,ar))]);
   });
   Widget _placeholder(BuildContext context)=>LayoutBuilder(builder:(context,limits){
-    final columns=limits.maxWidth>=280?4:2;
-    return Row(mainAxisAlignment:MainAxisAlignment.spaceAround,children:[
-      for(var i=0;i<columns;i++)Column(children:[
-        CircleAvatar(radius:20,backgroundColor:Theme.of(context).colorScheme.surfaceContainerHighest),
-        const SizedBox(height:8),Container(width:42,height:7,decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(4))),
+    final columns=limits.maxWidth<280||MediaQuery.textScalerOf(context).scale(14)>19?1:limits.maxWidth>=640?4:2;
+    final width=(limits.maxWidth-(columns-1)*12)/columns;
+    final base=Theme.of(context).colorScheme.onSurface.withValues(alpha:.11);
+    Widget bar(double w,double h)=>Container(width:w,height:h,decoration:BoxDecoration(color:base,borderRadius:BorderRadius.circular(6)));
+    return Semantics(label:context.locale.languageCode=='ar'?'جارٍ تحميل الشارات':'Loading badges',child:AppSkeletonPulse(
+      child:Wrap(spacing:12,runSpacing:16,children:[
+        for(var i=0;i<(showAll?5:4);i++)SizedBox(width:width,child:MobilePanel(padding:const EdgeInsets.all(12),child:Column(children:[
+          bar(showAll?54:44,showAll?54:44),const SizedBox(height:12),
+          bar(70,14),const SizedBox(height:6),bar(42,12),const SizedBox(height:5),bar(double.infinity,4),
+        ]))),
       ]),
-    ]);
+    ));
   });
   @override Widget build(BuildContext context){
     final ar=context.locale.languageCode=='ar';

@@ -1,9 +1,9 @@
+import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
 import '../../models/learning_journey.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/repositories_provider.dart';
@@ -135,10 +135,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
       if(!mounted||!_sameOwner)return;
       final pdf=Uint8List.fromList(bytes);
       setState(()=>_preparingPdf=false);
-      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(
-        appBar:AppBar(title:Text(tr('معاينة الشهادة','Certificate preview'))),
-        body:PdfPreview(build:(_)=>pdf,pdfFileName:'mathsuper-certificate-$id-$lang.pdf',canChangePageFormat:false,canChangeOrientation:false,canDebug:false,allowPrinting:true,allowSharing:true),
-      )));
+      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>CertificatePdfPreview(bytes:pdf,fileName:'mathsuper-certificate-$id-$lang.pdf',title:tr('معاينة الشهادة','Certificate preview'),arabic:lang=='ar',canUse:()=>mounted&&_sameOwner)));
     }catch(_){if(mounted&&_sameOwner)setState(()=>_error=true);}
     finally{if(mounted)setState((){_busy=false;_preparingPdf=false;});}
   }
@@ -152,7 +149,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
     return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      if(_busy||_checking)const LinearProgressIndicator(),
+      if((_busy&&_list!=null)||_checking)const LinearProgressIndicator(),
       if(_preparingPdf)Text(tr('جاري تجهيز الملف…','Preparing your file…')),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
       if(_notice!=null)Text(_notice!),
@@ -173,7 +170,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
         ],
       ]))),
       const SizedBox(height:12),Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.titleMedium),
-      if(_busy&&_list==null)const SizedBox(height:400,child:AppContentSkeleton(count:5)),
+      if(_busy&&_list==null)const SizedBox(height:400,child:AppContentSkeleton(count:5,layout:AppSkeletonLayout.certificate)),
       if(_list!=null&&items.isEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(tr('لم تصدر لك شهادات بعد.','No certificates issued yet.'))),
       for(final c in items)Padding(padding:const EdgeInsets.only(top:16),child:MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.workspace_premium_outlined,color:AppColors.rewardGold),title:Text(sessionText(c,ar?'TitleAr':'TitleEn')),subtitle:Text(sessionText(c,'StudentName'))),
@@ -181,7 +178,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
         Text(tr('رمز التحقق','Verification code')),
         SelectableText(sessionText(c,'VerificationCode')),
         Wrap(spacing:8,children:[
-          OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFFD32F2F)),onPressed:_busy?null:()=>_preview(c),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة PDF','Preview certificate PDF'))),
+          FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_preview(c),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة PDF','Preview certificate PDF'))),
         ]),
       ]))),
       if(pages>1)Padding(padding:const EdgeInsets.symmetric(vertical:16),child:MathWorldPagination(page:_page,pageCount:pages,arabic:ar,onChanged:(p){if(!_busy&&!_checking)_load(page:p);})),

@@ -133,8 +133,9 @@ class ApiService implements ApiClient {
         queryParameters: queryParameters,
         options: Options(
           responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(seconds:60),
           headers: const {
-            'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Accept': 'application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream, application/json',
           },
         ),
       ),

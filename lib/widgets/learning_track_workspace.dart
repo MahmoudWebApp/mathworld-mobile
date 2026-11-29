@@ -37,6 +37,22 @@ bool showTrackFreeLabels(String? subscription,List<Map<String,dynamic>> categori
     categories.any((c)=>c['IsFree']!=true && stats[trackNumber(c['Id'])]?['IsLocked']==true) &&
     !categories.any((c)=>c['IsFree']!=true && stats[trackNumber(c['Id'])]?['IsLocked']==false);
 
+/// Require confirmed completion of every accessible topic in the selected scope.
+@visibleForTesting
+bool canRestartTrackPractice(Map<String,dynamic>? detail,Map<String,dynamic>? progress,int trackId,{int? categoryId}){
+  if(detail==null||progress==null||progress['TrackPracticeIsolationEnabled']!=true||progress['TrackId']!=trackId)return false;
+  final categories=trackRows(detail['Categories']);
+  final stats={for(final c in trackRows(progress['Categories']))trackNumber(c['CategoryId']):c};
+  bool complete(Map<String,dynamic> c){
+    final count=c['ProblemsCount'];
+    final s=stats[trackNumber(c['Id'])];
+    return count is int&&count>0&&s?['IsLocked']==false&&s?['Solved']==count;
+  }
+  if(categoryId!=null)return categories.any((c)=>c['Id']==categoryId&&complete(c));
+  final total=progress['ProblemsCount'];
+  return total is int&&total>0&&progress['Solved']==total&&categories.isNotEmpty&&categories.every(complete);
+}
+
 class LearningTrackWorkspace extends ConsumerStatefulWidget {
   final int stageId;
   final TrackCatalog catalog;
@@ -134,6 +150,12 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
       final selected=ref.read(trackSelectionProvider);
       final selection=selected.valueOrNull;
       if(selected.isLoading||selected.hasError||selection?['StageId']!=stageId||selection?['TrackId']!=id)throw StateError('Practice scope changed');
+      final latestDetail=ref.read(trackDetailsProvider(id));
+      final latestProgress=ref.read(trackProgressProvider(id));
+      if(latestDetail.isLoading||latestDetail.hasError||latestProgress.isLoading||latestProgress.hasError||
+          !canRestartTrackPractice(latestDetail.valueOrNull,latestProgress.valueOrNull,id,categoryId:categoryId)){
+        throw StateError('Practice scope no longer complete');
+      }
       final response=await ref.read(apiClientProvider).post('/users/practice/reset',data:{'StageId':stageId,'TrackId':id,if(categoryId!=null)'CategoryId':categoryId});
       final result=ApiEnvelope.map(response.data);
       if(result['PracticeCycleReset']!=true||result['StageId']!=stageId||result['TrackId']!=id||result['CategoryId']!=categoryId||
@@ -170,7 +192,16 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     // Reuse existing account and live category access data; no extra API request.
     final subscription = ref.watch(authProvider.select((s)=>s.user?.subscriptionType.toLowerCase()));
     final showFreeLabels = showTrackFreeLabels(subscription,categories,stats);
-    final ordered=[...categories.where((c)=>c['IsFree']==true),...categories.where((c)=>c['IsFree']!=true)];
+    // Keep catalog order within each group; live entitlement is authoritative.
+    bool? lockedFor(Map<String,dynamic> c) {
+      final value=stats[trackNumber(c['Id'])]?['IsLocked'];
+      return value is bool ? value : null;
+    }
+    final ordered=[
+      ...categories.where((c)=>lockedFor(c)==false),
+      ...categories.where((c)=>lockedFor(c)==null),
+      ...categories.where((c)=>lockedFor(c)==true),
+    ];
     void skills(Map<String,dynamic> c){
       final rows=trackRows(d['Skills']).where((s)=>s['CategoryId']==c['Id']).toList();
       showModalBottomSheet<void>(context:context,showDragHandle:true,isScrollControlled:true,builder:(ctx)=>SafeArea(child:FractionallySizedBox(heightFactor:.62,child:Column(children:[
@@ -188,7 +219,12 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     return RefreshIndicator(onRefresh:()async{reload();try{await Future.wait([ref.read(trackDetailsProvider(id).future),ref.read(trackProgressProvider(id).future)]);}catch(_){}},child:CustomScrollView(
       physics:const AlwaysScrollableScrollPhysics(),slivers:[
         SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,20),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[Expanded(child:Text(trackText(track,'Name',ar),style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:accent,fontWeight:FontWeight.w800))),TextButton(onPressed:_resetting?null:widget.onChange,child:Text(ar?'تغيير':'Change'))]),
+          const SizedBox(height:2),
+          Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:12,runSpacing:8,children:[
+            AnimatedBrandHeading(title:ar?'الفئات':'Topics'),
+            FilledButton.icon(onPressed:_resetting?null:widget.onChange,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.school_outlined,size:18),label:Text(ar?'تغيير الصف أو المستوى':'Change grade or level')),
+          ]),
+          Text(trackText(track,'Name',ar),style:Theme.of(context).textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
           const SizedBox(height:8),
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
@@ -197,7 +233,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
             Row(children:[Expanded(child:Text(ar?'التقدم':'Progress')),Text('${trackNumber(p['Solved'])}/${trackNumber(p['ProblemsCount'])} · ${percent.toStringAsFixed(1)}%',style:TextStyle(color:accent,fontWeight:FontWeight.w700))]),
             const SizedBox(height:8),LearningProgressBar(value:percent/100,height:6),
           ])),
-          if(p?['TrackPracticeIsolationEnabled']==true&&stats.values.any((c)=>trackNumber(c['Attempted'])>0))
+          if(!detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id))
             Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(track,'Name',ar)),icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب الصف':'Restart grade practice'))),
           const SizedBox(height:16),MobileSectionTitle(title:ar?'الفئات التعليمية':'Learning topics'),
         ]))),
@@ -226,7 +262,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
               Row(children:[
                 Expanded(child:TextButton(style:TextButton.styleFrom(foregroundColor:accent,padding:EdgeInsets.zero),onPressed:locked==null?null:()=>open(c),child:Text(locked==true?(ar?'ترقية':'Upgrade'):(ar?'المسائل':'Problems'),maxLines:1,overflow:TextOverflow.ellipsis))),
                 IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'عرض المهارات':'View skills',onPressed:()=>skills(c),icon:Icon(Icons.list_alt_outlined,color:accent,size:20)),
-                if(p?['TrackPracticeIsolationEnabled']==true&&locked==false&&trackNumber(s?['Attempted'])>0)
+                if(!detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id,categoryId:trackNumber(c['Id'])))
                   IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'إعادة تدريب الفئة':'Restart topic',onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(c,'Name',ar),categoryId:trackNumber(c['Id'])),icon:Icon(Icons.restart_alt,color:accent,size:20)),
               ]),
             ]))));

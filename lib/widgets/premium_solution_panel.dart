@@ -7,9 +7,10 @@ import 'rich_math_text.dart';
 class PremiumHintPanel extends StatefulWidget {
   final int problemId;
   final int? practiceScopeId;
+  final String? practiceCycleVersion;
   final PremiumApiService service;
   final bool isArabic;
-  const PremiumHintPanel({super.key,required this.problemId,this.practiceScopeId,required this.service,required this.isArabic});
+  const PremiumHintPanel({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.service,required this.isArabic});
   @override State<PremiumHintPanel> createState()=>_PremiumHintPanelState();
 }
 class _PremiumHintPanelState extends State<PremiumHintPanel>{
@@ -21,7 +22,7 @@ class _PremiumHintPanelState extends State<PremiumHintPanel>{
   @override void initState(){super.initState();_load();}
   @override void didUpdateWidget(covariant PremiumHintPanel oldWidget){
     super.didUpdateWidget(oldWidget);
-    if(oldWidget.problemId!=widget.problemId||oldWidget.isArabic!=widget.isArabic||oldWidget.practiceScopeId!=widget.practiceScopeId){_load();}
+    if(oldWidget.problemId!=widget.problemId||oldWidget.isArabic!=widget.isArabic||oldWidget.practiceScopeId!=widget.practiceScopeId||oldWidget.practiceCycleVersion!=widget.practiceCycleVersion){_load();}
   }
   Future<void> _load({int? level}) async{
     if(level!=null&&_loading)return;
@@ -33,7 +34,7 @@ class _PremiumHintPanelState extends State<PremiumHintPanel>{
       final entitlement=level!=null&&_entitlement!=null
           ?_entitlement!:await widget.service.getEntitlement();
       if(!mounted||generation!=_generation)return;
-      final hints=entitlement.isPremium?await widget.service.getHints(widget.problemId,level:level,practiceScopeId:widget.practiceScopeId):null;
+      final hints=entitlement.isPremium?await widget.service.getHints(widget.problemId,level:level,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion):null;
       if(!mounted||generation!=_generation)return;
       setState((){_entitlement=entitlement;_hints=hints?.problemId==widget.problemId?hints:null;});
     }catch(_){if(mounted&&generation==_generation)setState(()=>_error=true);}

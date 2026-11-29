@@ -58,19 +58,34 @@ class StageCategoriesScreen extends ConsumerWidget {
     // Actual journey data, never a guessed learning result.
     final journey = ref.watch(learningJourneyProvider).valueOrNull;
     final solvedCounts = <int, int>{};
-    final attemptedCounts = <int, int>{};
     if (journey?.stageId == stage.id) {
       for (final result in journey!.categories) {
         solvedCounts[result.categoryId] = result.solvedProblems;
-        attemptedCounts[result.categoryId] = result.attemptedProblems;
       }
     }
     final user = ref.watch(authProvider.select((state) => state.user));
     final premiumState = user?.role == 'Student'
         ? ref.watch(studentPremiumProvider)
         : null;
+    bool canRestartLegacy({int? categoryId}) {
+      final owner=ref.read(authProvider).user;
+      final progress=ref.read(learningJourneyProvider);
+      final catalog=ref.read(stageCategoryAccessProvider(stage.id));
+      final entitlement=ref.read(studentPremiumProvider);
+      final j=progress.valueOrNull;
+      final a=catalog.valueOrNull;
+      if(owner?.role!='Student'||owner?.id!=user?.id||owner?.currentStageId!=stage.id||
+          progress.isLoading||progress.hasError||catalog.isLoading||catalog.hasError||
+          entitlement.isLoading||entitlement.hasError||entitlement.valueOrNull==null||
+          j==null||j.stageId!=stage.id||j.trackId!=null||a==null||a.stageId!=stage.id)return false;
+      final targets=a.categories.where((c)=>categoryId==null||c.id==categoryId).toList();
+      if(targets.isEmpty)return false;
+      if(categoryId==null&&(j.totalProblems<=0||j.solvedProblems!=j.totalProblems))return false;
+      return targets.every((c)=>(entitlement.valueOrNull==true||a.freeCategoryIds.contains(c.id))&&
+        (c.problemsCount??0)>0&&j.categories.any((s)=>s.categoryId==c.id&&s.accessVerified&&!s.isLocked&&s.totalProblems==c.problemsCount&&s.solvedProblems==c.problemsCount));
+    }
     Future<void> restartPractice({int? categoryId, required String name}) async {
-      if (user?.role != 'Student') return;
+      if (!canRestartLegacy(categoryId:categoryId)) return;
       final ar = context.locale.languageCode == 'ar';
       final accepted=await showMathWorldConfirmation(context,
         title:ar?'تأكيد إعادة التدريب':'Confirm practice restart',
@@ -78,9 +93,14 @@ class StageCategoriesScreen extends ConsumerWidget {
           (ar?'ستعود المسائل ضمن هذا النطاق جديدة وغير محلولة. يتصفّر تقدم التدريب ودفتر الأخطاء فقط؛ لا تتأثر النطاقات الأخرى، والمفضلة محفوظة. لا يمكن التراجع عن التصفير.':'Questions in this scope become new and unsolved. Only practice progress and error-notebook entries reset; other scopes and favorites remain. This reset cannot be undone.'),
         cancel:ar?'إلغاء':'Cancel',confirm:ar?'تأكيد':'Confirm');
       if (accepted != true || !context.mounted) return;
+      if (!canRestartLegacy(categoryId:categoryId)) {
+        showMathWorldNotice(context,ar?'تغيّر نطاق التدريب أو لم يعد اكتماله مؤكداً.':'Practice scope or completion changed.',kind:MathWorldNoticeKind.error);
+        return;
+      }
       try {
         await ref.read(problemsRepositoryProvider).resetPractice(
           stageId: stage.id, categoryId: categoryId);
+        if(!context.mounted||ref.read(authProvider).user?.id!=user?.id)return;
         ref.invalidate(learningJourneyProvider);
         ref.invalidate(dashboardProvider);
         ref.invalidate(solvedProvider);
@@ -222,9 +242,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                           stageOrder: stage.order,
                           onShowSkills: () => showCategorySkillsDialog(context,
                             category: category, stageId: stage.id, stageOrder: stage.order),
-                          onRestart: (user?.role == 'Student' &&
-                              (hasFullAccess || access.freeCategoryIds.contains(category.id)) &&
-                              (attemptedCounts[category.id] ?? 0) > 0)
+                          onRestart: canRestartLegacy(categoryId:category.id)
                             ? () => restartPractice(categoryId: category.id,
                                 name: category.getName(localeCode))
                             : null,
@@ -271,10 +289,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  (ar ? 'استكشف الفئات' : 'Explore topics'),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
+                                AnimatedBrandHeading(title:ar?'الفئات':'Topics',style:Theme.of(context).textTheme.headlineSmall),
                                 Text(
                                   stage.getName(localeCode),
                                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -288,9 +303,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      if (user?.role == 'Student' &&
-                          journey?.stageId == stage.id &&
-                          (journey?.attemptedProblems ?? 0) > 0)
+                      if (canRestartLegacy())
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: Align(
@@ -600,8 +613,8 @@ class _CategoryCard extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ),
-            const SizedBox(height: 6),
-            SizedBox(
+            if(onRestart!=null) const SizedBox(height: 6),
+            if(onRestart!=null) SizedBox(
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: onRestart,

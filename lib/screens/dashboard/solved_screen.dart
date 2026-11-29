@@ -30,8 +30,8 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
       body: MathBackground(
         child: SafeArea(
           child: solvedState.when(
-            skipLoadingOnRefresh:false,skipLoadingOnReload:false,
-            loading: () => const AppContentSkeleton(),
+            skipLoadingOnRefresh:true,skipLoadingOnReload:false,
+            loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem),
             error: (error, __) => AppErrorView(
               message: localizedErrorMessage(error),
               onRetry: () => ref.invalidate(solvedProvider),
