@@ -195,7 +195,7 @@ class AppContentSkeleton extends StatelessWidget {
     );
     final ar=Localizations.localeOf(context).languageCode=='ar';
     return LayoutBuilder(builder:(context,constraints){
-      final count=count.clamp(1,8).toInt();
+      final count=this.count.clamp(1,8).toInt();
       final height=constraints.hasBoundedHeight?constraints.maxHeight:320.0;
       final scale=(MediaQuery.textScalerOf(context).scale(14)/14).clamp(1.0,1.8).toDouble();
       final columns=constraints.maxWidth<332||scale>1.35?1:constraints.maxWidth>=732?3:2;
