@@ -27,7 +27,6 @@ import '../certificates/certificates_screen.dart';
 import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
-import '../../widgets/premium_button.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
