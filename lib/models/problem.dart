@@ -15,6 +15,7 @@ class SolutionStructure {
 class Problem {
   final int id;
   final int? practiceScopeId;
+  final String? practiceCycleVersion;
   final bool? hasDiagram;
   final String title;
   final String questionText;
@@ -48,6 +49,7 @@ class Problem {
   const Problem({
     required this.id,
     this.practiceScopeId,
+    this.practiceCycleVersion,
     this.hasDiagram,
     required this.title,
     required this.questionText,
@@ -93,6 +95,7 @@ class Problem {
     return Problem(
       id: _int(json['Id'] ?? json['id']),
       practiceScopeId:_nullableInt(json['PracticeScopeId']??json['practiceScopeId']),
+      practiceCycleVersion:(json['PracticeCycleVersion']??json['practiceCycleVersion']) as String?,
       hasDiagram:_nullableBool(json['HasDiagram']??json['hasDiagram']),
       title: localizedString(
         json,
@@ -204,6 +207,7 @@ class Problem {
     return Problem(
       id: id,
       practiceScopeId:practiceScopeId,
+      practiceCycleVersion:practiceCycleVersion,
       hasDiagram:hasDiagram,
       title: title,
       questionText: questionText,

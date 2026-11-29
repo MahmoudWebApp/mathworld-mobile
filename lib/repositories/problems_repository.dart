@@ -93,6 +93,7 @@ class ProblemsRepository {
   Future<AnswerResult> submitAnswer({
     required int problemId,
     int? practiceScopeId,
+    String? practiceCycleVersion,
     required int selectedOptionId,
     required int timeSpentSeconds,
     required String languageCode,
@@ -102,6 +103,7 @@ class ProblemsRepository {
       data: {
         'ProblemId': problemId,
         if(practiceScopeId!=null)'PracticeScopeId':practiceScopeId,
+        if(practiceCycleVersion!=null)'PracticeCycleVersion':practiceCycleVersion,
         'SelectedOptionId': selectedOptionId,
         'TimeSpentSeconds': timeSpentSeconds.clamp(1, 86400).toInt(),
       },
