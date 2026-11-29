@@ -150,8 +150,8 @@ class AppSkeletonPulse extends StatefulWidget {
   @override State<AppSkeletonPulse> createState()=>_AppSkeletonPulseState();
 }
 class _AppSkeletonPulseState extends State<AppSkeletonPulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse=AnimationController(vsync:this,duration:const Duration(milliseconds:900));
-  late final Animation<double> _opacity=Tween<double>(begin:.55,end:1).animate(_pulse);
+  late final AnimationController _pulse=AnimationController(vsync:this,duration:const Duration(milliseconds:1000));
+  late final Animation<double> _opacity=Tween<double>(begin:.65,end:1).chain(CurveTween(curve:Curves.easeInOut)).animate(_pulse);
   @override
   void didChangeDependencies(){
     super.didChangeDependencies();
@@ -166,8 +166,11 @@ class _AppSkeletonPulseState extends State<AppSkeletonPulse> with SingleTickerPr
     child:FadeTransition(opacity:_opacity,child:RepaintBoundary(child:widget.child))));
 }
 
+enum AppSkeletonLayout { generic, certificate, exam }
+
 class AppContentSkeleton extends StatelessWidget {
-  const AppContentSkeleton({super.key,this.cards=false,this.count=4,this.title,this.sectionTitle,this.cardExtent});
+  const AppContentSkeleton({super.key,this.cards=false,this.count=4,this.title,this.sectionTitle,this.cardExtent,this.layout=AppSkeletonLayout.generic});
+  final AppSkeletonLayout layout;
   final bool cards;
   final int count;
   final String? title,sectionTitle;
@@ -178,7 +181,20 @@ class AppContentSkeleton extends StatelessWidget {
     Widget bar(double width,double height)=>Container(width:width,height:height,decoration:BoxDecoration(
       color:base,borderRadius:BorderRadius.circular(7),
     ));
-    Widget item()=>MobilePanel(
+    Widget record()=>MobilePanel(padding:const EdgeInsets.all(12),child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+        Row(children:[
+          if(layout==AppSkeletonLayout.certificate)...[bar(32,32),const SizedBox(width:12)],
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            bar(double.infinity,16),const SizedBox(height:8),bar(100,13),
+          ])),
+        ]),
+        if(layout==AppSkeletonLayout.certificate)...[const SizedBox(height:12),bar(120,13),const SizedBox(height:8),bar(170,13)],
+        const SizedBox(height:12),
+        Wrap(spacing:8,runSpacing:8,children:[bar(120,44),if(layout==AppSkeletonLayout.exam)bar(74,44)]),
+      ],
+    ));
+    Widget item()=>layout!=AppSkeletonLayout.generic?record():MobilePanel(
       padding:const EdgeInsets.all(12),
       child:cards
         ? Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

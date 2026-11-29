@@ -160,9 +160,9 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final review=rows(e?['Review']);
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
     return Scaffold(appBar:AppBar(title:Text(widget.certificatesOnly?tr('شهادات الامتحانات','Exam certificates'):tr('الامتحانات المخصصة','Custom exams')),actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
-      body:MathBackground(child:SafeArea(child:!loaded&&error==null?const AppContentSkeleton(count:5):ListView(padding:const EdgeInsets.all(16),children:[
+      body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
-        if(busy)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
+        if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
         if(e==null&&!widget.certificatesOnly)...[
           SegmentedButton<bool>(
             segments:[
@@ -173,6 +173,10 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ),
           const SizedBox(height:16),
         ],
+        if(!loaded&&error==null)...[
+          if(widget.certificatesOnly)MobileSectionTitle(title:tr('شهاداتي الصادرة','My issued certificates')),
+          SizedBox(height:400,child:AppContentSkeleton(count:5,layout:widget.certificatesOnly||showHistory?AppSkeletonLayout.exam:AppSkeletonLayout.generic)),
+        ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -246,7 +250,8 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ]),
         ])),
         if(historyPages>1)MathWorldPagination(page:historyPage,pageCount:historyPages,arabic:ar,onChanged:(p){if(!busy)run(()=>reload(refresh:false,page:p));}),
-        if(loaded&&history.isEmpty)AppEmptyView(icon:Icons.history_rounded,title:widget.certificatesOnly?tr('لم تصدر شهادات بعد','No certificates issued yet'):tr('لا توجد امتحانات سابقة','No previous exams')),
+        if(loaded&&error==null&&history.isEmpty)AppEmptyView(icon:Icons.history_rounded,title:widget.certificatesOnly?tr('لم تصدر شهادات بعد','No certificates issued yet'):tr('لا توجد امتحانات سابقة','No previous exams')),
+        ],
         ],
       ]))),
     );

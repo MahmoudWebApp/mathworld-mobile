@@ -149,7 +149,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
     return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      if(_busy||_checking)const LinearProgressIndicator(),
+      if((_busy&&_list!=null)||_checking)const LinearProgressIndicator(),
       if(_preparingPdf)Text(tr('جاري تجهيز الملف…','Preparing your file…')),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
       if(_notice!=null)Text(_notice!),
@@ -170,7 +170,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
         ],
       ]))),
       const SizedBox(height:12),Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.titleMedium),
-      if(_busy&&_list==null)const SizedBox(height:400,child:AppContentSkeleton(count:5)),
+      if(_busy&&_list==null)const SizedBox(height:400,child:AppContentSkeleton(count:5,layout:AppSkeletonLayout.certificate)),
       if(_list!=null&&items.isEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(tr('لم تصدر لك شهادات بعد.','No certificates issued yet.'))),
       for(final c in items)Padding(padding:const EdgeInsets.only(top:16),child:MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.workspace_premium_outlined,color:AppColors.rewardGold),title:Text(sessionText(c,ar?'TitleAr':'TitleEn')),subtitle:Text(sessionText(c,'StudentName'))),
