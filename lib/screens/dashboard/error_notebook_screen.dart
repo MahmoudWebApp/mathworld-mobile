@@ -35,33 +35,6 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
           top: false,
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                ),
-                child: GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: DefaultTabController(
-                    length: 2,
-                    initialIndex: state.includeArchived ? 1 : 0,
-                    child: TabBar(
-                      onTap: (index) {
-                        notifier.setIncludeArchived(index == 1);
-                      },
-                      tabs: [
-                        Tab(text: context.locale.languageCode == 'ar' ? 'تحتاج مراجعة' : 'Needs review'),
-                        Tab(text: context.locale.languageCode == 'ar' ? 'المؤرشفة' : 'Archived'),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               Expanded(
                 child: state.problems.when(
                   skipLoadingOnRefresh:false,skipLoadingOnReload:false,
@@ -77,7 +50,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
 
                     return Column(
                       children: [
-                        if (!state.includeArchived) Padding(
+                        Padding(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md,
                           ),
@@ -112,7 +85,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                         ),
                         Expanded(child: _buildNotebookList(
                           context, visible, hasFilter, notifier,
-                          state.busyProblemIds,state.page,state.totalPages,state.includeArchived,
+                          state.page,state.totalPages,
                         )),
                       ],
                     );
@@ -131,7 +104,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
     List<ErrorNotebookProblem> problems,
     bool hasFilter,
     ErrorNotebookNotifier notifier,
-    Set<int> busyProblemIds,int page,int totalPages,bool includeArchived,
+    int page,int totalPages,
   ) {
     if (problems.isEmpty) {
       return RefreshIndicator(
@@ -142,9 +115,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           children: [
                             AppEmptyView(
                               icon: Icons.auto_stories_outlined,
-                              title: includeArchived
-                                  ? (context.locale.languageCode=='ar'?'لا توجد مسائل مؤرشفة':'No archived problems')
-                                  : 'error_notebook_empty'.tr(),
+                              title: 'error_notebook_empty'.tr(),
                               subtitle: hasFilter
                                   ? (context.locale.languageCode == 'ar'
                                       ? 'لا توجد مسائل مطابقة لهذه التصفية.'
@@ -175,7 +146,6 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           final problem = problems[index];
                           return _ErrorNotebookCard(
                             problem: problem,
-                            isBusy: busyProblemIds.contains(problem.id),
                             onOpen: () {
                               Navigator.pushNamed(
                                 context,
@@ -186,26 +156,6 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                                 },
                               ).then((_) => notifier.load());
                             },
-                            onArchiveChanged: () async {
-                              try {
-                                await notifier.setArchived(
-                                  problemId: problem.id,
-                                  isArchived: !problem.isArchived,
-                                  notebookTrackId: problem.notebookTrackId,
-                                );
-                              } catch (error) {
-                                if (!context.mounted) {
-                                  return;
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      localizedErrorMessage(error),
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
                           );
                         },
                       ),
@@ -215,15 +165,11 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
 
 class _ErrorNotebookCard extends StatelessWidget {
   final ErrorNotebookProblem problem;
-  final bool isBusy;
   final VoidCallback onOpen;
-  final VoidCallback onArchiveChanged;
 
   const _ErrorNotebookCard({
     required this.problem,
-    required this.isBusy,
     required this.onOpen,
-    required this.onArchiveChanged,
   });
 
   @override
@@ -246,9 +192,7 @@ class _ErrorNotebookCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(
-                  problem.isArchived
-                      ? Icons.inventory_2_outlined
-                      : Icons.menu_book_outlined,
+                  Icons.menu_book_outlined,
                   color: masteryColor,
                 ),
               ),
@@ -265,22 +209,6 @@ class _ErrorNotebookCard extends StatelessWidget {
                             context.locale.languageCode == 'ar' ? 1.65 : 1.4,
                       ),
                 ),
-              ),
-              IconButton(
-                onPressed: isBusy ? null : onArchiveChanged,
-                tooltip: problem.isArchived
-                    ? 'restore_problem'.tr()
-                    : 'archive_problem'.tr(),
-                icon: isBusy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: AppInlineLoader(size:18),
-                      )
-                    : Icon(
-                        problem.isArchived
-                            ? Icons.unarchive_outlined
-                            : Icons.archive_outlined,
-                      ),
               ),
             ],
           ),

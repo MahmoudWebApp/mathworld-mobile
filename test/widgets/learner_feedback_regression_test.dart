@@ -40,7 +40,9 @@ void main() {
       expect(find.text('Numbers'),findsNothing);
       expect(find.text('Elementary'),findsNothing);
       expect(find.text(label),findsOneWidget);
-      expect(tester.widget<Text>(find.text(label)).style?.color,AppColors.pointsGold(tester.element(find.text(label))));
+      expect(tester.widget<Text>(find.text(label)).style?.color,Colors.white);
+      final pill=find.ancestor(of:find.text(label),matching:find.byType(Container)).first;
+      expect((tester.widget<Container>(pill).decoration as BoxDecoration).color,const Color(0xFF956500));
       expect(tester.takeException(),isNull);
     }
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:ProblemCard(problem:problem,onTap:(){}))));

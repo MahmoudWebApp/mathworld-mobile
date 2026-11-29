@@ -169,7 +169,7 @@ class ProblemsRepository {
     required int stageId, required bool dueOnly, required int page,
   }) async {
     final response=await _apiService.get(ApiConstants.errorNotebook,queryParameters:{
-      'includeArchived':includeArchived,'stageId':stageId,'dueOnly':dueOnly,
+      'includeArchived':includeArchived,'includeAllUnsolved':!includeArchived,'stageId':stageId,'dueOnly':dueOnly,
       'page':page,'pageSize':AppConstants.pageSize,
     });
     final body=response.data;
