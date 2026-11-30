@@ -13,6 +13,7 @@ import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/student_customization.dart';
 
 /// Read-only stage leaderboard, with anonymous peers and the learner's own rank.
 class LeaderboardScreen extends ConsumerStatefulWidget {
@@ -193,7 +194,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               return Semantics(label:'#$rank · ${_peerDisplayName(entry.displayName,isArabic)} · ${entry.points}',child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
                                 if(rank==1)const MobileMedal(icon:Icons.emoji_events_rounded,size:52)
                                 else Icon(Icons.workspace_premium_rounded,color:color,size:42),
-                                const SizedBox(height:8),Text('#$rank',style:const TextStyle(fontWeight:FontWeight.w800)),
+                                const SizedBox(height:8),StudentAvatar(avatarKey:entry.avatarKey,size:42),Text('#$rank',style:const TextStyle(fontWeight:FontWeight.w800)),
                                 Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.labelMedium),
                                 Text('${entry.points}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),
@@ -271,7 +272,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                             ],
                                           ),
                                   ),
-                                  const SizedBox(width: AppSpacing.md),
+                                  const SizedBox(width: 8),
+                                  StudentAvatar(avatarKey:entry.avatarKey,size:38),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
