@@ -25,7 +25,7 @@ void main() {
     expect(showTrackFreeLabels('Free',categories,{}),isFalse);
   });
 
-  testWidgets('scoped problem card hides stage and category and uses pink new status and localized tooltip',(tester) async {
+  testWidgets('scoped problem card hides stage and category and uses visible pink localized new label',(tester) async {
     const problem=ProblemPreview(id:1,title:'Example',stageId:1,stageName:'Elementary',categoryId:1,categoryName:'Numbers',viewsCount:0,points:10,progressKnown:true);
     for(final ar in [false,true]){
       final label=ar?'جديدة':'New';
@@ -38,15 +38,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Numbers'),findsNothing);
       expect(find.text('Elementary'),findsNothing);
-      expect(find.text(label),findsNothing);
-      final status=find.byTooltip(label);
-      expect(status,findsOneWidget);
-      final icon=find.descendant(of:status,matching:find.byIcon(Icons.auto_awesome_rounded));
+      expect(find.text(label),findsOneWidget);
+      final icon=find.byIcon(Icons.auto_awesome_rounded);
       expect(icon,findsOneWidget);
       expect(tester.widget<Icon>(icon).color,const Color(0xFFC51678));
-      await tester.longPress(status);
-      await tester.pumpAndSettle();
-      expect(find.text(label),findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(tester.takeException(),isNull);

@@ -87,7 +87,7 @@ class _PremiumBenefitsScreenState
                   ar ? 'تصدير نتائجك PDF أو CSV المتوافق مع Excel'
                      : 'Export results to PDF or Excel-compatible CSV',
                   if(examsEnabled) ar?'امتحانات مخصصة وشهادات عند النجاح':'Custom exams and certificates on passing',
-                  ar ? 'بدون إعلانات داخل MathWorld' : 'No ads inside MathWorld',
+                  ar ? 'بدون إعلانات داخل MathSuper' : 'No ads inside MathSuper',
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),

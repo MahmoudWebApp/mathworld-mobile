@@ -54,7 +54,7 @@ class ProblemCard extends StatelessWidget {
             if (needsReview)
               _MetaPill(icon: Icons.error_outline_rounded, label: isArabic ? 'تحتاج مراجعة' : 'Needs review', color: rose, tintLabel: true),
             if (problem.progressKnown && !problem.isSolved && !problem.hasAttempted)
-              _StatusIcon(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), background: const Color(0xFFFF2399)),
+              _MetaPill(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
           ]),
           const SizedBox(height:AppSpacing.sm),
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
@@ -80,9 +80,8 @@ class _StatusIcon extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
-  final Color? background;
 
-  const _StatusIcon({required this.icon, required this.label, required this.color, this.background});
+  const _StatusIcon({required this.icon, required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -92,7 +91,7 @@ class _StatusIcon extends StatelessWidget {
       height: 28,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: (background ?? color).withValues(alpha: .10),
+        color: color.withValues(alpha: .10),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 17, color: color),

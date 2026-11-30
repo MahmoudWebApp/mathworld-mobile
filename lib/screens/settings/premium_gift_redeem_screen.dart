@@ -150,7 +150,7 @@ class _PremiumGiftRedeemScreenState
                   Text(
                     ar
                         ? 'أدخل كود الخصم 100% الصادر من الإدارة لتفعيل خطة Premium كاملة دون دفع.'
-                        : 'Enter your 100% Premium access code issued by MathWorld to activate the full plan without payment.',
+                        : 'Enter your 100% Premium access code issued by MathSuper to activate the full plan without payment.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.lg),

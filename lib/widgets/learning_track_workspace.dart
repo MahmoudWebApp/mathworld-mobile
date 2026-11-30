@@ -56,13 +56,13 @@ bool canRestartTrackPractice(Map<String,dynamic>? detail,Map<String,dynamic>? pr
 class LearningTrackWorkspace extends ConsumerStatefulWidget {
   final int stageId;
   final TrackCatalog catalog;
-  const LearningTrackWorkspace({super.key,required this.stageId,required this.catalog});
+  final bool selectionOnly;
+  const LearningTrackWorkspace({super.key,required this.stageId,required this.catalog,this.selectionOnly=false});
   @override
   ConsumerState<LearningTrackWorkspace> createState()=>_LearningTrackWorkspaceState();
 }
 class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace> {
   bool _busy=false;
-  bool _changing=false;
   String? _error;
   Future<void> _choose(int id) async {
     if(_busy)return;
@@ -107,7 +107,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
     final current=selection.valueOrNull;
     final id=trackNumber(current?['TrackId']);
     final selected=trackNumber(current?['StageId'])==widget.stageId && widget.catalog.items.any((t)=>trackNumber(t['Id'])==id);
-    if(selected&&!_changing)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar),onChange:()=>setState(()=>_changing=true));
+    if(selected&&!widget.selectionOnly)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar));
     return ListView(padding:const EdgeInsets.all(16),children:[
       Text(ar?'اختر الصف أو المستوى':'Choose grade or level',style:Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height:8),
@@ -120,15 +120,14 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
       )),
       if(_busy)const LinearProgressIndicator(),
       if(_error!=null)Text(_error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
-      if(selected)TextButton(onPressed:_busy?null:()=>setState(()=>_changing=false),child:Text(ar?'إلغاء':'Cancel')),
-      TextButton(onPressed:_busy?null:()=>Navigator.pushNamed(context,AppRoutes.learningStage),child:Text(ar?'تغيير المرحلة':'Change stage')),
+      if(widget.selectionOnly)TextButton(onPressed:_busy?null:()=>Navigator.pop(context),child:Text(ar?'إلغاء':'Cancel')),
     ]);
   }
 }
 
 class _TrackContent extends ConsumerStatefulWidget{
-  final int id;final String title;final VoidCallback onChange;
-  const _TrackContent({super.key,required this.id,required this.title,required this.onChange});
+  final int id;final String title;
+  const _TrackContent({super.key,required this.id,required this.title});
   @override
   ConsumerState<_TrackContent> createState()=>_TrackContentState();
 }
@@ -222,7 +221,6 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
           const SizedBox(height:2),
           Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:12,runSpacing:8,children:[
             AnimatedBrandHeading(title:ar?'الفئات':'Topics'),
-            FilledButton.icon(onPressed:_resetting?null:widget.onChange,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.school_outlined,size:18),label:Text(ar?'تغيير الصف أو المستوى':'Change grade or level')),
           ]),
           Text(trackText(track,'Name',ar),style:Theme.of(context).textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
           const SizedBox(height:8),
@@ -268,7 +266,6 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
             ]))));
           },childCount:ordered.length),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,crossAxisSpacing:12,mainAxisSpacing:12,mainAxisExtent:236*scale.clamp(1.0,1.8).toDouble()));
         })),
-        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(16),child:TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.learningStage),child:Text(ar?'تغيير المرحلة':'Change stage')))),
       ],
     ));
   }

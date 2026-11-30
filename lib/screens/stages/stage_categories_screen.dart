@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../config/app_routes.dart';
+import '../settings/settings_screen.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/category.dart';
@@ -182,14 +183,6 @@ class StageCategoriesScreen extends ConsumerWidget {
                             icon: const Icon(Icons.refresh_rounded),
                             label: Text('retry'.tr()),
                           ),
-                          FilledButton.icon(
-                            onPressed: () => Navigator.pushNamed(
-                                context, AppRoutes.learningStage),
-                            icon: const Icon(Icons.school_outlined),
-                            label: Text(localeCode == 'ar'
-                                ? 'اختيار مرحلة ثانية'
-                                : 'Choose another stage'),
-                          ),
                         ],
                       ),
                     ),
@@ -328,15 +321,6 @@ class StageCategoriesScreen extends ConsumerWidget {
                         ),
                       ],
                       cards(ordered),
-                      if (user?.role == 'Student') ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        TextButton.icon(
-                          onPressed: () => Navigator.pushNamed(
-                            context, AppRoutes.learningStage),
-                          icon: const Icon(Icons.school_outlined),
-                          label: Text(ar ? 'تغيير المرحلة' : 'Change stage'),
-                        ),
-                      ],
                     ],
                   ),
                 );
@@ -433,12 +417,9 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
               title: 'choose_learning_stage_title'.tr(),
               subtitle: 'choose_learning_stage_desc'.tr(),
               action: FilledButton.icon(
-                onPressed: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.learningStage,
-                ),
-                icon: const Icon(Icons.school_outlined),
-                label: Text('learning_stage'.tr()),
+                onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                icon: const Icon(Icons.settings_outlined),
+                label: Text('settings'.tr()),
               ),
             ),
           ),

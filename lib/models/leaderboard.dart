@@ -53,6 +53,7 @@ class LeaderboardData {
 class LeaderboardEntry {
   final int rank;
   final String displayName;
+  final String? avatarKey;
   final int solvedProblems;
   final int points;
   final int firstTryCorrect;
@@ -61,6 +62,7 @@ class LeaderboardEntry {
   const LeaderboardEntry({
     required this.rank,
     required this.displayName,
+    this.avatarKey,
     required this.solvedProblems,
     required this.points,
     required this.firstTryCorrect,
@@ -70,6 +72,7 @@ class LeaderboardEntry {
   factory LeaderboardEntry.fromJson(Map<String, dynamic> json) {
     return LeaderboardEntry(
       rank: _toInt(json['Rank'] ?? json['rank']),
+      avatarKey: (json['AvatarKey'] ?? json['avatarKey'])?.toString(),
       displayName: (json['DisplayName'] ?? json['displayName'] ?? '').toString(),
       solvedProblems: _toInt(json['SolvedProblems'] ?? json['solvedProblems']),
       points: _toInt(json['Points'] ?? json['points']),

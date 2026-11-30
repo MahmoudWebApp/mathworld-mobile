@@ -1,4 +1,6 @@
 import '../../widgets/premium_crown.dart';
+import '../../widgets/student_customization.dart';
+import '../../providers/student_customization_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -40,6 +42,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override Widget build(BuildContext context){
     final ar=context.locale.languageCode=='ar';
     final user=ref.watch(authProvider.select((s)=>(name:s.user?.fullName??'',premium:s.user?.subscriptionType.toLowerCase()=='premium')));
+    final customization=ref.watch(studentCustomizationProvider).valueOrNull;
+    final displayName=customization?.displayName??user.name;
     final journeyState=ref.watch(learningJourneyProvider);
     final j=journeyState.valueOrNull;
     final dashboardState=ref.watch(dashboardProvider);
@@ -115,15 +119,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final sections=<Widget>[
       Row(children:[
-        Container(
-          width:48,height:48,alignment:Alignment.center,
-          decoration:const BoxDecoration(gradient:AppGradients.primary,shape:BoxShape.circle),
-          child:Text(user.name.trim().isEmpty?'M':user.name.trim().characters.first.toUpperCase(),
-            style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800)),
-        ),
+        StudentAvatar(avatarKey:customization?.avatarKey),
         const SizedBox(width:12),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(user.name.isEmpty?tr('أهلاً بك','Welcome'):user.name,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)),if(user.premium)...[
+          Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(displayName.isEmpty?tr('أهلاً بك','Welcome'):displayName,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)),if(user.premium)...[
               const SizedBox(width: 6),
               const PremiumCrown(),
             ]]),
