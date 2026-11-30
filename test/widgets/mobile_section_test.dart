@@ -27,8 +27,12 @@ void main(){
     await tester.pumpWidget(const MaterialApp(home:Scaffold(body:MobileMedal(icon:Icons.emoji_events_rounded,earned:true))));
     expect(find.byIcon(Icons.check_circle),findsOneWidget);
     expect(find.byIcon(Icons.emoji_events_rounded),findsOneWidget);
-    final boxes=tester.widgetList<DecoratedBox>(find.descendant(of:find.byType(MobileMedal),matching:find.byType(DecoratedBox)));
-    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).borderRadius is BorderRadius&&(b.decoration as BoxDecoration).gradient==null),isTrue);
+    expect(tester.widget<Icon>(find.byIcon(Icons.emoji_events_rounded)).color,AppColors.rewardGold);
+    expect(tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,AppColors.success);
+    final frame=find.descendant(of:find.byType(MobileMedal),matching:find.byType(CustomPaint));
+    expect(frame,findsOneWidget);
+    expect(tester.widget<CustomPaint>(frame).painter,isNotNull);
+    expect(tester.getSize(frame),const Size(48,48));
     expect(tester.takeException(),isNull);
   });
   testWidgets('flat action row fits a narrow screen with large text',(tester)async{
