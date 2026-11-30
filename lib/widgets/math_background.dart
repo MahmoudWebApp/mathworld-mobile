@@ -115,7 +115,7 @@ class _AtlasGeometryPainter extends CustomPainter {
     canvas.save();
     canvas.translate((size.width-1440*scale)/2,(size.height-900*scale)/2);
     canvas.scale(scale);
-    final axis=Paint()..color=AppColors.brandPurple.withValues(alpha:dark?.11:.075)..strokeWidth=1/scale..style=PaintingStyle.stroke;
+    final axis=Paint()..color=AppColors.brandPurple.withValues(alpha:dark ? .11 : .075)..strokeWidth=1/scale..style=PaintingStyle.stroke;
     canvas.drawLine(const Offset(0,450),const Offset(1440,450),axis);
     canvas.drawLine(const Offset(720,0),const Offset(720,900),axis);
     for(var x=0.0;x<=1440;x+=180){canvas.drawLine(Offset(x,445),Offset(x,455),axis);}
@@ -130,12 +130,12 @@ class _AtlasGeometryPainter extends CustomPainter {
       }
       canvas.drawPath(path,Paint()..color=color.withValues(alpha:alpha)..strokeWidth=1.4/scale..style=PaintingStyle.stroke..strokeCap=StrokeCap.round);
     }
-    curve(wave,AppColors.brandPurple,dark?.20:.14);
-    curve(parabola,const Color(0xFFFF2399),dark?.16:.11);
-    final node=Paint()..color=AppColors.brandPurple.withValues(alpha:dark?.24:.16);
+    curve(wave,AppColors.brandPurple,dark ? .20 : .14);
+    curve(parabola,const Color(0xFFFF2399),dark ? .16 : .11);
+    final node=Paint()..color=AppColors.brandPurple.withValues(alpha:dark ? .24 : .16);
     for(var x=120.0;x<=1380;x+=180){canvas.drawCircle(Offset(x,wave(x)),2.5/scale,node);}
     final markerX=300+720*t;
-    canvas.drawCircle(Offset(markerX,wave(markerX)),4/scale,Paint()..color=const Color(0xFFFF2399).withValues(alpha:.25));
+    canvas.drawCircle(Offset(markerX,wave(markerX)),4/scale,Paint()..color=const Color(0xFFFF2399).withValues(alpha : .25));
     canvas.restore();
   }
   @override
