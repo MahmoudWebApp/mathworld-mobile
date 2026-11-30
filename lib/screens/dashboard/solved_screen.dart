@@ -17,7 +17,6 @@ import '../../providers/daily_challenge_provider.dart';
 import '../../providers/student_badges_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../providers/premium_analytics_provider.dart';
-import '../../providers/premium_reports_provider.dart';
 import '../../core/network/api_envelope.dart';
 import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
