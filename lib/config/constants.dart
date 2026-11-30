@@ -107,7 +107,7 @@ class SocialAuthConfig {
 class AppConstants {
   const AppConstants._();
 
-  static const String appName = 'MathWorld';
+  static const String appName = 'MathSuper';
   static const String officialWebsite = 'https://math-world-frontend.vercel.app';
   static Uri passwordRecoveryUrl(String language) =>
       Uri.parse('$officialWebsite/${language == 'en' ? 'en' : 'ar'}/forgot-password');
