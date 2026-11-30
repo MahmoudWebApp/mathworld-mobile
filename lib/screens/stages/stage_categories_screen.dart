@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../config/app_routes.dart';
 import '../settings/settings_screen.dart';
 import '../../config/design_tokens.dart';
+import '../../config/atlas_geometry_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/category.dart';
 import '../../models/stage.dart';
@@ -493,7 +494,7 @@ class _CategoryCard extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: isDark ? 0.17 : 0.10),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
                   border: Border.all(
                     color: accent.withValues(alpha: isDark ? 0.34 : 0.23),
                   ),
@@ -505,7 +506,7 @@ class _CategoryCard extends StatelessWidget {
                 Icon(Icons.lock_outline_rounded, color: mutedColor, size: 19),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             title,
             maxLines: 3,
