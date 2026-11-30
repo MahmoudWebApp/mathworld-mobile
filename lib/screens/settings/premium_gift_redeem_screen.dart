@@ -1,4 +1,6 @@
 import 'dart:ui' as ui;
+import 'dart:math' as math;
+import '../../widgets/premium_crown.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +71,8 @@ class _PremiumGiftRedeemScreenState
         _result = result;
         _submitting = false;
       });
+      if (!mounted) return;
+      await _showCelebration(ar);
     } catch (error) {
       if (!mounted) return;
       final localized = localizedErrorMessage(error);
@@ -79,6 +83,41 @@ class _PremiumGiftRedeemScreenState
             : 'Code unavailable, already used or expired.');
       });
     }
+  }
+
+  Future<void> _showCelebration(bool ar) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Column(children: [
+          const PremiumCrown(size: 48),
+          const SizedBox(height: 12),
+          Text(ar ? 'مبارك! تم تفعيل اشتراكك' : 'Congratulations! Your subscription is active', textAlign: TextAlign.center),
+        ]),
+        content: Stack(children: [
+          Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(ar ? 'استمتع الآن بمزايا Premium.' : 'Enjoy your Premium benefits.', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            for (final feature in (ar
+              ? ['جميع الفئات والمسائل', 'الامتحانات المخصصة والشهادات', 'التقارير المتقدمة', 'التلميحات وملفات الحل']
+              : ['All topics and problems', 'Custom exams and certificates', 'Advanced reports', 'Hints and solution files']))
+              Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
+                const Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(feature)),
+              ])),
+          ]),
+          if (!MediaQuery.of(dialogContext).disableAnimations)
+            Positioned.fill(child: IgnorePointer(child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0), duration: const Duration(milliseconds: 2200),
+              builder: (_, progress, __) => CustomPaint(painter: _CelebrationPainter(progress)),
+            ))),
+        ]),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'ابدأ الاستكشاف الآن' : 'Start exploring')),
+        ],
+      ),
+    );
   }
 
   @override
@@ -186,4 +225,27 @@ class _PremiumGiftRedeemScreenState
       ),
     );
   }
+}
+
+class _CelebrationPainter extends CustomPainter {
+  final double progress;
+  _CelebrationPainter(this.progress);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(7);
+    final colors = [AppColors.primary, const Color(0xFFFF2399), const Color(0xFFEAB308)];
+    for (var i = 0; i < 32; i++) {
+      final x = random.nextDouble() * size.width;
+      final speed = .65 + random.nextDouble() * .7;
+      final y = (progress * speed * 1.5 - .25) * size.height;
+      final paint = Paint()..color = colors[i % colors.length].withValues(alpha: (1 - progress).clamp(0.0, 1.0).toDouble());
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(progress * 7 + i);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-2, -4, 4, 8), const Radius.circular(1)), paint);
+      canvas.restore();
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _CelebrationPainter oldDelegate) => oldDelegate.progress != progress;
 }

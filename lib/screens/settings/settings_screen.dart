@@ -1,3 +1,4 @@
+import '../../widgets/premium_crown.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -58,7 +59,10 @@ class SettingsScreen extends ConsumerWidget {
           MobilePanel(child:Row(children:[
             CircleAvatar(radius:26,backgroundColor:primary.withValues(alpha:.12),foregroundColor:primary,child:const Icon(Icons.person_outline)),
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+              Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
+              const SizedBox(width: 6),
+              const PremiumCrown(),
+            ]]),
               Text(currentUser.email,style:Theme.of(context).textTheme.bodySmall,overflow:TextOverflow.ellipsis,maxLines:2),
               Text([if(selectedStage!=null)selectedStage,premium?'Premium':'Free'].join(' · '),style:TextStyle(color:premium?AppColors.pointsGold(context):primary,fontWeight:FontWeight.w700)),
             ])),
