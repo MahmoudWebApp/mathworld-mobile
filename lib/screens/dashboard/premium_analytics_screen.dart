@@ -17,6 +17,7 @@ import '../../services/premium_analytics_service.dart';
 import '../../providers/learning_journey_provider.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/mobile_section.dart';
 import '../../widgets/math_background.dart';
 
 class PremiumAnalyticsScreen extends ConsumerStatefulWidget {
@@ -134,8 +135,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
     final total = report.totalProblems;
     final completion = total != null && total > 0 ? (report.solvedProblems / total).clamp(0.0, 1.0).toDouble() : 0.0;
     final correctness = report.attempts <= 0
-        ? 0.0
+        ? null
         : 100 * report.correctAttempts / report.attempts;
+    final sortedTopics = [...report.categories]..sort((a,b)=>b.solvedProblems.compareTo(a.solvedProblems));
+    final chartTopics = sortedTopics.take(10).toList();
+    final largest = chartTopics.isEmpty ? 0 : chartTopics.first.solvedProblems;
+    final chartStep = largest > 0 ? (largest / 4).ceil() : 1;
+    final chartMax = chartStep * 4;
 
     final attemptedCategories=report.categories.where((c)=>c.attempts>0).toList();
     // Use the observed ratio only, and disclose the underlying attempt count.
@@ -191,16 +197,16 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                       : 'Stats are calculated from saved attempts, not estimates.'),
                   if(report.scoreBasis=='PermanentAchievements')Text(ar?'النقاط حسب تاريخ اكتسابها، ودفتر الأخطاء يعرض الحالة الحالية. زمن الجلسات الموجهة غير مقاس.':'Points follow original earn dates; review errors show current state. Guided-session time is not measured.'),
                   const SizedBox(height: AppSpacing.md),
-                  if (total != null) ...[
+                  if (total != null && total > 0) ...[
                     Text(ar ? 'الإنجاز: ${report.solvedProblems} / $total' : 'Completion: ${report.solvedProblems} / $total'),
                     const SizedBox(height: AppSpacing.sm),
-                    LinearProgressIndicator(value: completion,color:AppColors.progressFill(completion),backgroundColor:AppColors.progressTrack(context)),
+                    LearningProgressBar(value:completion,height:7),
                     Text('${(completion * 100).toStringAsFixed(1)}%'),
                     const SizedBox(height: AppSpacing.sm),
                   ],
                   Text(
-                    ar ? 'دقة المحاولات: ${correctness.toStringAsFixed(1)}%'
-                        : 'Attempt accuracy: ${correctness.toStringAsFixed(1)}%',
+                    ar ? 'دقة المحاولات: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}'
+                        : 'Attempt accuracy: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: color, fontWeight: FontWeight.bold,
                     ),
@@ -247,6 +253,35 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
               },
             ),
             const SizedBox(height: AppSpacing.lg),
+            if(chartTopics.isNotEmpty)...[
+              GlassCard(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Text(ar?'مخطط المسائل المحلولة حسب الفئة':'Solved questions by topic',style:Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height:12),
+                Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+                  for(var i=0;i<=4;i++)Text('${i*chartStep}',style:Theme.of(context).textTheme.labelSmall),
+                ])),
+                for(final category in chartTopics)...[
+                  const SizedBox(height:10),
+                  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Expanded(child:Text(ar?category.categoryNameAr:category.categoryNameEn,style:Theme.of(context).textTheme.bodySmall)),
+                    const SizedBox(width:8),
+                    Text('${category.solvedProblems}',style:TextStyle(color:color,fontWeight:FontWeight.w700)),
+                  ]),
+                  const SizedBox(height:5),
+                  Directionality(textDirection:TextDirection.ltr,child:Semantics(
+                    label:ar?'عدد المسائل المحلولة':'Solved questions',value:'${category.solvedProblems}',
+                    child:ClipRRect(borderRadius:BorderRadius.circular(2),child:SizedBox(height:10,child:ColoredBox(
+                      color:color.withValues(alpha:.10),child:Align(alignment:Alignment.centerLeft,child:FractionallySizedBox(
+                        widthFactor:(category.solvedProblems/chartMax).clamp(0.0,1.0).toDouble(),heightFactor:1,
+                        child:const DecoratedBox(decoration:BoxDecoration(gradient:AppGradients.primary)),
+                      )),
+                    ))),
+                  )),
+                ],
+                if(report.categories.length>10)Padding(padding:const EdgeInsets.only(top:12),child:Text(ar?'أعلى 10 فئات حسب عدد المسائل المحلولة.':'Top 10 topics by solved questions.',style:Theme.of(context).textTheme.bodySmall)),
+              ])),
+              const SizedBox(height:AppSpacing.lg),
+            ],
             GlassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,7 +306,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                               ? 'المحاولات: ${category.attempts} · الدقة: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'
                               : 'Attempts: ${category.attempts} · Accuracy: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'),
                           trailing: Text(
-                            '${category.solvedProblems}/${category.totalProblems ?? category.attemptedProblems}',
+                            '${category.solvedProblems}/${category.totalProblems ?? "—"}',
                             style: TextStyle(fontWeight: FontWeight.bold, color: color),
                           ),
                         ),
