@@ -58,7 +58,10 @@ class SettingsScreen extends ConsumerWidget {
           MobilePanel(child:Row(children:[
             CircleAvatar(radius:26,backgroundColor:primary.withValues(alpha:.12),foregroundColor:primary,child:const Icon(Icons.person_outline)),
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+              Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
+              const SizedBox(width: 6),
+              Tooltip(message: 'Premium',child:Icon(Icons.workspace_premium_rounded,color:AppColors.pointsGold(context),size:23)),
+            ]]),
               Text(currentUser.email,style:Theme.of(context).textTheme.bodySmall,overflow:TextOverflow.ellipsis,maxLines:2),
               Text([if(selectedStage!=null)selectedStage,premium?'Premium':'Free'].join(' · '),style:TextStyle(color:premium?AppColors.pointsGold(context):primary,fontWeight:FontWeight.w700)),
             ])),
