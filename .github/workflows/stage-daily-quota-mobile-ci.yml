@@ -57,6 +57,7 @@ jobs:
     timeout-minutes: 60
     env:
       MATHWORLD_STABLE_DEV_SIGNING: 'true'
+      MATHWORLD_EXPECTED_SIGNING_SHA1: '8B:E7:F7:DB:00:1B:97:16:8E:E4:7D:3B:56:B6:C0:32:07:51:52:36'
       MATHWORLD_QA_KEYSTORE_FILE: 'mathworld-qa.jks'
       MATHWORLD_QA_KEYSTORE_BASE64: ${{ secrets.MATHWORLD_QA_KEYSTORE_BASE64 }}
       MATHWORLD_QA_STORE_PASSWORD: ${{ secrets.MATHWORLD_QA_STORE_PASSWORD }}
@@ -91,7 +92,7 @@ jobs:
           printf '%s' "${MATHWORLD_QA_KEYSTORE_BASE64}" | base64 --decode > android/app/mathworld-qa.jks
           test -s android/app/mathworld-qa.jks
           actual_sha1="$(keytool -list -v -keystore android/app/mathworld-qa.jks -alias "${MATHWORLD_QA_KEY_ALIAS}" -storepass:env MATHWORLD_QA_STORE_PASSWORD | awk '/^[[:space:]]*SHA1:/ { print $2; exit }')"
-          expected_sha1="8B:E7:F7:DB:00:1B:97:16:8E:E4:7D:3B:56:B6:C0:32:07:51:52:36"
+          expected_sha1="${MATHWORLD_EXPECTED_SIGNING_SHA1}"
           if [[ "${actual_sha1^^}" != "${expected_sha1}" ]]; then
             echo "::error::The uploaded signing certificate SHA-1 does not match the fingerprint registered in Google Cloud. Do not publish a non-working Google build."
             exit 1
@@ -108,6 +109,24 @@ jobs:
             --dart-define=MATHWORLD_SOCIAL_LOGIN_ENABLED=true \
             --dart-define=MATHWORLD_CAPTCHA_ENABLED=true \
             "--dart-define=MATHWORLD_GOOGLE_SERVER_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}"
+      - name: Verify the built APK signature before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$sdk"
+          test -s "$apk"
+          apksigner="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -print | sort -V | tail -n 1)"
+          test -x "$apksigner"
+          certs="$("$apksigner" verify --print-certs "$apk")"
+          actual_sha1="$(printf '%s\n' "$certs" | awk '/^Signer #[0-9]+ certificate SHA-1 digest: / {print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          expected_sha1="${MATHWORLD_EXPECTED_SIGNING_SHA1//:/}"
+          if [[ "$actual_sha1" != "$expected_sha1" ]]; then
+            echo "::error::Built APK signer does not match the single registered Google Sign-In certificate."
+            exit 1
+          fi
+          echo "Built APK signature verified against registered certificate."
       - name: Upload single MathWorld Android APK
         uses: actions/upload-artifact@v4
         with:
@@ -118,6 +137,6 @@ jobs:
       - name: Build summary
         run: |
           echo "### MathWorld Android test build" >> "$GITHUB_STEP_SUMMARY"
-          echo "Package: `com.mathworld.mathworld_mobile` (no .qa suffix)." >> "$GITHUB_STEP_SUMMARY"
+          echo 'Package: `com.mathworld.mathworld_mobile` (no .qa suffix).' >> "$GITHUB_STEP_SUMMARY"
           echo "Google login enabled with the existing MathWorld Web OAuth client. Hosted CAPTCHA is enabled for device acceptance; backend enforcement must remain disabled until tested." >> "$GITHUB_STEP_SUMMARY"
           echo "Uses one persistent developer signing key. This APK is for device testing, not Google Play publishing." >> "$GITHUB_STEP_SUMMARY"

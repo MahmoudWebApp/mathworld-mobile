@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/models/problem.dart';
+import 'package:mathworld_mobile/config/design_tokens.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
+import 'package:mathworld_mobile/widgets/topic_geometry_glyph.dart';
 
 void main() {
   testWidgets('Compact problem cards render in both directions and reset independently', (tester) async {
@@ -36,17 +38,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     for (final ar in [true, false]) {
       for (final dark in [false, true]) {
-        final width = dark ? 390.0 : 320.0;
-        tester.view.physicalSize = Size(width, 640);
+        for (final width in [320.0, 390.0, 430.0, 768.0]) {
+        tester.view.physicalSize = Size(width, width >= 768 ? 900 : 640);
         final boundary = GlobalKey();
         var opens = 0;
         var resets = 0;
         final solved = ProblemPreview(id: 1, title: ar ? r'حل المعادلة $2x+7=19$' : r'Solve $2x+7=19$', stageId: 2,
-          stageName: ar ? 'الإعدادية' : 'Middle school', categoryId: 1,
+          stageName: ar ? 'الإعدادية' : 'Middle school', categoryId: 6,
           categoryName: ar ? 'الجبر والدوال' : 'Algebra', viewsCount: 0, points: 10,
           isSolved: true, hasAttempted: true, progressKnown: true);
         final fresh = ProblemPreview(id: 2, title: ar ? r'أوجد قيمة $x$ إذا كان $3x-5=16$' : r'Find $x$ when $3x-5=16$', stageId: 2,
-          categoryId: 1, categoryName: 'Algebra', viewsCount: 0, points: 10, progressKnown: true);
+          categoryId: 6, categoryName: 'Algebra', viewsCount: 0, points: 10, progressKnown: true);
         await tester.pumpWidget(MaterialApp(
           locale: Locale(ar ? 'ar' : 'en'),
           supportedLocales: const [Locale('ar'), Locale('en')],
@@ -63,6 +65,15 @@ void main() {
         ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        expect(topicGeometryKind(solved.categoryId), 'algebra');
+        expect(find.byType(TopicGeometryGlyph), findsNWidgets(2));
+        final expectedGold = dark ? AppColors.rewardGold : AppColors.rewardGoldInk;
+        final points = tester.widgetList<Text>(find.text('10')).toList();
+        expect(points, hasLength(2));
+        expect(points.every((text) => text.style?.color == expectedGold), isTrue);
+        final stars = tester.widgetList<Icon>(find.byIcon(Icons.star_rounded)).toList();
+        expect(stars, hasLength(2));
+        expect(stars.every((icon) => icon.color == expectedGold), isTrue);
         final reset = find.text(ar ? 'إعادة التدريب' : 'Restart practice');
         expect(reset, findsOneWidget);
         expect(find.text(ar ? 'جديدة' : 'New'), findsOneWidget);
@@ -75,7 +86,7 @@ void main() {
             final dir = Directory('visual-results')..createSync(recursive: true);
             final lang = ar ? 'ar' : 'en';
             final mode = dark ? 'dark' : 'light';
-            await File('${dir.path}/problem-card-$lang-$mode.png').writeAsBytes(bytes!.buffer.asUint8List());
+            await File('${dir.path}/problem-card-$lang-$mode-${width.toInt()}.png').writeAsBytes(bytes!.buffer.asUint8List());
             image.dispose();
           });
         }
@@ -87,6 +98,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(opens, 1);
         expect(tester.takeException(), isNull);
+        }
       }
     }
   });

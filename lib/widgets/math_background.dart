@@ -1,7 +1,7 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../config/design_tokens.dart';
-import 'stage_math_glyph.dart';
 
 /// Paints a subtle MathWorld-branded ambient background.
 class MathBackground extends StatelessWidget {
@@ -66,7 +66,7 @@ class MathBackground extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showSymbols) const _AmbientSymbolLayer(),
+                if (showSymbols) const _AtlasGeometryLayer(),
               ],
             ),
           ),
@@ -77,88 +77,69 @@ class MathBackground extends StatelessWidget {
   }
 }
 
-class _AmbientSymbolLayer extends StatelessWidget {
-  const _AmbientSymbolLayer();
+/// Native, finite motion. No network assets or perpetual animation.
+class _AtlasGeometryLayer extends StatefulWidget {
+  const _AtlasGeometryLayer();
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return IgnorePointer(
-      child: RepaintBoundary(child: Stack(
-        children: [
-          Positioned(top: 175, right: 28, child: _Symbol('Σ', AppColors.brandPurple.withValues(alpha: isDark ? .065 : .045), 26, .1)),
-          Positioned(bottom: 220, left: 35, child: _Symbol('√x', AppColors.brandCyan.withValues(alpha: isDark ? .065 : .045), 24, -.08)),
-          Positioned(top: 285, left: 18, child: _Symbol('∫', AppColors.brandPurple.withValues(alpha: isDark ? .06 : .04), 34, .08)),
-          Positioned(bottom: 32, right: 90, child: _Symbol('△', AppColors.brandPurple.withValues(alpha: isDark ? .06 : .04), 30, -.12)),
-          Positioned(
-            top: 32,
-            right: 18,
-            child: StageMathGlyph(
-              stageOrder: 2,
-              color: AppColors.stageOrange.withValues(alpha: isDark ? .13 : .08),
-              size: 84,
-            ),
-          ),
-          Positioned(
-            bottom: 50,
-            left: 20,
-            child: StageMathGlyph(
-              stageOrder: 3,
-              color: AppColors.stageGreen.withValues(alpha: isDark ? .12 : .07),
-              size: 98,
-            ),
-          ),
-          Positioned(
-            top: 90,
-            left: 24,
-            child: _Symbol(
-              'π',
-              AppColors.brandPurple.withValues(
-                alpha: isDark ? 0.050 : 0.055,
-              ),
-              30,
-              -0.10,
-            ),
-          ),
-          Positioned(
-            bottom: 130,
-            right: 28,
-            child: _Symbol(
-              '∞',
-              AppColors.brandCyan.withValues(
-                alpha: isDark ? 0.050 : 0.038,
-              ),
-              36,
-              0.08,
-            ),
-          ),
-        ],
-      )),
-    );
-  }
+  State<_AtlasGeometryLayer> createState()=>_AtlasGeometryLayerState();
 }
-
-class _Symbol extends StatelessWidget {
-  final String symbol;
-  final Color color;
-  final double size;
-  final double angle;
-
-  const _Symbol(this.symbol, this.color, this.size, this.angle);
-
+class _AtlasGeometryLayerState extends State<_AtlasGeometryLayer> with SingleTickerProviderStateMixin {
+  late final AnimationController _progress=AnimationController(vsync:this,duration:const Duration(milliseconds:1350));
   @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: angle,
-      child: Text(
-        symbol,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
+  void didChangeDependencies(){
+    super.didChangeDependencies();
+    if(MediaQuery.disableAnimationsOf(context)){
+      _progress.stop();
+      _progress.value=1;
+    }else if(_progress.value==0){
+      _progress.forward();
+    }
   }
+  @override
+  void dispose(){_progress.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>IgnorePointer(child:RepaintBoundary(child:CustomPaint(
+    painter:_AtlasGeometryPainter(_progress,Theme.of(context).brightness==Brightness.dark),
+  )));
+}
+class _AtlasGeometryPainter extends CustomPainter {
+  final Animation<double> progress;
+  final bool dark;
+  _AtlasGeometryPainter(this.progress,this.dark):super(repaint:progress);
+  static double wave(double x)=>450-105*math.sin((x-40)*math.pi/340);
+  static double parabola(double x)=>170+.00054*math.pow(x-760,2).toDouble();
+  @override
+  void paint(Canvas canvas,Size size){
+    final scale=math.max(size.width/1440,size.height/900);
+    if(scale<=0)return;
+    canvas.save();
+    canvas.translate((size.width-1440*scale)/2,(size.height-900*scale)/2);
+    canvas.scale(scale);
+    final axis=Paint()..color=AppColors.brandPurple.withValues(alpha:dark ? .11 : .075)..strokeWidth=1/scale..style=PaintingStyle.stroke;
+    canvas.drawLine(const Offset(0,450),const Offset(1440,450),axis);
+    canvas.drawLine(const Offset(720,0),const Offset(720,900),axis);
+    for(var x=0.0;x<=1440;x+=180){canvas.drawLine(Offset(x,445),Offset(x,455),axis);}
+    canvas.drawCircle(const Offset(720,450),164,axis);
+    canvas.drawCircle(const Offset(720,450),245,axis);
+    final t=Curves.easeOut.transform(progress.value);
+    void curve(double Function(double) fn,Color color,double alpha){
+      final path=Path()..moveTo(0,fn(0));
+      for(var i=1;i<=120;i++){
+        final x=1440*t*i/120;
+        path.lineTo(x,fn(x));
+      }
+      canvas.drawPath(path,Paint()..color=color.withValues(alpha:alpha)..strokeWidth=1.4/scale..style=PaintingStyle.stroke..strokeCap=StrokeCap.round);
+    }
+    curve(wave,AppColors.brandPurple,dark ? .20 : .14);
+    curve(parabola,const Color(0xFFFF2399),dark ? .16 : .11);
+    final node=Paint()..color=AppColors.brandPurple.withValues(alpha:dark ? .24 : .16);
+    for(var x=120.0;x<=1380;x+=180){canvas.drawCircle(Offset(x,wave(x)),2.5/scale,node);}
+    final markerX=300+720*t;
+    canvas.drawCircle(Offset(markerX,wave(markerX)),4/scale,Paint()..color=const Color(0xFFFF2399).withValues(alpha : .25));
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _AtlasGeometryPainter oldDelegate)=>oldDelegate.dark!=dark||oldDelegate.progress!=progress;
 }
 
 class _MathGridPainter extends CustomPainter {

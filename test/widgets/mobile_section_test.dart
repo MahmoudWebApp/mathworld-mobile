@@ -27,8 +27,12 @@ void main(){
     await tester.pumpWidget(const MaterialApp(home:Scaffold(body:MobileMedal(icon:Icons.emoji_events_rounded,earned:true))));
     expect(find.byIcon(Icons.check_circle),findsOneWidget);
     expect(find.byIcon(Icons.emoji_events_rounded),findsOneWidget);
-    final boxes=tester.widgetList<DecoratedBox>(find.descendant(of:find.byType(MobileMedal),matching:find.byType(DecoratedBox)));
-    expect(boxes.any((b)=>b.decoration is BoxDecoration&&(b.decoration as BoxDecoration).borderRadius is BorderRadius&&(b.decoration as BoxDecoration).gradient==null),isTrue);
+    expect(tester.widget<Icon>(find.byIcon(Icons.emoji_events_rounded)).color,AppColors.rewardGold);
+    expect(tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,AppColors.success);
+    final frame=find.descendant(of:find.byType(MobileMedal),matching:find.byType(CustomPaint));
+    expect(frame,findsOneWidget);
+    expect(tester.widget<CustomPaint>(frame).painter,isNotNull);
+    expect(tester.getSize(frame),const Size(48,48));
     expect(tester.takeException(),isNull);
   });
   testWidgets('flat action row fits a narrow screen with large text',(tester)async{
@@ -37,10 +41,31 @@ void main(){
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('progress starts at the real value, animates updates and honors reduced motion',(tester)async{
+    Widget app(double value,{bool reduced=false})=>MaterialApp(home:Scaffold(body:MediaQuery(
+      data:MediaQueryData(disableAnimations:reduced),
+      child:Align(alignment:Alignment.topCenter,child:SizedBox(width:200,child:LearningProgressBar(value:value))),
+    )));
+    double displayed()=>tester.widget<FractionallySizedBox>(find.descendant(of:find.byType(LearningProgressBar),matching:find.byType(FractionallySizedBox))).widthFactor!;
+    await tester.pumpWidget(app(.4));
+    expect(displayed(),.4);
+    await tester.pumpWidget(app(.8));
+    expect(displayed(),.4);
+    await tester.pump(const Duration(milliseconds:100));
+    expect(displayed(),greaterThan(.4));
+    expect(displayed(),lessThan(.8));
+    await tester.pumpAndSettle();
+    expect(displayed(),.8);
+    await tester.pumpWidget(app(.2,reduced:true));
+    expect(displayed(),.2);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('learning progress is gray at zero, gold during progress and green at completion',(tester)async{
     for(final direction in [TextDirection.ltr,TextDirection.rtl]){
       for(final value in [0.0,.4,1.0]){
         await tester.pumpWidget(MaterialApp(home:Scaffold(body:Directionality(textDirection:direction,child:Align(alignment:Alignment.topCenter,child:SizedBox(width:200,child:LearningProgressBar(value:value)))))));
+        await tester.pumpAndSettle();
         final fill=find.descendant(of:find.byType(LearningProgressBar),matching:find.byType(FractionallySizedBox));
         expect(tester.widget<FractionallySizedBox>(fill).widthFactor,value);
         final color=find.descendant(of:fill,matching:find.byType(ColoredBox));

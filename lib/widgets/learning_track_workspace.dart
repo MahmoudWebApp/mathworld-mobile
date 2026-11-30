@@ -2,6 +2,8 @@ import 'dart:async';
 import 'app_states.dart';
 import 'locked_category_overlay.dart';
 import 'mobile_section.dart';
+import 'topic_geometry_glyph.dart';
+import '../config/atlas_geometry_tokens.dart';
 import 'problem_card.dart';
 import '../models/problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -243,7 +245,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
             final c=ordered[i],s=stats[trackNumber(ordered[i]['Id'])];
             final locked=s?['IsLocked'];final count=trackNumber(c['ProblemsCount']);final solved=trackNumber(s?['Solved']);
             return LockedCategoryCard(locked:locked==true,accent:accent,arabic:ar,name:trackText(c,'Name',ar),onUpgrade:()=>open(c),child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:locked==false?()=>open(c):null,child:MobilePanel(padding:const EdgeInsets.all(12),borderColor:accent.withValues(alpha:.36),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Row(children:[_TrackTopicIcon(value:c['Icon']?.toString()??'',accent:accent),const Spacer(),
+              Row(children:[_TrackTopicIcon(categoryId:trackNumber(c['Id']),value:c['Icon']?.toString()??'',accent:accent),const Spacer(),
                 if(locked==true)Icon(Icons.lock_outline,color:AppColors.pointsGold(context),size:18)
                 else if(showFreeLabels && locked==false && c['IsFree']==true)Text(ar?'مجاني':'Free',style:const TextStyle(color:AppColors.success,fontSize:11,fontWeight:FontWeight.w700)),
               ]),
@@ -271,11 +273,15 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
   }
 }
 class _TrackTopicIcon extends StatelessWidget {
-  const _TrackTopicIcon({required this.value,required this.accent});
+  const _TrackTopicIcon({required this.categoryId,required this.value,required this.accent});
+  final int categoryId;
   final String value;
   final Color accent;
   @override
   Widget build(BuildContext context){
+    final paths=topicGeometryPaths(categoryId);
+    final radius=AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context));
+    if(paths!=null) return Container(width:44,height:44,alignment:Alignment.center,decoration:BoxDecoration(color:accent.withValues(alpha:.1),borderRadius:radius,border:Border.all(color:accent.withValues(alpha:.25))),child:TopicGeometryGlyph(paths:paths,color:accent,size:34));
     final url=value.startsWith('/category-icons/')?'https://math-world-frontend.vercel.app$value':value;
     final uri=Uri.tryParse(url);
     final fallback=Icon(Icons.calculate_outlined,color:accent,size:27);
@@ -285,7 +291,7 @@ class _TrackTopicIcon extends StatelessWidget {
         ?SvgPicture.network(url,width:36,height:36,placeholderBuilder:(_)=>fallback,errorBuilder:(_,__,___)=>fallback)
         :Image.network(url,width:36,height:36,fit:BoxFit.contain,errorBuilder:(_,__,___)=>fallback);
     }
-    return Container(width:44,height:44,decoration:BoxDecoration(color:accent.withValues(alpha:.1),borderRadius:BorderRadius.circular(12)),alignment:Alignment.center,child:ColorFiltered(colorFilter:AppColors.topicArtworkFilter(accent),child:icon));
+    return Container(width:44,height:44,decoration:BoxDecoration(color:accent.withValues(alpha:.1),borderRadius:radius,border:Border.all(color:accent.withValues(alpha:.25))),alignment:Alignment.center,child:ColorFiltered(colorFilter:AppColors.topicArtworkFilter(accent),child:icon));
   }
 }
 class _TrackPractice extends ConsumerStatefulWidget{

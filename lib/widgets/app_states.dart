@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 import 'glass_card.dart';
 import 'mobile_section.dart';
 
@@ -17,7 +18,8 @@ class AppErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: GlassCard(
+        child: SingleChildScrollView(child: GlassCard(
+          atlasAccent: AppColors.error,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -26,7 +28,7 @@ class AppErrorView extends StatelessWidget {
                 height: 74,
                 decoration: BoxDecoration(
                   color: AppColors.error.withValues(alpha: 0.11),
-                  shape: BoxShape.circle,
+                  borderRadius: AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(context)),
                 ),
                 child: const Icon(Icons.cloud_off_rounded,
                     size: 36, color: AppColors.error),
@@ -45,7 +47,7 @@ class AppErrorView extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -82,7 +84,7 @@ class AppEmptyView extends StatelessWidget {
                 height: 72,
                 decoration: BoxDecoration(
                   color: (iconColor ?? Theme.of(context).colorScheme.primary).withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
+                  borderRadius: AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(context)),
                 ),
                 child: Icon(icon,
                     size: 34, color: iconColor ?? Theme.of(context).colorScheme.primary),
@@ -150,7 +152,7 @@ class AppSkeletonPulse extends StatefulWidget {
   @override State<AppSkeletonPulse> createState()=>_AppSkeletonPulseState();
 }
 class _AppSkeletonPulseState extends State<AppSkeletonPulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse=AnimationController(vsync:this,duration:const Duration(milliseconds:1000));
+  late final AnimationController _pulse=AnimationController(vsync:this,duration:const Duration(milliseconds:1250));
   late final Animation<double> _opacity=Tween<double>(begin:.65,end:1).chain(CurveTween(curve:Curves.easeInOut)).animate(_pulse);
   @override
   void didChangeDependencies(){
@@ -179,7 +181,7 @@ class AppContentSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final base=Theme.of(context).colorScheme.onSurface.withValues(alpha:.11);
     Widget bar(double width,double height)=>Container(width:width,height:height,decoration:BoxDecoration(
-      color:base,borderRadius:BorderRadius.circular(7),
+      color:base,borderRadius:BorderRadius.circular(3),
     ));
     Widget record()=>MobilePanel(padding:const EdgeInsets.all(12),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[

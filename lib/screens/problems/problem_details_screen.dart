@@ -22,6 +22,7 @@ import '../../providers/problem_details_provider.dart';
 import '../../providers/problem_prefetch_provider.dart';
 import '../../providers/learning_tracks_provider.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
@@ -623,8 +624,11 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
     setState((){_busy=true;_failed=false;});
     final lang=widget.isArabic?'ar':'en';
     try{
-      final bytes=await ref.read(apiClientProvider).getBinary('/problems/${widget.problemId}/export',queryParameters:{'format':format,'language':lang});
-      if(!mounted||ref.read(authProvider).user?.id!=owner)return;
+      final bytes=await prepareMathSuperFile(context,
+        message:lang=='ar'?'جارٍ تجهيز الملف…':'Preparing file…',
+        prepare:()=>ref.read(apiClientProvider).getBinary('/problems/${widget.problemId}/export',queryParameters:{'format':format,'language':lang}),
+      );
+      if(!mounted||ref.read(authProvider).user?.id!=owner||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final valid=format=='pdf'
         ?bytes.length>100&&bytes[0]==37&&bytes[1]==80&&bytes[2]==68&&bytes[3]==70
         :bytes.length>100&&bytes[0]==80&&bytes[1]==75&&bytes[2]==3&&bytes[3]==4;
@@ -648,7 +652,6 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
       ]),
-      if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing document…')],
       if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
     ]));
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 import '../utils/layout_utils.dart';
 
 /// Flat, shared mobile surface. No per-card blur or expensive shadow layers.
@@ -12,7 +13,7 @@ class MobilePanel extends StatelessWidget {
   @override Widget build(BuildContext context) => DecoratedBox(
     decoration:BoxDecoration(color:gradient==null?Theme.of(context).colorScheme.surface:null,gradient:gradient,
       border:Border.all(color:borderColor??(Theme.of(context).brightness==Brightness.dark?AppColors.darkBorder:AppColors.lightBorder)),
-      borderRadius:BorderRadius.circular(16)),
+      borderRadius:AtlasGeometryTokens.surfaceRadius),
     child:Padding(padding:padding,child:child),
   );
 }
@@ -73,16 +74,44 @@ class MobileMedal extends StatelessWidget {
   final bool locked;
   final double size;
   const MobileMedal({super.key,required this.icon,this.earned=false,this.locked=false,this.size=48});
-  @override Widget build(BuildContext context)=>SizedBox.square(dimension:size,child:Stack(
-    clipBehavior:Clip.none,children:[
-      Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(borderRadius:BorderRadius.circular(size*.25),
-        color:AppColors.rewardGold.withValues(alpha: earned && !locked ? .18 : .08),
-        border:Border.all(color:AppColors.rewardGold.withValues(alpha:.38))),
-        child:Center(child:Icon(icon,size:size*.56,color:AppColors.rewardGold)))),
-      if(earned)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.check_circle,color:AppColors.success,size:size*.34)),
-      if(locked)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.lock_rounded,color:Theme.of(context).colorScheme.onSurfaceVariant,size:size*.32)),
-    ],
-  ));
+  @override Widget build(BuildContext context){
+    final color=locked?Theme.of(context).colorScheme.onSurfaceVariant:AppColors.rewardGold;
+    return SizedBox.square(dimension:size,child:Stack(clipBehavior:Clip.none,children:[
+      Positioned.fill(child:CustomPaint(painter:_AtlasMedalPainter(color:color,earned:earned&&!locked),
+        child:Center(child:Icon(icon,size:size*.48,color:color)))),
+      if(earned&&!locked)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.check_circle,color:AppColors.success,size:size*.30)),
+      if(locked)PositionedDirectional(end:-2,bottom:-1,child:Icon(Icons.lock_rounded,color:color,size:size*.30)),
+    ]));
+  }
+}
+
+class _AtlasMedalPainter extends CustomPainter {
+  const _AtlasMedalPainter({required this.color,required this.earned});
+  final Color color;
+  final bool earned;
+  @override void paint(Canvas canvas,Size size){
+    final center=size.center(Offset.zero);
+    final scale=size.shortestSide/64;
+    canvas.save();
+    canvas.translate(center.dx-32*scale,center.dy-32*scale);
+    canvas.scale(scale);
+    final outline=Path()..moveTo(32,3)..lineTo(57,17)..lineTo(57,47)..lineTo(32,61)..lineTo(7,47)..lineTo(7,17)..close();
+    final inner=Path()..moveTo(32,9)..lineTo(52,20.5)..lineTo(52,43.5)..lineTo(32,55)..lineTo(12,43.5)..lineTo(12,20.5)..close();
+    canvas.drawPath(outline,Paint()..color=color.withValues(alpha:earned ? .16 : .055));
+    canvas.drawPath(outline,Paint()..color=color.withValues(alpha:earned ? .9 : .46)..strokeWidth=1.4..style=PaintingStyle.stroke);
+    canvas.drawPath(inner,Paint()..color=color.withValues(alpha:.28)..strokeWidth=1..style=PaintingStyle.stroke);
+    final lines=Paint()..color=color.withValues(alpha:.65)..strokeWidth=1;
+    for(final pair in const [[Offset(32,3),Offset(32,9)],[Offset(57,17),Offset(52,20.5)],[Offset(57,47),Offset(52,43.5)],[Offset(32,61),Offset(32,55)],[Offset(7,47),Offset(12,43.5)],[Offset(7,17),Offset(12,20.5)]]){
+      canvas.drawLine(pair[0],pair[1],lines);
+    }
+    if(earned){
+      for(final node in const [Offset(32,3),Offset(57,17),Offset(7,47)]){
+        canvas.drawCircle(node,1.8,Paint()..color=color);
+      }
+    }
+    canvas.restore();
+  }
+  @override bool shouldRepaint(covariant _AtlasMedalPainter oldDelegate)=>oldDelegate.color!=color||oldDelegate.earned!=earned;
 }
 
 /// A determinate progress track with no minimum colored fill at zero.
@@ -92,9 +121,17 @@ class LearningProgressBar extends StatelessWidget {
   const LearningProgressBar({super.key,required this.value,this.height=5});
   @override Widget build(BuildContext context){
     final fraction=value.isFinite?value.clamp(0.0,1.0).toDouble():0.0;
-    return Semantics(value:'${(fraction*100).round()}%',child:ClipRRect(
-      borderRadius:BorderRadius.circular(99),child:SizedBox(height:height,child:ColoredBox(color:AppColors.progressTrack(context),
-        child:Align(alignment:AlignmentDirectional.centerStart,child:FractionallySizedBox(widthFactor:fraction,heightFactor:1,
-          child:ColoredBox(color:AppColors.progressFill(fraction))))))));
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    Widget fill(double displayed) => ClipRRect(
+      borderRadius:BorderRadius.circular(99),
+      child:SizedBox(height:height,child:ColoredBox(color:AppColors.progressTrack(context),
+        child:Align(alignment:AlignmentDirectional.centerStart,child:FractionallySizedBox(widthFactor:displayed,heightFactor:1,
+          child:ColoredBox(color:AppColors.progressFill(fraction)))))));
+    // Display authoritative progress immediately on first paint; animate updates only.
+    return Semantics(value:'${(fraction*100).round()}%',child:reduced?fill(fraction):TweenAnimationBuilder<double>(
+      tween:Tween<double>(begin:fraction,end:fraction),
+      duration:const Duration(milliseconds:220),curve:Curves.easeOutCubic,
+      builder:(context,displayed,_)=>fill(displayed),
+    ));
   }
 }

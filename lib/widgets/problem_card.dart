@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
+import 'topic_geometry_glyph.dart';
 import '../models/problem.dart';
 import '../utils/layout_utils.dart';
 import 'glass_card.dart';
@@ -31,8 +33,12 @@ class ProblemCard extends StatelessWidget {
     final rose = isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C);
     final titleColor = isDark ? AppColors.darkText : AppColors.lightText;
     final stageAccent = AppColors.stageForIdentity(problem.stageId, problem.stageName);
+    // Keep the gold hue, but use the existing darker gold ink on white cards.
+    final pointsColor = isDark ? AppColors.rewardGold : AppColors.rewardGoldInk;
 
+    final glyph = topicGeometryPaths(problem.categoryId);
     return GlassCard(
+      atlasAccent: stageAccent,
       onTap: onTap,
       color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -41,8 +47,8 @@ class ProblemCard extends StatelessWidget {
         children: [
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Container(width:34,height:34,alignment:Alignment.center,
-              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:BorderRadius.circular(9)),
-              child:Icon(Icons.functions_rounded,color:stageAccent,size:20)),
+              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context))),
+              child:glyph==null?Icon(Icons.functions_rounded,color:stageAccent,size:20):TopicGeometryGlyph(paths:glyph,color:stageAccent,size:26)),
             const SizedBox(width:AppSpacing.sm),
             Expanded(child:RichMathText(text:problem.title,inline:true,maxLines:3,overflow:TextOverflow.ellipsis,
               style:Theme.of(context).textTheme.titleSmall?.copyWith(color:titleColor,fontWeight:FontWeight.w700,height:1.35))),
@@ -64,9 +70,9 @@ class ProblemCard extends StatelessWidget {
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
           const SizedBox(height:5),
           Row(children:[
-            Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
+            Icon(Icons.star_rounded,size:18,color:pointsColor),
             const SizedBox(width:4),
-            Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
+            Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:pointsColor,fontWeight:FontWeight.w800)),
             if(problem.isFavorite)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
             if(showReset && problem.isSolved)
               Expanded(child:Align(alignment:AlignmentDirectional.center,child:TextButton.icon(

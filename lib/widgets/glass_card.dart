@@ -1,8 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 
-/// A blurred elevated surface with optional interaction and custom decoration.
+/// A flat geometric surface with optional interaction and custom decoration.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -11,6 +12,7 @@ class GlassCard extends StatelessWidget {
   final double blur;
   final Color? color;
   final BorderSide? border;
+  final Color? atlasAccent;
   const GlassCard({
     super.key,
     required this.child,
@@ -20,12 +22,13 @@ class GlassCard extends StatelessWidget {
     this.blur = 0,
     this.color,
     this.border,
+    this.atlasAccent,
   });
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(AppRadius.md);
+    final radius = AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(context));
     final effectiveBorder =
         border ?? BorderSide(color: scheme.outline.withValues(alpha: 0.88));
     final decoration = BoxDecoration(
@@ -68,6 +71,40 @@ class GlassCard extends StatelessWidget {
         ),
       );
     }
-    return content;
+    return CustomPaint(
+      foregroundPainter: _AtlasCornerPainter(Directionality.of(context), atlasAccent),
+      child: content,
+    );
   }
+}
+
+/// Matches the Web Atlas corner registration mark without adding layout space.
+class _AtlasCornerPainter extends CustomPainter {
+  const _AtlasCornerPainter(this.direction, this.accent);
+  final TextDirection direction;
+  final Color? accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 20 || size.height < 20) return;
+    canvas.save();
+    if (direction == TextDirection.rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final corner = Path()
+      ..moveTo(1, 19)
+      ..lineTo(1, 6)
+      ..quadraticBezierTo(1, 1, 6, 1)
+      ..lineTo(19, 1);
+    canvas.drawPath(corner, Paint()
+      ..color = (accent ?? AppColors.brandPurple).withValues(alpha: accent == null ? 0.52 : 0.65)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _AtlasCornerPainter oldDelegate) =>
+      oldDelegate.direction != direction || oldDelegate.accent != accent;
 }

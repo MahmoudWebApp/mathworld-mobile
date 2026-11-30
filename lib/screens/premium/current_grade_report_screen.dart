@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../providers/premium_analytics_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../utils/math_ratio.dart';
 import '../../core/network/api_envelope.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/utils/error_message.dart';
@@ -14,6 +15,7 @@ import '../../providers/repositories_provider.dart';
 import '../../providers/learning_tracks_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/math_background.dart';
@@ -121,7 +123,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
           Text(percent(completion),style:theme.textTheme.headlineMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
           if(fraction!=null)...[const SizedBox(height:8),LearningProgressBar(value:fraction,height:9)],
           const SizedBox(height:8),
-          Text('${p['Solved']??'—'} / ${p['ProblemsCount']??'—'} ${ar?'مسألة محلولة':'problems solved'}',style:theme.textTheme.bodyMedium),
+          Text('${mathRatio(p['Solved'], p['ProblemsCount'])} ${ar?'مسألة محلولة':'problems solved'}',style:theme.textTheme.bodyMedium),
         ])),
         const SizedBox(height:12),
         metrics([
@@ -151,7 +153,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(trackText(c,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800))),const SizedBox(width:8),Icon(attempts==0?Icons.radio_button_unchecked:mastery is num&&mastery>=80?Icons.verified_outlined:Icons.auto_stories_outlined,color:attempts==0?colors.outline:mastery is num&&mastery>=80?AppColors.success:accent)]),
           const SizedBox(height:4),Text(status,style:theme.textTheme.bodySmall),
           if(mastery is num)...[const SizedBox(height:10),LearningProgressBar(value:(mastery/100).clamp(0.0,1.0).toDouble(),height:6),const SizedBox(height:4)],
-          metric(ar?'المسائل المحلولة':'Solved','${c['Solved']} / ${c['ProblemsCount']}'),
+          metric(ar?'المسائل المحلولة':'Solved',mathRatio(c['Solved'], c['ProblemsCount'])),
           metric(ar?'المحاولات':'Attempts',c['Attempts']),metric(ar?'الإتقان':'Mastery',percent(mastery)),metric(ar?'الدقة':'Accuracy',percent(c['AccuracyPercent'])),
         ])));
       }
@@ -190,7 +192,10 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
       if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
       final filter=(stageId:stageId>0?stageId:null,categoryId:null as int?,trackId:trackId,days:null as int?);
       final service=ref.read(premiumAnalyticsServiceProvider);
-      final bytes=pdf?await service.exportPdf(language:language,filter:filter):await service.exportXlsx(language:language,filter:filter);
+      final bytes=await prepareMathSuperFile(context,
+        message:ar?'جارٍ تجهيز الملف…':'Preparing file…',
+        prepare:()=>pdf?service.exportPdf(language:language,filter:filter):service.exportXlsx(language:language,filter:filter),
+      );
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';
       final box=context.findRenderObject();
@@ -214,7 +219,6 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
       ]),
-      if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing file…')],
     ]));
   }
 }

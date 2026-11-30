@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'design_tokens.dart';
+import 'atlas_geometry_tokens.dart';
 
 /// Builds consistent Arabic and English themes for the whole application.
 class AppTheme {
@@ -50,7 +51,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg),side: BorderSide(color:border)),
+        shape: RoundedRectangleBorder(borderRadius: AtlasGeometryTokens.surfaceRadius,side: BorderSide(color:border)),
         titleTextStyle: baseTextTheme.titleLarge?.copyWith(color:text,fontWeight:FontWeight.w800),
         contentTextStyle: baseTextTheme.bodyMedium?.copyWith(color:text),
         actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -252,8 +253,8 @@ class MathWorldPageTransition extends PageTransitionsBuilder {
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
     final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return FadeTransition(
-      opacity: curved.drive(Tween<double>(begin: .86,end: 1)),
-      child: SlideTransition(position: curved.drive(Tween<Offset>(begin: const Offset(0,.015),end: Offset.zero)),child:child),
+      opacity: curved.drive(Tween<double>(begin: .90,end: 1)),
+      child: SlideTransition(position: curved.drive(Tween<Offset>(begin: const Offset(0,.006),end: Offset.zero)),child:child),
     );
   }
 }

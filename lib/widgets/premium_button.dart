@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 import '../utils/layout_utils.dart';
 
 /// A responsive gradient button that safely adapts to narrow layouts.
@@ -50,7 +51,7 @@ class _PremiumButtonState extends State<PremiumButton>{
         color: onPressed == null
             ? Theme.of(context).colorScheme.surfaceContainerHighest
             : solidColor,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
       ),
       child: Center(
         child: isLoading
@@ -105,12 +106,12 @@ class _PremiumButtonState extends State<PremiumButton>{
       child: InkWell(
         onTap: isEnabled ? onPressed : null,
         onHighlightChanged:isEnabled?(value)=>setState(()=>_pressed=value):null,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
         child: child,
       ),
     );
 
-    final motion=AnimatedScale(scale:_pressed&&isEnabled&&!MediaQuery.disableAnimationsOf(context)?0.97:1.0,duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:100),child:button);
+    final motion=AnimatedScale(scale:_pressed&&isEnabled&&!MediaQuery.disableAnimationsOf(context)?0.97:1.0,duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:AtlasGeometryTokens.pressDuration,child:button);
     if (expand) return SizedBox(width: double.infinity,child:motion);
     return motion;
   }

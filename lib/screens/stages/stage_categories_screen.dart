@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../config/app_routes.dart';
 import '../settings/settings_screen.dart';
 import '../../config/design_tokens.dart';
+import '../../config/atlas_geometry_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/category.dart';
 import '../../models/stage.dart';
@@ -32,6 +33,7 @@ import '../../widgets/mobile_section.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
+import '../../widgets/topic_geometry_glyph.dart';
 import '../../widgets/curriculum_framework_note.dart';
 import '../../widgets/published_stage_skills_panel.dart';
 import '../../widgets/category_skills_dialog.dart';
@@ -465,6 +467,7 @@ class _CategoryCard extends StatelessWidget {
     }
 
     return LockedCategoryCard(locked:locked,accent:accent,arabic:localeCode=='ar',name:title,onUpgrade:()=>_showPremiumLockedSheet(context,title),child:GlassCard(
+      atlasAccent: accent,
       // The API now returns a real per-stage count. Never navigate into a
       // category known to have zero questions and then show a dead-end page.
       // Unavailable topics never route to a paywall or empty question list.
@@ -492,7 +495,7 @@ class _CategoryCard extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: isDark ? 0.17 : 0.10),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
                   border: Border.all(
                     color: accent.withValues(alpha: isDark ? 0.34 : 0.23),
                   ),
@@ -504,7 +507,7 @@ class _CategoryCard extends StatelessWidget {
                 Icon(Icons.lock_outline_rounded, color: mutedColor, size: 19),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             title,
             maxLines: 3,
@@ -663,6 +666,8 @@ class _CategoryCard extends StatelessWidget {
   }
 
   Widget _categoryIcon(Color accent) {
+    final paths=topicGeometryPaths(category.id);
+    if(paths!=null)return TopicGeometryGlyph(paths:paths,color:accent,size:34);
     final value = category.icon?.trim() ?? '';
     if (value.startsWith('https://') && value.toLowerCase().split('?').first.endsWith('.svg')) {
       return ColorFiltered(colorFilter: AppColors.topicArtworkFilter(accent), child: SvgPicture.network(value, width: 34, height: 34,
