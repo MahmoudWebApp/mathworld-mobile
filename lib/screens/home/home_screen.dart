@@ -1,3 +1,4 @@
+import '../../widgets/premium_crown.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -124,7 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(user.name.isEmpty?tr('أهلاً بك','Welcome'):user.name,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)),if(user.premium)...[
               const SizedBox(width: 6),
-              Tooltip(message: 'Premium',child:Icon(Icons.workspace_premium_rounded,color:AppColors.pointsGold(context),size:23)),
+              const PremiumCrown(),
             ]]),
           Text([if(j!=null)j.getName(context.locale.languageCode),user.premium?'Premium':'Free'].join(' · '),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:stageAccent,fontWeight:FontWeight.w700)),
         ])),
