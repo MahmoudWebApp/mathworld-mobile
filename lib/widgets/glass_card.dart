@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 
 /// A blurred elevated surface with optional interaction and custom decoration.
 class GlassCard extends StatelessWidget {
@@ -25,7 +26,7 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(AppRadius.md);
+    final radius = AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(context));
     final effectiveBorder =
         border ?? BorderSide(color: scheme.outline.withValues(alpha: 0.88));
     final decoration = BoxDecoration(
