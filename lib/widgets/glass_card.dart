@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
 import '../config/atlas_geometry_tokens.dart';
 
-/// A blurred elevated surface with optional interaction and custom decoration.
+/// A flat geometric surface with optional interaction and custom decoration.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -69,6 +69,39 @@ class GlassCard extends StatelessWidget {
         ),
       );
     }
-    return content;
+    return CustomPaint(
+      foregroundPainter: _AtlasCornerPainter(Directionality.of(context)),
+      child: content,
+    );
   }
+}
+
+/// Matches the Web Atlas corner registration mark without adding layout space.
+class _AtlasCornerPainter extends CustomPainter {
+  const _AtlasCornerPainter(this.direction);
+  final TextDirection direction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 20 || size.height < 20) return;
+    canvas.save();
+    if (direction == TextDirection.rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final corner = Path()
+      ..moveTo(1, 19)
+      ..lineTo(1, 6)
+      ..quadraticBezierTo(1, 1, 6, 1)
+      ..lineTo(19, 1);
+    canvas.drawPath(corner, Paint()
+      ..color = AppColors.brandPurple.withValues(alpha: 0.52)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _AtlasCornerPainter oldDelegate) =>
+      oldDelegate.direction != direction;
 }
