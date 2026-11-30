@@ -252,8 +252,8 @@ class MathWorldPageTransition extends PageTransitionsBuilder {
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
     final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return FadeTransition(
-      opacity: curved.drive(Tween<double>(begin: .86,end: 1)),
-      child: SlideTransition(position: curved.drive(Tween<Offset>(begin: const Offset(0,.015),end: Offset.zero)),child:child),
+      opacity: curved.drive(Tween<double>(begin: .90,end: 1)),
+      child: SlideTransition(position: curved.drive(Tween<Offset>(begin: const Offset(0,.006),end: Offset.zero)),child:child),
     );
   }
 }
