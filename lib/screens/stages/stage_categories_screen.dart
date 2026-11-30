@@ -182,14 +182,6 @@ class StageCategoriesScreen extends ConsumerWidget {
                             icon: const Icon(Icons.refresh_rounded),
                             label: Text('retry'.tr()),
                           ),
-                          FilledButton.icon(
-                            onPressed: () => Navigator.pushNamed(
-                                context, AppRoutes.learningStage),
-                            icon: const Icon(Icons.school_outlined),
-                            label: Text(localeCode == 'ar'
-                                ? 'اختيار مرحلة ثانية'
-                                : 'Choose another stage'),
-                          ),
                         ],
                       ),
                     ),
@@ -328,15 +320,6 @@ class StageCategoriesScreen extends ConsumerWidget {
                         ),
                       ],
                       cards(ordered),
-                      if (user?.role == 'Student') ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        TextButton.icon(
-                          onPressed: () => Navigator.pushNamed(
-                            context, AppRoutes.learningStage),
-                          icon: const Icon(Icons.school_outlined),
-                          label: Text(ar ? 'تغيير المرحلة' : 'Change stage'),
-                        ),
-                      ],
                     ],
                   ),
                 );
@@ -435,10 +418,10 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
               action: FilledButton.icon(
                 onPressed: () => Navigator.pushNamed(
                   context,
-                  AppRoutes.learningStage,
+                  AppRoutes.settings,
                 ),
-                icon: const Icon(Icons.school_outlined),
-                label: Text('learning_stage'.tr()),
+                icon: const Icon(Icons.settings_outlined),
+                label: Text('settings'.tr()),
               ),
             ),
           ),
