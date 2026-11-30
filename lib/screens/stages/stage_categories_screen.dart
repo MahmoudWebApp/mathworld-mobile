@@ -32,6 +32,7 @@ import '../../widgets/mobile_section.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
+import '../../widgets/topic_geometry_glyph.dart';
 import '../../widgets/curriculum_framework_note.dart';
 import '../../widgets/published_stage_skills_panel.dart';
 import '../../widgets/category_skills_dialog.dart';
@@ -663,6 +664,8 @@ class _CategoryCard extends StatelessWidget {
   }
 
   Widget _categoryIcon(Color accent) {
+    final paths=topicGeometryPaths('${category.nameEn} ${category.nameAr}');
+    if(paths!=null)return TopicGeometryGlyph(paths:paths,color:accent,size:34);
     final value = category.icon?.trim() ?? '';
     if (value.startsWith('https://') && value.toLowerCase().split('?').first.endsWith('.svg')) {
       return ColorFiltered(colorFilter: AppColors.topicArtworkFilter(accent), child: SvgPicture.network(value, width: 34, height: 34,
