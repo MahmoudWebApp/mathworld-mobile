@@ -6,17 +6,21 @@ import '../utils/layout_utils.dart';
 import 'glass_card.dart';
 import 'rich_math_text.dart';
 
-/// Displays a spacious localized problem preview with rendered math content.
+/// Displays a compact localized problem preview with rendered math content.
 class ProblemCard extends StatelessWidget {
   final ProblemPreview problem;
   final VoidCallback onTap;
   final bool showCategory;
+  final bool showReset;
+  final VoidCallback? onReset;
 
   const ProblemCard({
     super.key,
     required this.problem,
     required this.onTap,
     this.showCategory = true,
+    this.showReset = false,
+    this.onReset,
   });
 
   @override
@@ -31,20 +35,20 @@ class ProblemCard extends StatelessWidget {
     return GlassCard(
       onTap: onTap,
       color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
-            Container(width:40,height:40,alignment:Alignment.center,
-              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:BorderRadius.circular(12)),
-              child:Icon(Icons.functions_rounded,color:stageAccent,size:22)),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Container(width:34,height:34,alignment:Alignment.center,
+              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:BorderRadius.circular(9)),
+              child:Icon(Icons.functions_rounded,color:stageAccent,size:20)),
             const SizedBox(width:AppSpacing.sm),
             Expanded(child:RichMathText(text:problem.title,inline:true,maxLines:3,overflow:TextOverflow.ellipsis,
-              style:Theme.of(context).textTheme.titleSmall?.copyWith(color:titleColor,fontWeight:FontWeight.w700,height:1.45))),
+              style:Theme.of(context).textTheme.titleSmall?.copyWith(color:titleColor,fontWeight:FontWeight.w700,height:1.35))),
           ]),
-          const SizedBox(height:AppSpacing.md),
-          Wrap(spacing:6,runSpacing:6,children:[
+          const SizedBox(height:6),
+          Wrap(spacing:5,runSpacing:4,children:[
             if(showCategory&&(problem.stageName?.trim().isNotEmpty??false))
               _MetaPill(icon:Icons.school_outlined,label:problem.stageName!,color:stageAccent),
             if(showCategory&&problem.categoryName.trim().isNotEmpty)
@@ -56,17 +60,23 @@ class ProblemCard extends StatelessWidget {
             if (problem.progressKnown && !problem.isSolved && !problem.hasAttempted)
               _MetaPill(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
           ]),
-          const SizedBox(height:AppSpacing.sm),
+          const SizedBox(height:5),
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
-          const SizedBox(height:AppSpacing.sm),
+          const SizedBox(height:5),
           Row(children:[
             Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
             const SizedBox(width:4),
             Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
-            if(problem.isFavorite)...[const SizedBox(width:10),const Icon(Icons.favorite_rounded,color:AppColors.error,size:18)],
-            const Spacer(),
-            Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
-              style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800)),
+            if(problem.isFavorite)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
+            if(showReset && problem.isSolved)
+              Expanded(child:Align(alignment:AlignmentDirectional.center,child:TextButton.icon(
+                onPressed:onReset,icon:const Icon(Icons.restart_alt,size:16),
+                label:Text(isArabic?'إعادة التدريب':'Restart practice',softWrap:true,textAlign:TextAlign.center),
+                style:TextButton.styleFrom(minimumSize:const Size(0,44),padding:const EdgeInsets.symmetric(horizontal:4),textStyle:Theme.of(context).textTheme.labelSmall),
+              )))
+            else const Spacer(),
+            Flexible(flex:showReset && problem.isSolved?0:1,child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
+              style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800))),
             const SizedBox(width:4),
             LayoutUtils.forwardIcon(context,size:18,color:needsReview ? rose : stageAccent),
           ]),
@@ -87,8 +97,8 @@ class _StatusIcon extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: label,
     child: Container(
-      width: 28,
-      height: 28,
+      width: 24,
+      height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .10),
@@ -115,7 +125,7 @@ class _MetaPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(99),

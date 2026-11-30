@@ -6,6 +6,19 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/user_lists_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/learning_tracks_provider.dart';
+import '../../providers/repositories_provider.dart';
+import '../../providers/dashboard_provider.dart';
+import '../../providers/learning_journey_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../../providers/problems_provider.dart';
+import '../../providers/daily_challenge_provider.dart';
+import '../../providers/student_badges_provider.dart';
+import '../../providers/leaderboard_provider.dart';
+import '../../providers/premium_analytics_provider.dart';
+import '../../core/network/api_envelope.dart';
+import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
@@ -21,9 +34,55 @@ class SolvedScreen extends ConsumerStatefulWidget {
 }
 class _SolvedScreenState extends ConsumerState<SolvedScreen> {
   int _page=1;
+  bool _resetting=false;
+  Future<void> _restart({int? problemId}) async {
+    if(_resetting)return;
+    final actor=ref.read(authProvider).user?.id;
+    final selected=ref.read(trackSelectionProvider);
+    final scope=selected.valueOrNull;
+    final stageId=trackNumber(scope?['StageId']);
+    final trackId=scope?['TrackId'];
+    if(actor==null||selected.isLoading||selected.hasError||stageId<=0||
+        (scope?['Enabled']==true&&trackNumber(trackId)<=0))return;
+    final ar=context.locale.languageCode=='ar';
+    setState(()=>_resetting=true);
+    try {
+      final accepted=await showMathWorldConfirmation(context,
+        title:ar?'تأكيد إعادة التدريب':'Confirm practice restart',
+        message:(problemId==null?(ar?'إعادة تدريب جميع المسائل المحلولة في صفك الحالي؟':'Restart all solved questions in your current grade?'):(ar?'إعادة تدريب هذه المسألة؟':'Restart this question?'))+
+          '\n'+(ar?'تعود المسائل إلى غير محلولة. النقاط الدائمة والمفضلة والشهادات محفوظة.':'Questions become unsolved. Lifetime points, favorites and certificates are preserved.'),
+        cancel:ar?'إلغاء':'Cancel',confirm:ar?'تأكيد':'Confirm');
+      if(accepted!=true||!mounted||ref.read(authProvider).user?.id!=actor)return;
+      final latest=await ref.refresh(trackSelectionProvider.future);
+      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      if(latest['StageId']!=stageId||latest['TrackId']!=trackId)throw StateError('Practice scope changed');
+      final response=await ref.read(apiClientProvider).post('/users/practice/reset-solved',
+        data:{'StageId':stageId,'TrackId':trackId,if(problemId!=null)'ProblemId':problemId});
+      final result=ApiEnvelope.map(response.data);
+      if(result['PracticeCycleReset']!=true||result['SolvedOnly']!=true||result['StageId']!=stageId||
+          result['TrackId']!=trackId||result['ProblemId']!=problemId||
+          ['ResetProblems','ResetSolved','PreservedFavorites'].any((key)=>result[key] is! int||(result[key] as int)<0))throw StateError('Practice reset scope not confirmed');
+      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      ref.invalidate(solvedProvider);ref.invalidate(favoritesProvider);
+      ref.invalidate(trackProgressProvider);ref.invalidate(trackPracticeProvider);
+      ref.invalidate(learningJourneyProvider);ref.invalidate(dashboardProvider);
+      ref.invalidate(errorNotebookProvider);ref.invalidate(problemsProvider);
+      ref.invalidate(dailyChallengeProvider);ref.invalidate(studentBadgesProvider);
+      ref.invalidate(premiumAnalyticsProvider);ref.invalidate(filteredPremiumAnalyticsProvider);ref.invalidate(leaderboardProvider);
+      setState(()=>_page=1);
+      showMathWorldNotice(context,ar?'تمت إعادة التدريب.':'Practice restarted.',kind:MathWorldNoticeKind.success);
+    }catch(error){
+      if(mounted&&ref.read(authProvider).user?.id==actor)showMathWorldNotice(context,localizedErrorMessage(error),kind:MathWorldNoticeKind.error);
+    }finally{if(mounted)setState(()=>_resetting=false);}
+  }
   @override
   Widget build(BuildContext context) {
     final solvedState = ref.watch(solvedProvider(_page));
+    final selected=ref.watch(trackSelectionProvider);
+    final scope=selected.valueOrNull;
+    final ready=!selected.isLoading&&!selected.hasError&&trackNumber(scope?['StageId'])>0&&
+        (scope?['Enabled']!=true||trackNumber(scope?['TrackId'])>0);
+    final ar=context.locale.languageCode=='ar';
 
     return Scaffold(
       appBar: AppBar(title: Text('solved_problems'.tr())),
@@ -74,21 +133,23 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                   ),
                   itemCount: items.length + 2,
                   separatorBuilder: (_, __) =>
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return CompactProblemCount(
+                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[CompactProblemCount(
                         count: result.total,
                         label: Localizations.localeOf(context).languageCode == 'ar'
                             ? 'إجمالي المحلولة' : 'Solved questions',
                         icon: Icons.check_circle_outline_rounded,
                         accent: AppColors.success,
-                      );
+                      ), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
                     }
                     if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];
                     return ProblemCard(
                       problem: problem,
+                      onReset:ready&&!_resetting&&!solvedState.isLoading?()=>_restart(problemId:problem.id):null,
+                      showReset:true,
                       onTap: () {
                         Navigator.pushNamed(
                           context,
