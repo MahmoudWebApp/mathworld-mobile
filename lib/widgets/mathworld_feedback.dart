@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 
 enum MathWorldNoticeKind { success,error,info }
 
@@ -17,7 +18,7 @@ void showMathWorldNotice(BuildContext context,String message,{MathWorldNoticeKin
   messenger.showSnackBar(SnackBar(
     duration:Duration(seconds:kind==MathWorldNoticeKind.error?7:4),
     backgroundColor:scheme.surface,behavior:SnackBarBehavior.floating,
-    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(AppRadius.md),side:BorderSide(color:foreground.withValues(alpha:.4))),
+    shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(context)),side:BorderSide(color:foreground.withValues(alpha:.4))),
     content:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Icon(icon,color:foreground),const SizedBox(width:12),
       Expanded(child:Text(message,style:TextStyle(color:scheme.onSurface))),

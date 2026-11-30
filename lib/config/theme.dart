@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'design_tokens.dart';
+import 'atlas_geometry_tokens.dart';
 
 /// Builds consistent Arabic and English themes for the whole application.
 class AppTheme {
@@ -50,7 +51,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg),side: BorderSide(color:border)),
+        shape: RoundedRectangleBorder(borderRadius: AtlasGeometryTokens.surfaceRadius,side: BorderSide(color:border)),
         titleTextStyle: baseTextTheme.titleLarge?.copyWith(color:text,fontWeight:FontWeight.w800),
         contentTextStyle: baseTextTheme.bodyMedium?.copyWith(color:text),
         actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
