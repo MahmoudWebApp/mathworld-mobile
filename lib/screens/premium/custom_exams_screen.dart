@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
@@ -142,7 +143,10 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
   }
   Future<void> certificate(String id)=>run(()async{
     final lang=ar?'ar':'en';
-    final bytes=await ref.read(apiClientProvider).getBinary('$root/$id/certificate',queryParameters:{'lang':lang});
+    final bytes=await prepareMathSuperFile(context,
+      message:tr('جارٍ تجهيز الملف…','Preparing file…'),
+      prepare:()=>ref.read(apiClientProvider).getBinary('$root/$id/certificate',queryParameters:{'lang':lang}),
+    );
     if(bytes.length<5||String.fromCharCodes(bytes.take(5))!='%PDF-')throw const FormatException('Invalid PDF');
     if(!active)return;
     final pdf=Uint8List.fromList(bytes);

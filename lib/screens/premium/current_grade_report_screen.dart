@@ -14,6 +14,7 @@ import '../../providers/repositories_provider.dart';
 import '../../providers/learning_tracks_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/math_background.dart';
@@ -190,7 +191,10 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
       if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
       final filter=(stageId:stageId>0?stageId:null,categoryId:null as int?,trackId:trackId,days:null as int?);
       final service=ref.read(premiumAnalyticsServiceProvider);
-      final bytes=pdf?await service.exportPdf(language:language,filter:filter):await service.exportXlsx(language:language,filter:filter);
+      final bytes=await prepareMathSuperFile(context,
+        message:ar?'جارٍ تجهيز الملف…':'Preparing file…',
+        prepare:()=>pdf?service.exportPdf(language:language,filter:filter):service.exportXlsx(language:language,filter:filter),
+      );
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';
       final box=context.findRenderObject();
@@ -214,7 +218,6 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
       ]),
-      if(_busy)...[const SizedBox(height:8),const LinearProgressIndicator(),Text(ar?'جاري تجهيز الملف…':'Preparing file…')],
     ]));
   }
 }

@@ -14,6 +14,7 @@ import '../../widgets/math_background.dart';
 import '../../config/design_tokens.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../premium/custom_exams_screen.dart';
@@ -130,7 +131,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     if(!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id))return;
     setState((){_busy=true;_error=false;_preparingPdf=true;});
     try{
-      final bytes=await ref.read(apiClientProvider).getBinary('$_root/$id/pdf',queryParameters:{'lang':lang});
+      final bytes=await prepareMathSuperFile(context,
+        message:tr('جارٍ تجهيز الملف…','Preparing file…'),
+        prepare:()=>ref.read(apiClientProvider).getBinary('$_root/$id/pdf',queryParameters:{'lang':lang}),
+      );
       if(bytes.length<5||String.fromCharCodes(bytes.take(5))!='%PDF-')throw const FormatException('Invalid PDF');
       if(!mounted||!_sameOwner)return;
       final pdf=Uint8List.fromList(bytes);
@@ -149,8 +153,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
     return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      if((_busy&&_list!=null)||_checking)const LinearProgressIndicator(),
-      if(_preparingPdf)Text(tr('جاري تجهيز الملف…','Preparing your file…')),
+      if((_busy&&_list!=null&&!_preparingPdf)||_checking)const LinearProgressIndicator(),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
       if(_notice!=null)Text(_notice!),
       if(widget.showExams)MobilePanel(padding:EdgeInsets.zero,child:MobileActionRow(icon:Icons.school_outlined,color:AppColors.pointsGold(context),title:tr('شهادات الامتحانات','Exam certificates'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen(certificatesOnly:true))))),
