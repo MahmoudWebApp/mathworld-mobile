@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/design_tokens.dart';
+import '../../utils/math_ratio.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/premium_analytics_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
@@ -200,7 +201,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                   if(report.scoreBasis=='PermanentAchievements')Text(ar?'النقاط حسب تاريخ اكتسابها، ودفتر الأخطاء يعرض الحالة الحالية. زمن الجلسات الموجهة غير مقاس.':'Points follow original earn dates; review errors show current state. Guided-session time is not measured.'),
                   const SizedBox(height: AppSpacing.md),
                   if (total != null && total > 0) ...[
-                    Text(ar ? 'الإنجاز: ${report.solvedProblems} / $total' : 'Completion: ${report.solvedProblems} / $total'),
+                    Text('${ar ? 'الإنجاز' : 'Completion'}: ${mathRatio(report.solvedProblems, total)}'),
                     const SizedBox(height: AppSpacing.sm),
                     LearningProgressBar(value:completion,height:7),
                     Text('${(completion * 100).toStringAsFixed(1)}%'),
@@ -308,7 +309,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                               ? 'المحاولات: ${category.attempts} · الدقة: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'
                               : 'Attempts: ${category.attempts} · Accuracy: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'),
                           trailing: Text(
-                            '${category.solvedProblems}/${category.totalProblems ?? "—"}',
+                            mathRatio(category.solvedProblems, category.totalProblems),
                             style: TextStyle(fontWeight: FontWeight.bold, color: color),
                           ),
                         ),
@@ -316,7 +317,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Row(children: [
                             Expanded(child: Text(ar ? 'الإتقان الحالي' : 'Current mastery')),
-                            Text('${category.masteredProblems} / ${category.totalProblems ?? "—"}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(mathRatio(category.masteredProblems, category.totalProblems), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ]),
                         ),
                         const Divider(height: 1),

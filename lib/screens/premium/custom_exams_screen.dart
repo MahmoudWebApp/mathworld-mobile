@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../utils/math_ratio.dart';
 import '../../core/network/api_envelope.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/repositories_provider.dart';
@@ -186,11 +187,11 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
-            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${e['Answered']}/${e['Total']}"),const SizedBox(height:8),LearningProgressBar(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),height:8)],
+            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),height:8)],
           ])),
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
-            Text("${e['Score']}/${e['Total']} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
+            Text("${mathRatio(e['Score'], e['Total'])} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
             if(e['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(e['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة','Preview certificate'))),
              OutlinedButton.icon(onPressed:busy?null:()=>removeExam(e['Id'].toString(),e['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded),label:Text(tr('حذف الامتحان','Delete exam'))),
             Text(tr('مراجعة الإجابات','Review answers')),
@@ -245,7 +246,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         MobileSectionTitle(title:widget.certificatesOnly?tr('شهاداتي الصادرة','My issued certificates'):tr('امتحاناتي وشهاداتي','My exams and certificates')),
         const SizedBox(height:12),
         for(final h in history)Card(child:Column(children:[
-          ListTile(title:Text(name(h,'Title')),subtitle:Text(h['FinishedAtUtc']!=null?"${h['Score']}/${h['Total']}":h['AbandonedAtUtc']!=null?tr('ملغى','Abandoned'):tr('قيد التنفيذ','In progress'))),
+          ListTile(title:Text(name(h,'Title')),subtitle:Text(h['FinishedAtUtc']!=null?mathRatio(h['Score'], h['Total']):h['AbandonedAtUtc']!=null?tr('ملغى','Abandoned'):tr('قيد التنفيذ','In progress'))),
           Wrap(children:[
             if(!widget.certificatesOnly&&h['AbandonedAtUtc']==null&&(premium||h['FinishedAtUtc']!=null))TextButton(onPressed:busy?null:()=>open(h['Id'].toString()),child:Text(h['FinishedAtUtc']!=null?tr('النتيجة','Result'):tr('استئناف','Resume'))),
             if(!widget.certificatesOnly&&h['FinishedAtUtc']==null&&h['AbandonedAtUtc']==null)TextButton(onPressed:busy?null:()=>abandon(h['Id'].toString()),child:Text(tr('إلغاء','Abandon'))),
