@@ -12,6 +12,7 @@ class GlassCard extends StatelessWidget {
   final double blur;
   final Color? color;
   final BorderSide? border;
+  final Color? atlasAccent;
   const GlassCard({
     super.key,
     required this.child,
@@ -21,6 +22,7 @@ class GlassCard extends StatelessWidget {
     this.blur = 0,
     this.color,
     this.border,
+    this.atlasAccent,
   });
   @override
   Widget build(BuildContext context) {
@@ -70,7 +72,7 @@ class GlassCard extends StatelessWidget {
       );
     }
     return CustomPaint(
-      foregroundPainter: _AtlasCornerPainter(Directionality.of(context)),
+      foregroundPainter: _AtlasCornerPainter(Directionality.of(context), atlasAccent),
       child: content,
     );
   }
@@ -78,8 +80,9 @@ class GlassCard extends StatelessWidget {
 
 /// Matches the Web Atlas corner registration mark without adding layout space.
 class _AtlasCornerPainter extends CustomPainter {
-  const _AtlasCornerPainter(this.direction);
+  const _AtlasCornerPainter(this.direction, this.accent);
   final TextDirection direction;
+  final Color? accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -95,7 +98,7 @@ class _AtlasCornerPainter extends CustomPainter {
       ..quadraticBezierTo(1, 1, 6, 1)
       ..lineTo(19, 1);
     canvas.drawPath(corner, Paint()
-      ..color = AppColors.brandPurple.withValues(alpha: 0.52)
+      ..color = (accent ?? AppColors.brandPurple).withValues(alpha: accent == null ? 0.52 : 0.65)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke);
     canvas.restore();
@@ -103,5 +106,5 @@ class _AtlasCornerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AtlasCornerPainter oldDelegate) =>
-      oldDelegate.direction != direction;
+      oldDelegate.direction != direction || oldDelegate.accent != accent;
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
+import 'topic_geometry_glyph.dart';
 import '../models/problem.dart';
 import '../utils/layout_utils.dart';
 import 'glass_card.dart';
@@ -32,7 +34,9 @@ class ProblemCard extends StatelessWidget {
     final titleColor = isDark ? AppColors.darkText : AppColors.lightText;
     final stageAccent = AppColors.stageForIdentity(problem.stageId, problem.stageName);
 
+    final glyph = topicGeometryPaths(problem.categoryId);
     return GlassCard(
+      atlasAccent: stageAccent,
       onTap: onTap,
       color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -41,8 +45,8 @@ class ProblemCard extends StatelessWidget {
         children: [
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Container(width:34,height:34,alignment:Alignment.center,
-              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:BorderRadius.circular(9)),
-              child:Icon(Icons.functions_rounded,color:stageAccent,size:20)),
+              decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context))),
+              child:glyph==null?Icon(Icons.functions_rounded,color:stageAccent,size:20):TopicGeometryGlyph(paths:glyph,color:stageAccent,size:26)),
             const SizedBox(width:AppSpacing.sm),
             Expanded(child:RichMathText(text:problem.title,inline:true,maxLines:3,overflow:TextOverflow.ellipsis,
               style:Theme.of(context).textTheme.titleSmall?.copyWith(color:titleColor,fontWeight:FontWeight.w700,height:1.35))),
