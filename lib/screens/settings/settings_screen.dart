@@ -12,6 +12,8 @@ import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/stages_provider.dart';
+import '../../providers/learning_tracks_provider.dart';
+import '../../widgets/learning_track_workspace.dart';
 import '../../providers/social_link_status_provider.dart';
 import '../../services/google_identity_service.dart';
 import '../../core/utils/error_message.dart';
@@ -75,7 +77,16 @@ class SettingsScreen extends ConsumerWidget {
         if(student)...[
           group(tr('الحساب والتعلّم','Account & learning'),[
             MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name'),onTap:()=>showStudentCustomization(context)),
-            MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('المرحلة والصف الدراسي','Learning stage and grade'),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
+            MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('المرحلة التعليمية','Learning stage'),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
+            if(currentUser?.currentStageId!=null)MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('تغيير الصف أو المستوى','Change grade or level'),onTap:()async{
+              final stageId=currentUser!.currentStageId!;
+              try{
+                final catalog=await ref.read(publishedTracksProvider(stageId).future);
+                if(!context.mounted||ref.read(authProvider).user?.id!=currentUser.id)return;
+                if(!catalog.enabled||catalog.items.isEmpty){showMathWorldNotice(context,tr('لا توجد مستويات أخرى متاحة.','No other levels available.'));return;}
+                await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('اختيار الصف أو المستوى','Choose grade or level'))),body:LearningTrackWorkspace(stageId:stageId,catalog:catalog,selectionOnly:true))));
+              }catch(error){if(context.mounted)showMathWorldNotice(context,localizedErrorMessage(error),kind:MathWorldNoticeKind.error);}
+            }),
             MobileActionRow(icon:Icons.workspace_premium_outlined,color:AppColors.pointsGold(context),title:tr('إدارة الاشتراك','Account benefits'),subtitle:tr('المميزات ورمز التفعيل','Benefits and activation code'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits)),
             MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:'error_notebook'.tr(),subtitle:'error_notebook_settings_desc'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
             MobileActionRow(icon:Icons.bar_chart_rounded,color:primary,title:tr('تقاريري الشخصية','Personal reports'),subtitle:tr('إحصائيات المحاولات والنقاط والفئات','Attempts, points and category progress'),onTap:()=>Navigator.pushNamed(context,premium?AppRoutes.premiumAnalytics:AppRoutes.premiumBenefits)),
