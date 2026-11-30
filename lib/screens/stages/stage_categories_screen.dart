@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../config/app_routes.dart';
+import '../settings/settings_screen.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/category.dart';
@@ -416,10 +417,7 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
               title: 'choose_learning_stage_title'.tr(),
               subtitle: 'choose_learning_stage_desc'.tr(),
               action: FilledButton.icon(
-                onPressed: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.settings,
-                ),
+                onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
                 icon: const Icon(Icons.settings_outlined),
                 label: Text('settings'.tr()),
               ),
