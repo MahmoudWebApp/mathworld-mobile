@@ -1,4 +1,6 @@
 import '../../widgets/premium_crown.dart';
+import '../../widgets/student_customization.dart';
+import '../../providers/student_customization_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -44,6 +46,7 @@ class SettingsScreen extends ConsumerWidget {
     final primary=Theme.of(context).colorScheme.primary;
     final student=currentUser?.role=='Student';
     final premium=currentUser?.subscriptionType.toLowerCase()=='premium';
+    final customization=student?ref.watch(studentCustomizationProvider).valueOrNull:null;
     String tr(String a,String e)=>ar?a:e;
     Widget group(String title,List<Widget> rows)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       MobileSectionTitle(title:title),const SizedBox(height:8),
@@ -57,9 +60,9 @@ class SettingsScreen extends ConsumerWidget {
         if(currentUser!=null)...[
           const SizedBox(height:16),
           MobilePanel(child:Row(children:[
-            CircleAvatar(radius:26,backgroundColor:primary.withValues(alpha:.12),foregroundColor:primary,child:const Icon(Icons.person_outline)),
+            StudentAvatar(avatarKey:customization?.avatarKey,size:52),
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
+              Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(customization?.displayName??currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
               const SizedBox(width: 6),
               const PremiumCrown(),
             ]]),
@@ -71,7 +74,8 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height:24),
         if(student)...[
           group(tr('الحساب والتعلّم','Account & learning'),[
-            MobileActionRow(icon:Icons.school_outlined,color:primary,title:'learning_stage'.tr(),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
+            MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name'),onTap:()=>showStudentCustomization(context)),
+            MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('المرحلة والصف الدراسي','Learning stage and grade'),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
             MobileActionRow(icon:Icons.workspace_premium_outlined,color:AppColors.pointsGold(context),title:tr('إدارة الاشتراك','Account benefits'),subtitle:tr('المميزات ورمز التفعيل','Benefits and activation code'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits)),
             MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:'error_notebook'.tr(),subtitle:'error_notebook_settings_desc'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
             MobileActionRow(icon:Icons.bar_chart_rounded,color:primary,title:tr('تقاريري الشخصية','Personal reports'),subtitle:tr('إحصائيات المحاولات والنقاط والفئات','Attempts, points and category progress'),onTap:()=>Navigator.pushNamed(context,premium?AppRoutes.premiumAnalytics:AppRoutes.premiumBenefits)),
