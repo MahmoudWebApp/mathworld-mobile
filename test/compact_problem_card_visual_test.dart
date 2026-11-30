@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/models/problem.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
+import 'package:mathworld_mobile/widgets/topic_geometry_glyph.dart';
 
 void main() {
   testWidgets('Compact problem cards render in both directions and reset independently', (tester) async {
@@ -42,11 +43,11 @@ void main() {
         var opens = 0;
         var resets = 0;
         final solved = ProblemPreview(id: 1, title: ar ? r'حل المعادلة $2x+7=19$' : r'Solve $2x+7=19$', stageId: 2,
-          stageName: ar ? 'الإعدادية' : 'Middle school', categoryId: 1,
+          stageName: ar ? 'الإعدادية' : 'Middle school', categoryId: 6,
           categoryName: ar ? 'الجبر والدوال' : 'Algebra', viewsCount: 0, points: 10,
           isSolved: true, hasAttempted: true, progressKnown: true);
         final fresh = ProblemPreview(id: 2, title: ar ? r'أوجد قيمة $x$ إذا كان $3x-5=16$' : r'Find $x$ when $3x-5=16$', stageId: 2,
-          categoryId: 1, categoryName: 'Algebra', viewsCount: 0, points: 10, progressKnown: true);
+          categoryId: 6, categoryName: 'Algebra', viewsCount: 0, points: 10, progressKnown: true);
         await tester.pumpWidget(MaterialApp(
           locale: Locale(ar ? 'ar' : 'en'),
           supportedLocales: const [Locale('ar'), Locale('en')],
@@ -63,6 +64,8 @@ void main() {
         ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        expect(topicGeometryKind(solved.categoryId), 'algebra');
+        expect(find.byType(TopicGeometryGlyph), findsNWidgets(2));
         final reset = find.text(ar ? 'إعادة التدريب' : 'Restart practice');
         expect(reset, findsOneWidget);
         expect(find.text(ar ? 'جديدة' : 'New'), findsOneWidget);
