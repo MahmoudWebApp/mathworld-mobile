@@ -13,10 +13,9 @@ class StudentAvatar extends StatelessWidget {
   const StudentAvatar({super.key,this.avatarKey,this.size=48});
   @override
   Widget build(BuildContext context) {
-    final svg=mathAvatarArtwork[avatarKey];
-    return SizedBox.square(dimension:size,child:ClipOval(child:svg==null
-      ? ColoredBox(color:Theme.of(context).colorScheme.primary.withValues(alpha:.12),child:Icon(Icons.person_outline,color:Theme.of(context).colorScheme.primary,size:size*.5))
-      : SvgPicture.string(svg,fit:BoxFit.contain,excludeFromSemantics:true)));
+    final resolvedKey=resolveMathAvatarKey(avatarKey);
+    final svg=mathAvatarArtwork[resolvedKey]!;
+    return SizedBox.square(key:ValueKey('math-avatar-$resolvedKey'),dimension:size,child:ClipOval(child:SvgPicture.string(svg,fit:BoxFit.contain,excludeFromSemantics:true)));
   }
 }
 
@@ -54,7 +53,7 @@ class _CustomizationEditor extends ConsumerStatefulWidget {
 
 class _CustomizationEditorState extends ConsumerState<_CustomizationEditor> {
   late final TextEditingController _name=TextEditingController(text:widget.initial.displayName??'');
-  late String? _avatar=widget.initial.avatarKey;
+  late String _avatar=resolveMathAvatarKey(widget.initial.avatarKey);
   bool _busy=false;
   String? _error;
   static const labels={'circle':'الدائرة','cube':'المكعب','diamond':'المعين','divide':'القسمة','hexagon':'السداسي','infinity':'اللانهاية','pi':'باي','plus':'الجمع','root':'الجذر','sigma':'سيغما','square':'المربع','triangle':'المثلث'};
@@ -95,7 +94,7 @@ class _CustomizationEditorState extends ConsumerState<_CustomizationEditor> {
         const SizedBox(height:12),
         if(_error!=null)Text(_error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         FilledButton(onPressed:_busy?null:()=>_save(ar),child:Text(_busy?(ar?'جارٍ الحفظ…':'Saving…'):(ar?'حفظ التعديلات':'Save changes'))),
-        TextButton(onPressed:_busy?null:()=>setState((){_name.clear();_avatar=null;}),child:Text(ar?'استعادة الافتراضي':'Restore default')),
+        TextButton(onPressed:_busy?null:()=>setState((){_name.clear();_avatar=defaultMathAvatarKey;}),child:Text(ar?'استعادة الافتراضي':'Restore default')),
       ]),
     ));
   }
