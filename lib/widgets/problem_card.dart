@@ -11,12 +11,16 @@ class ProblemCard extends StatelessWidget {
   final ProblemPreview problem;
   final VoidCallback onTap;
   final bool showCategory;
+  final bool showReset;
+  final VoidCallback? onReset;
 
   const ProblemCard({
     super.key,
     required this.problem,
     required this.onTap,
     this.showCategory = true,
+    this.showReset = false,
+    this.onReset,
   });
 
   @override
@@ -70,6 +74,12 @@ class ProblemCard extends StatelessWidget {
             const SizedBox(width:4),
             LayoutUtils.forwardIcon(context,size:18,color:needsReview ? rose : stageAccent),
           ]),
+          if(showReset && problem.isSolved)
+            Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(
+              onPressed:onReset,icon:const Icon(Icons.restart_alt,size:17),
+              label:Text(isArabic?'إعادة التدريب':'Restart practice'),
+              style:TextButton.styleFrom(minimumSize:const Size(0,44),padding:const EdgeInsets.symmetric(horizontal:8)),
+            )),
         ],
       ),
     );
