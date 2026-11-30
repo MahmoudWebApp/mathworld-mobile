@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -16,6 +17,19 @@ void main() {
       final bytes = await tester.runAsync(() => font.readAsBytes());
       final loader = FontLoader('VisualReview')..addFont(Future.value(ByteData.sublistView(bytes!)));
       await loader.load();
+      // Flutter test uses a stub font unless package fonts are loaded explicitly.
+      final manifest = await rootBundle.loadString('FontManifest.json');
+      final families = (jsonDecode(manifest) as List).cast<Map<String,dynamic>>();
+      for (final entry in families) {
+        final family = entry['family'] as String;
+        if (family != 'MaterialIcons' && !family.contains('flutter_math_fork') && !family.contains('KaTeX')) continue;
+        final fontLoader = FontLoader(family);
+        for (final raw in entry['fonts'] as List) {
+          final asset = (raw as Map)['asset'] as String;
+          fontLoader.addFont(rootBundle.load(asset));
+        }
+        await fontLoader.load();
+      }
     }
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
