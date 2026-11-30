@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mathworld_feedback.dart';
+import '../../widgets/mathsuper_file_progress.dart';
 import 'dart:convert';
 
 import 'package:cross_file/cross_file.dart';
@@ -346,7 +347,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
             FilledButton.icon(
               onPressed: () async {
                 try {
-                  final bytes=await ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter);
+                  final bytes=await prepareMathSuperFile(context,
+                    message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
+                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter),
+                  );
                   if(!context.mounted)return;
                   final origin = context.findRenderObject() as RenderBox?;
                   await SharePlus.instance.share(
@@ -378,7 +382,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
             OutlinedButton.icon(
               onPressed: () async {
                 try {
-                  final bytes=await ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter);
+                  final bytes=await prepareMathSuperFile(context,
+                    message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
+                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter),
+                  );
                   if(!context.mounted)return;
                   await Clipboard.setData(ClipboardData(text:utf8.decode(bytes.sublist(3))));
                 }catch(_){if(context.mounted)showMathWorldNotice(context,ar?'تعذّر تحميل التقرير':'Could not load report',kind:MathWorldNoticeKind.error);return;}
@@ -424,8 +431,11 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
     setState(() => _sharing = true);
     final ar = context.locale.languageCode == 'ar';
     try {
-      final bytes = await ref.read(premiumAnalyticsServiceProvider)
-          .exportXlsx(language: ar ? 'ar' : 'en',filter:widget.filter);
+      final bytes = await prepareMathSuperFile(context,
+        message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
+        prepare: () => ref.read(premiumAnalyticsServiceProvider)
+          .exportXlsx(language: ar ? 'ar' : 'en',filter:widget.filter),
+      );
       if (!mounted) return;
       final origin = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
@@ -491,7 +501,10 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
     setState(() => _sharing = true);
     final ar = context.locale.languageCode == 'ar';
     try {
-      final bytes = await ref.read(premiumAnalyticsServiceProvider).exportPdf(language:ar?'ar':'en',filter:widget.report.filter);
+      final bytes = await prepareMathSuperFile(context,
+        message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
+        prepare: () => ref.read(premiumAnalyticsServiceProvider).exportPdf(language:ar?'ar':'en',filter:widget.report.filter),
+      );
       if (!mounted) return;
       final origin = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
