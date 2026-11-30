@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_pagination.dart';
@@ -257,7 +258,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
               GlassCard(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                 Text(ar?'مخطط المسائل المحلولة حسب الفئة':'Solved questions by topic',style:Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height:12),
-                Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+                Directionality(textDirection:ui.TextDirection.ltr,child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
                   for(var i=0;i<=4;i++)Text('${i*chartStep}',style:Theme.of(context).textTheme.labelSmall),
                 ])),
                 for(final category in chartTopics)...[
@@ -268,7 +269,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                     Text('${category.solvedProblems}',style:TextStyle(color:color,fontWeight:FontWeight.w700)),
                   ]),
                   const SizedBox(height:5),
-                  Directionality(textDirection:TextDirection.ltr,child:Semantics(
+                  Directionality(textDirection:ui.TextDirection.ltr,child:Semantics(
                     label:ar?'عدد المسائل المحلولة':'Solved questions',value:'${category.solvedProblems}',
                     child:ClipRRect(borderRadius:BorderRadius.circular(2),child:SizedBox(height:10,child:ColoredBox(
                       color:color.withValues(alpha:.10),child:Align(alignment:Alignment.centerLeft,child:FractionallySizedBox(
