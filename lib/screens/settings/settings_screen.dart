@@ -1,3 +1,4 @@
+import '../../widgets/premium_crown.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -60,7 +61,7 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
               const SizedBox(width: 6),
-              Tooltip(message: 'Premium',child:Icon(Icons.workspace_premium_rounded,color:AppColors.pointsGold(context),size:23)),
+              const PremiumCrown(),
             ]]),
               Text(currentUser.email,style:Theme.of(context).textTheme.bodySmall,overflow:TextOverflow.ellipsis,maxLines:2),
               Text([if(selectedStage!=null)selectedStage,premium?'Premium':'Free'].join(' · '),style:TextStyle(color:premium?AppColors.pointsGold(context):primary,fontWeight:FontWeight.w700)),
