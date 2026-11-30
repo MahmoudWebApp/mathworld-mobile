@@ -67,19 +67,19 @@ class ProblemCard extends StatelessWidget {
             Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
             const SizedBox(width:4),
             Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
-            if(problem.isFavorite)...[const SizedBox(width:10),const Icon(Icons.favorite_rounded,color:AppColors.error,size:18)],
-            const Spacer(),
-            Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
-              style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800)),
+            if(problem.isFavorite)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
+            if(showReset && problem.isSolved)
+              Expanded(child:Align(alignment:AlignmentDirectional.center,child:TextButton.icon(
+                onPressed:onReset,icon:const Icon(Icons.restart_alt,size:16),
+                label:Text(isArabic?'إعادة التدريب':'Restart practice',softWrap:true,textAlign:TextAlign.center),
+                style:TextButton.styleFrom(minimumSize:const Size(0,44),padding:const EdgeInsets.symmetric(horizontal:4),textStyle:Theme.of(context).textTheme.labelSmall),
+              )))
+            else const Spacer(),
+            Flexible(flex:showReset && problem.isSolved?0:1,child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
+              style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800))),
             const SizedBox(width:4),
             LayoutUtils.forwardIcon(context,size:18,color:needsReview ? rose : stageAccent),
           ]),
-          if(showReset && problem.isSolved)
-            Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(
-              onPressed:onReset,icon:const Icon(Icons.restart_alt,size:17),
-              label:Text(isArabic?'إعادة التدريب':'Restart practice'),
-              style:TextButton.styleFrom(minimumSize:const Size(0,44),padding:const EdgeInsets.symmetric(horizontal:8)),
-            )),
         ],
       ),
     );
