@@ -37,8 +37,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     for (final ar in [true, false]) {
       for (final dark in [false, true]) {
-        final width = dark ? 390.0 : 320.0;
-        tester.view.physicalSize = Size(width, 640);
+        for (final width in [320.0, 390.0, 430.0, 768.0]) {
+        tester.view.physicalSize = Size(width, width >= 768 ? 900 : 640);
         final boundary = GlobalKey();
         var opens = 0;
         var resets = 0;
@@ -78,7 +78,7 @@ void main() {
             final dir = Directory('visual-results')..createSync(recursive: true);
             final lang = ar ? 'ar' : 'en';
             final mode = dark ? 'dark' : 'light';
-            await File('${dir.path}/problem-card-$lang-$mode.png').writeAsBytes(bytes!.buffer.asUint8List());
+            await File('${dir.path}/problem-card-$lang-$mode-${width.toInt()}.png').writeAsBytes(bytes!.buffer.asUint8List());
             image.dispose();
           });
         }
@@ -90,6 +90,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(opens, 1);
         expect(tester.takeException(), isNull);
+        }
       }
     }
   });
