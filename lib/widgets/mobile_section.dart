@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../config/atlas_geometry_tokens.dart';
 import '../utils/layout_utils.dart';
 
 /// Flat, shared mobile surface. No per-card blur or expensive shadow layers.
@@ -12,7 +13,7 @@ class MobilePanel extends StatelessWidget {
   @override Widget build(BuildContext context) => DecoratedBox(
     decoration:BoxDecoration(color:gradient==null?Theme.of(context).colorScheme.surface:null,gradient:gradient,
       border:Border.all(color:borderColor??(Theme.of(context).brightness==Brightness.dark?AppColors.darkBorder:AppColors.lightBorder)),
-      borderRadius:BorderRadius.circular(16)),
+      borderRadius:AtlasGeometryTokens.surfaceRadius),
     child:Padding(padding:padding,child:child),
   );
 }
@@ -74,7 +75,7 @@ class MobileMedal extends StatelessWidget {
   final double size;
   const MobileMedal({super.key,required this.icon,this.earned=false,this.locked=false,this.size=48});
   @override Widget build(BuildContext context){
-    final color=locked?Theme.of(context).colorScheme.onSurfaceVariant:AppColors.pointsGold(context);
+    final color=locked?Theme.of(context).colorScheme.onSurfaceVariant:AppColors.rewardGold;
     return SizedBox.square(dimension:size,child:Stack(clipBehavior:Clip.none,children:[
       Positioned.fill(child:CustomPaint(painter:_AtlasMedalPainter(color:color,earned:earned&&!locked),
         child:Center(child:Icon(icon,size:size*.48,color:color)))),
