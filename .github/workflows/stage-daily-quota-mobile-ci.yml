@@ -119,10 +119,13 @@ jobs:
           test -s "$apk"
           apksigner="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -print | sort -V | tail -n 1)"
           test -x "$apksigner"
-          certs="$("$apksigner" verify --print-certs "$apk")"
-          actual_sha1="$(printf '%s\n' "$certs" | awk '/^Signer #[0-9]+ certificate SHA-1 digest: / {print $NF}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          echo "Android build-tools: $(basename "$(dirname "$apksigner")")"
+          certs="$("$apksigner" verify --verbose --print-certs "$apk")"
+          printf '%s\n' "$certs" | awk '/^Number of signers:/ || /^Signer .* certificate SHA-(1|256) digest:/ {print}'
+          actual_sha1="$(printf '%s\n' "$certs" | awk '/^Signer (#[0-9]+|\(.*\)) certificate SHA-1 digest:[[:space:]]+/ {print $NF}' | tr -d ':\r' | tr '[:lower:]' '[:upper:]')"
+          signer_count="$(printf '%s\n' "$certs" | awk '/^Number of signers:[[:space:]]+/ {print $NF}' | tr -d '\r')"
           expected_sha1="${MATHWORLD_EXPECTED_SIGNING_SHA1//:/}"
-          if [[ "$actual_sha1" != "$expected_sha1" ]]; then
+          if [[ "$signer_count" != "1" || "$actual_sha1" != "$expected_sha1" ]]; then
             echo "::error::Built APK signer does not match the single registered Google Sign-In certificate."
             exit 1
           fi
