@@ -220,111 +220,49 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             _ => null,
                           };
                           final cardBackground = entry.isCurrentUser
-                              ? (dark
-                                  ? const Color(0xFF34234A)
-                                  : const Color(0xFFF0E8FF))
-                              : medalColor == null
-                                  ? scheme.surface
-                                  : Color.alphaBlend(
-                                      medalColor.withValues(alpha: dark ? 0.18 : 0.14),
-                                      scheme.surface,
-                                    );
-                          final cardBorder = entry.isCurrentUser
-                              ? BorderSide(
-                                  color: dark
-                                      ? const Color(0xFFC5A4FF)
-                                      : AppColors.brandPurple,
-                                  width: 1.8,
-                                )
-                              : BorderSide(
-                                  color: medalColor?.withValues(alpha: 0.70) ??
-                                      scheme.outline.withValues(alpha: 0.65),
-                                );
+                              ? (dark ? const Color(0xFF34234A) : const Color(0xFFF6F0FF))
+                              : scheme.surface;
+                          final cardBorder = BorderSide(
+                            color: entry.isCurrentUser ? AppColors.brandPurple.withValues(alpha:.5) : scheme.outlineVariant,
+                          );
+                          Widget metric(int value,String label,{Color? color}) => Expanded(
+                            child:Column(mainAxisSize:MainAxisSize.min,children:[
+                              Text('$value',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,color:color)),
+                              const SizedBox(height:2),
+                              Text(label,textAlign:TextAlign.center,style:theme.textTheme.bodySmall),
+                            ]),
+                          );
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: GlassCard(
-                              color: cardBackground,
-                              border: cardBorder,
-                              padding:const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 19,
-                                    backgroundColor: medalColor == null
-                                        ? scheme.surfaceContainerHighest
-                                        : medalColor.withValues(alpha: dark ? 0.32 : 0.26),
-                                    foregroundColor: medalColor == null
-                                        ? scheme.onSurface
-                                        : (dark
-                                            ? scheme.onSurface
-                                            : const Color(0xFF332018)),
-                                    child: medalColor == null
-                                        ? Text('${entry.rank}',
-                                            style: const TextStyle(fontWeight: FontWeight.w800))
-                                        : Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.workspace_premium_rounded,
-                                                  size: 20, color: medalColor),
-                                              Text('${entry.rank}',
-                                                  style: const TextStyle(
-                                                      fontWeight: FontWeight.w800,
-                                                      fontSize: 12,
-                                                      height: 1.0)),
-                                            ],
-                                          ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  StudentAvatar(avatarKey:entry.avatarKey,size:48),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _peerDisplayName(entry.displayName, isArabic),
-                                          style: TextStyle(
-                                            fontWeight: entry.isCurrentUser
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
-                                          ),
-                                        ),
-                                        if (entry.isCurrentUser)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              isArabic ? 'هذا ترتيبك' : 'Your ranking',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                                color: dark
-                                                    ? const Color(0xFFD8C0FF)
-                                                    : AppColors.brandPurple,
-                                              ),
-                                            ),
-                                          ),
-                                        Text.rich(TextSpan(
-                                          style: theme.textTheme.bodySmall,
-                                          children: [
-                                            TextSpan(text: '${entry.solvedProblems} ${'leaderboard_solved'.tr()} · '),
-                                            TextSpan(text: '${entry.points} ${'leaderboard_points'.tr()}',
-                                              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.pointsGold(context))),
-                                          ],
-                                        )),
-                                        Text(
-                                          '${entry.firstTryCorrect} ${'leaderboard_first_try'.tr()}',
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (entry.isCurrentUser)
-                                    Icon(Icons.verified_rounded,
-                                        color: dark
-                                            ? const Color(0xFFD8C0FF)
-                                            : AppColors.brandPurple),
-                                ],
-                              ),
+                            padding:const EdgeInsets.only(bottom:AppSpacing.sm),
+                            child:GlassCard(color:cardBackground,border:cardBorder,padding:const EdgeInsets.all(14),
+                              child:Column(children:[
+                                Row(children:[
+                                  Padding(padding:const EdgeInsetsDirectional.only(end:10,bottom:3),child:Stack(clipBehavior:Clip.none,children:[
+                                    StudentAvatar(avatarKey:entry.avatarKey,size:54),
+                                    PositionedDirectional(bottom:-4,end:-8,child:Semantics(label:isArabic?'المركز ${entry.rank}':'Rank ${entry.rank}',child:Container(
+                                      padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),
+                                      decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:medalColor??scheme.outlineVariant)),
+                                      child:Row(mainAxisSize:MainAxisSize.min,children:[
+                                        if(medalColor!=null)...[Icon(Icons.workspace_premium_rounded,size:14,color:medalColor),const SizedBox(width:2)],
+                                        Text('${entry.rank}',style:theme.textTheme.labelSmall?.copyWith(fontWeight:FontWeight.w800,color:scheme.onSurface)),
+                                      ]),
+                                    ))),
+                                  ])),
+                                  const SizedBox(width:8),
+                                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                                    Text(_peerDisplayName(entry.displayName,isArabic),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+                                    if(entry.isCurrentUser)Text(isArabic?'ترتيبك':'Your ranking',style:theme.textTheme.bodySmall?.copyWith(color:dark?const Color(0xFFD8C0FF):AppColors.brandPurple,fontWeight:FontWeight.w700)),
+                                  ])),
+                                ]),
+                                const SizedBox(height:12),
+                                Divider(height:1,color:scheme.outlineVariant),
+                                const SizedBox(height:10),
+                                Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                                  metric(entry.solvedProblems,isArabic?'مسائل محلولة':'Solved'),
+                                  metric(entry.points,isArabic?'النقاط':'Points',color:AppColors.pointsGold(context)),
+                                  metric(entry.firstTryCorrect,isArabic?'من أول محاولة':'First try'),
+                                ]),
+                              ]),
                             ),
                           );
                         }),
