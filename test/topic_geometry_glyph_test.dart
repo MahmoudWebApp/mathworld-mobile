@@ -18,17 +18,54 @@ void main(){
       expect(tester.takeException(),isNull);
     }
   });
-  test('Known Arabic and English subjects resolve to matching geometry',(){
-    for(final pair in const [['Algebra','الجبر'],['Geometry','الهندسة'],['Statistics','الإحصاء'],['Calculus','التفاضل'],['Trigonometry','المثلثات'],['Fractions','الكسور']]){
-      expect(topicGeometryPaths(pair[0]),isNotNull);
-      expect(topicGeometryPaths(pair[0]),same(topicGeometryPaths(pair[1])));
+  test('Stable category IDs resolve to the documented glyph groups',(){
+    const expected = <int,String>{
+  1: 'arithmetic',
+  33: 'arithmetic',
+  2: 'algebra',
+  6: 'algebra',
+  9: 'algebra',
+  3: 'geometry',
+  8: 'geometry',
+  34: 'geometry',
+  4: 'probability',
+  12: 'probability',
+  85: 'probability',
+  5: 'numberTheory',
+  83: 'numberTheory',
+  7: 'ratio',
+  21: 'ratio',
+  10: 'trigonometry',
+  11: 'calculus',
+  13: 'calculus',
+  15: 'calculus',
+  16: 'calculus',
+  14: 'matrix',
+  22: 'statistics',
+  35: 'statistics',
+  89: 'statistics',
+  23: 'sequence',
+  36: 'sequence',
+  24: 'discrete',
+  81: 'placeValue',
+  82: 'measurement',
+  84: 'inequality',
+  86: 'exponential',
+  87: 'vector',
+  88: 'analytic',
+  90: 'numerical',
+  91: 'optimization',
+    };
+    for(final entry in expected.entries){
+      expect(topicGeometryKind(entry.key),entry.value);
+      expect(topicGeometryPaths(entry.key),isNotEmpty);
     }
-    expect(topicGeometryPaths('Unclassified'),isNull);
+    expect(topicGeometryPaths(999999),isNull);
   });
   testWidgets('Geometry paints at compact icon sizes',(tester)async{
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:Row(children:[
-      for(final name in ['Algebra','Geometry','Statistics','Calculus','Trigonometry','Fractions'])
-        TopicGeometryGlyph(paths:topicGeometryPaths(name)!,color:Colors.purple,size:32),
+      for(final id in [2,3,22,11,10,21])
+        TopicGeometryGlyph(paths:topicGeometryPaths(id)!,color:Colors.purple,size:32),
     ]))));
     expect(tester.takeException(),isNull);
     expect(find.byType(TopicGeometryGlyph),findsNWidgets(6));

@@ -664,7 +664,7 @@ class _CategoryCard extends StatelessWidget {
   }
 
   Widget _categoryIcon(Color accent) {
-    final paths=topicGeometryPaths('${category.nameEn} ${category.nameAr}');
+    final paths=topicGeometryPaths(category.id);
     if(paths!=null)return TopicGeometryGlyph(paths:paths,color:accent,size:34);
     final value = category.icon?.trim() ?? '';
     if (value.startsWith('https://') && value.toLowerCase().split('?').first.endsWith('.svg')) {
