@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/models/problem.dart';
+import 'package:mathworld_mobile/config/design_tokens.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
 import 'package:mathworld_mobile/widgets/topic_geometry_glyph.dart';
 
@@ -66,6 +67,13 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(topicGeometryKind(solved.categoryId), 'algebra');
         expect(find.byType(TopicGeometryGlyph), findsNWidgets(2));
+        final expectedGold = dark ? AppColors.rewardGold : AppColors.rewardGoldInk;
+        final points = tester.widgetList<Text>(find.text('10')).toList();
+        expect(points, hasLength(2));
+        expect(points.every((text) => text.style?.color == expectedGold), isTrue);
+        final stars = tester.widgetList<Icon>(find.byIcon(Icons.star_rounded)).toList();
+        expect(stars, hasLength(2));
+        expect(stars.every((icon) => icon.color == expectedGold), isTrue);
         final reset = find.text(ar ? 'إعادة التدريب' : 'Restart practice');
         expect(reset, findsOneWidget);
         expect(find.text(ar ? 'جديدة' : 'New'), findsOneWidget);
