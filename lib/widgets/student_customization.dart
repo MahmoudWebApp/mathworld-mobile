@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../config/math_avatar_artwork.dart';
 import '../providers/auth_provider.dart';
+import '../providers/leaderboard_provider.dart';
 import '../providers/repositories_provider.dart';
 import '../providers/student_customization_provider.dart';
 
@@ -68,6 +69,7 @@ class _CustomizationEditorState extends ConsumerState<_CustomizationEditor> {
       await ref.read(apiClientProvider).put('/users/customization',data:{'DisplayName':name.isEmpty?null:name,'AvatarKey':_avatar});
       if(!mounted||ref.read(authProvider).user?.id!=widget.accountId)return;
       ref.invalidate(studentCustomizationProvider);
+      ref.invalidate(leaderboardProvider);
       Navigator.pop(context);
     }catch(_){if(mounted)setState(()=>_error=ar?'تعذّر حفظ التعديلات. تحقق من الاسم وحاول مجدداً.':'Could not save. Check the name and retry.');}
     finally{if(mounted)setState(()=>_busy=false);}
@@ -82,7 +84,7 @@ class _CustomizationEditorState extends ConsumerState<_CustomizationEditor> {
         Text(ar?'خصّص شخصيتك':'Customize your character',style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
         const SizedBox(height:12),Center(child:StudentAvatar(avatarKey:_avatar,size:82)),const SizedBox(height:12),
         TextField(controller:_name,maxLength:60,enabled:!_busy,decoration:InputDecoration(labelText:ar?'الاسم المعروض':'Display name',hintText:widget.fullName,border:const OutlineInputBorder())),
-        Text(ar?'الاسم الرسمي للشهادات وحسابك يبقى كما هو.':'Your official account and certificate name stays unchanged.',style:Theme.of(context).textTheme.bodySmall),
+        Text(ar?'الاسم المعروض والأفاتار يظهران في المتفوقين. اسمك الرسمي للشهادات يبقى كما هو.':'Your display name and avatar appear in the leaderboard. Your official certificate name stays unchanged.',style:Theme.of(context).textTheme.bodySmall),
         const SizedBox(height:12),
         LayoutBuilder(builder:(context,constraints)=>Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
           for(final key in mathAvatarArtwork.keys) SizedBox(width:(constraints.maxWidth-24)/4,child:Semantics(selected:_avatar==key,button:true,child:InkWell(
