@@ -41,6 +41,11 @@ class _PremiumGiftRedeemScreenState
 
   Future<void> _redeem() async {
     if (_submitting) return;
+    final session = ref.read(authProvider);
+    final owner = session.user?.id;
+    if (!session.isAuthenticated || owner == null || session.user?.role != 'Student') return;
+    bool sameOwner() => mounted && ref.read(authProvider).isAuthenticated &&
+        ref.read(authProvider).user?.id == owner;
     final code = _controller.text.trim();
     final ar = context.locale.languageCode == 'ar';
     if (code.isEmpty || code.length > 100) {
@@ -56,10 +61,10 @@ class _PremiumGiftRedeemScreenState
     });
     try {
       final result = await ref.read(premiumGiftServiceProvider).redeem(code);
-      if (!mounted) return;
+      if (!sameOwner()) return;
       // The verified server grant also refreshes in-memory account status.
       await ref.read(authProvider.notifier).confirmPremiumGiftRedeemed();
-      if (!mounted) return;
+      if (!sameOwner()) return;
       // Refresh all subscription and inbox surfaces after server redemption.
       ref.invalidate(studentPremiumProvider);
       ref.invalidate(stageCategoryAccessProvider);
@@ -71,10 +76,10 @@ class _PremiumGiftRedeemScreenState
         _result = result;
         _submitting = false;
       });
-      if (!mounted) return;
+      if (!sameOwner()) return;
       await _showCelebration(ar);
     } catch (error) {
-      if (!mounted) return;
+      if (!sameOwner()) return;
       final localized = localizedErrorMessage(error);
       setState(() {
         _submitting = false;
@@ -82,6 +87,8 @@ class _PremiumGiftRedeemScreenState
             ? 'الكود غير متاح أو مستخدم أو منتهي الصلاحية.'
             : 'Code unavailable, already used or expired.');
       });
+    } finally {
+      if (mounted && _submitting) setState(() => _submitting = false);
     }
   }
 
@@ -156,6 +163,7 @@ class _PremiumGiftRedeemScreenState
                   const SizedBox(height: AppSpacing.lg),
                   TextField(
                     controller: _controller,
+                    enabled: !_submitting,
                     maxLength: 100,
                     textCapitalization: TextCapitalization.characters,
                     textDirection: ui.TextDirection.ltr,
