@@ -30,6 +30,7 @@ import '../certificates/certificates_screen.dart';
 import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -129,7 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text([if(j!=null)j.getName(context.locale.languageCode),user.premium?'Premium':'Free'].join(' · '),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:stageAccent,fontWeight:FontWeight.w700)),
         ])),
       ]),
-      MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      AtlasHomePanel(accent:stageAccent,index:'01 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(tr('تقدمك الدراسي','Your progress'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
         const SizedBox(height:12),
         if(j!=null||dashboard!=null)...[
@@ -146,7 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if(j==null&&journeyState.hasError&&dashboard!=null)
           TextButton(onPressed:()=>ref.invalidate(learningJourneyProvider),child:Text(tr('تحديث تقدم الصف','Refresh grade progress'))),
       ])),
-      MobilePanel(
+      AtlasHomePanel(accent:primary,index:'02 / ∞',
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
           Container(width:48,height:48,decoration:BoxDecoration(
@@ -216,7 +217,7 @@ class _Metric extends StatelessWidget {
   const _Metric({required this.label,required this.value,required this.color,this.icon});
   @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     if(icon!=null)...[Icon(icon,color:color,size:28),const SizedBox(height:6)],
-    Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis),
+    Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w900),softWrap:true),
     Text(label,style:Theme.of(context).textTheme.labelSmall,maxLines:2),
   ]);
 }
