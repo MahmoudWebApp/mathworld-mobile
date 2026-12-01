@@ -154,7 +154,9 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                                   'problemId': problem.id,
                                   'retry': true,
                                 },
-                              ).then((_) => notifier.load());
+                              );
+                              // Confirmed answers already invalidate the notebook.
+                              // A simple return must not reload a disposed notifier.
                             },
                           );
                         },
