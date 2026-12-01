@@ -16,7 +16,7 @@ import '../../providers/premium_reports_provider.dart';
 import '../../providers/premium_gift_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../services/premium_gift_service.dart';
-import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 
 class PremiumGiftRedeemScreen extends ConsumerStatefulWidget {
@@ -140,7 +140,7 @@ class _PremiumGiftRedeemScreenState
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             const SizedBox(height: AppSpacing.lg),
-            GlassCard(
+            AtlasHomePanel(accent:AppColors.pointsGold(context),index:'14 / ∞',showConstruction:false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
