@@ -51,3 +51,6 @@ Shared intrinsic-height topic cards and stage selector candidate committed; four
 
 ### M05-A / M07-A progress (2026-12-01)
 Favorite removal, compact study collection surfaces and report math title rendering committed; two new tests authored. M03 height test failed in four cases despite successful analysis; header layout corrected without relaxing assertions, verification pending. Continue M06 and remaining M07/M08 after checking CI. No production release.
+
+### M06-A progress (2026-12-01)
+Achievement state tiles, narrow-friendly leaderboard and red daily challenge progress committed; four authored widget tests. Prior M05 CI regression findings addressed through compact topic spacing and correcting the favorite test finder, unchanged assertions. Rerun pending; M03/M05/M06 still open for acceptance. Next M07/M08.
