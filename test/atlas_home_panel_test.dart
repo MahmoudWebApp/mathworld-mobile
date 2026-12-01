@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
+import 'package:mathworld_mobile/widgets/mobile_section.dart';
 import 'package:mathworld_mobile/widgets/practice_collection_header.dart';
 
 void main() {
@@ -87,5 +88,22 @@ void main() {
     expect(taps, 1);
     expect(tester.takeException(), isNull);
   });
+
+  for (final reduced in [true, false]) {
+    testWidgets('Brand heading settles without idle animation: $reduced', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: const Scaffold(body: AnimatedBrandHeading(title: 'Learning atlas')),
+        ),
+      ));
+      await tester.pumpAndSettle(const Duration(milliseconds: 50),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+      expect(find.text('Learning atlas'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(find.byType(TweenAnimationBuilder<double>), reduced ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
 }
