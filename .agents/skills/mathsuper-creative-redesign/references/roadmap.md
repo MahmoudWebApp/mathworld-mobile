@@ -60,3 +60,6 @@ Report, exam and certificate candidate refinements committed with report math an
 
 ### M08-A progress (2026-12-01)
 Aligned mobile plan catalogue with web; corrected Excel copy, added existing PDF/Word and challenge benefits, preserved conditional exams and current routes. Five authored tests pending CI. Previous M07-B all five CI workflows passed. Continue M09/M10 and remaining B01 before acceptance; no release.
+
+### M09-A progress (2026-12-01)
+Shared account panel, compact settings and activation screen refinements committed; four authored keyboard/large-text tests. M08 CI queued at start; latest CI and device acceptance pending. Continue M10 and B01, then comprehensive acceptance with remaining onboarding/auth interactions. No release.
