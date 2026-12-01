@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
+import 'package:mathworld_mobile/widgets/practice_collection_header.dart';
 
 void main() {
   for (final direction in TextDirection.values) {
@@ -33,6 +34,35 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(AtlasHomePanel), findsOneWidget);
         expect(find.text('01 / ∞'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: Directionality(
+              textDirection: direction,
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: PracticeCollectionHeader(
+                    title: direction == TextDirection.rtl
+                      ? 'المسائل المحلولة'
+                      : 'Solved practice questions',
+                    kicker: '05 / ∞',
+                    accent: Colors.green,
+                    icon: Icons.check_circle_outline,
+                    count: 12345,
+                    countLabel: direction == TextDirection.rtl
+                      ? 'إجمالي المسائل المحلولة'
+                      : 'Total solved questions',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.byType(PracticeCollectionHeader), findsOneWidget);
+        expect(find.text('12345'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
