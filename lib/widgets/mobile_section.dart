@@ -141,3 +141,81 @@ class LearningProgressBar extends StatelessWidget {
     ));
   }
 }
+
+
+/// A bounded study-result surface. The action rail remains separate from the
+/// scrollable explanation on normal phones; very short windows use one scroll
+/// region so no action is clipped by a large font or the keyboard.
+class MobileStudyDialog extends StatelessWidget {
+  final String title;
+  final Color accent;
+  final Widget content;
+  final List<Widget> actions;
+  const MobileStudyDialog({
+    super.key,
+    required this.title,
+    required this.accent,
+    required this.content,
+    required this.actions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      backgroundColor: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 560,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final header = Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+            child: Row(children: [
+              Container(width: 4, height: 28, color: accent),
+              const SizedBox(width: 12),
+              Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ]),
+          );
+          final footer = Column(mainAxisSize: MainAxisSize.min, children: [
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: OverflowBar(
+                spacing: 8,
+                overflowSpacing: 8,
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                children: actions,
+              ),
+            ),
+          ]);
+          final body = Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: content,
+          );
+          final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
+          if (constraints.maxHeight < 460 || largeText) {
+            return SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                header, const Divider(height: 1), body, footer,
+              ]),
+            );
+          }
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            header,
+            const Divider(height: 1),
+            Flexible(child: SingleChildScrollView(child: body)),
+            footer,
+          ]);
+        }),
+      ),
+    );
+  }
+}
