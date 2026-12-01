@@ -39,8 +39,10 @@ void main() {
     final first = notifier.load();
     final second = notifier.load();
     expect(repository.requests, hasLength(1));
+    expect(notifier.remainingReuseTime, Duration.zero);
     repository.requests.single.complete(_empty);
     await Future.wait([first, second]);
+    expect(notifier.remainingReuseTime, greaterThan(Duration.zero));
 
     final refresh = notifier.load();
     expect(repository.requests, hasLength(2));

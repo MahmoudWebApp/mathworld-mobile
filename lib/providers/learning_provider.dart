@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/constants.dart';
 import 'auth_provider.dart';
@@ -54,11 +56,27 @@ final errorNotebookProvider = StateNotifierProvider.autoDispose<
   );
 
   final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType)));
-  return ErrorNotebookNotifier(
+  final notifier = ErrorNotebookNotifier(
     stageId:account.id==null?null:account.stage,
     repository: ref.watch(problemsRepositoryProvider),
     languageCode: languageCode,
   );
+  // Retain successful private data only for its remaining short freshness
+  // window. Account/plan/language changes and explicit invalidation dispose it.
+  final lease = ref.keepAlive();
+  Timer? expiry;
+  ref.onCancel(() {
+    expiry?.cancel();
+    final remaining = notifier.remainingReuseTime;
+    if (remaining <= Duration.zero) {
+      lease.close();
+    } else {
+      expiry = Timer(remaining, lease.close);
+    }
+  });
+  ref.onResume(() => expiry?.cancel());
+  ref.onDispose(() => expiry?.cancel());
+  return notifier;
 });
 
 /// Coordinates loading, filtering, archiving, and restoring notebook items.
@@ -72,6 +90,18 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
   // Cache only within this authenticated, stage/language-scoped notifier.
   final Map<({bool archived,bool due,int page}),({List<ErrorNotebookProblem> items,int total,int dueCount,DateTime at})> _pages = {};
   ({bool archived,bool due,int page}) get _key => (archived:state.includeArchived,due:state.dueOnly,page:state.page);
+
+  static const _cacheLifetime = Duration(seconds: 30);
+
+  Duration get remainingReuseTime {
+    if (!mounted || _pendingLoad != null || !state.problems.hasValue) {
+      return Duration.zero;
+    }
+    final page = _pages[_key];
+    if (page == null) return Duration.zero;
+    final remaining = _cacheLifetime - DateTime.now().difference(page.at);
+    return remaining > Duration.zero ? remaining : Duration.zero;
+  }
 
   ErrorNotebookNotifier({
     required ProblemsRepository repository,
@@ -104,7 +134,7 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
       {required bool retainVisible, required bool allowCached}) async {
     final revision = ++_loadRevision;
     final cached = _pages[key];
-    if(allowCached && cached!=null && DateTime.now().difference(cached.at)<const Duration(seconds:30)){
+    if(allowCached && cached!=null && DateTime.now().difference(cached.at)<_cacheLifetime){
       state=state.copyWith(problems:AsyncValue.data(cached.items),total:cached.total,dueCount:cached.dueCount);
       return;
     }
