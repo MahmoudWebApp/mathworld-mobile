@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
+import 'package:mathworld_mobile/widgets/problem_card.dart';
+import 'package:mathworld_mobile/models/problem.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mathworld_mobile/widgets/atlas_topic_card.dart';
 import 'package:mathworld_mobile/widgets/locked_category_overlay.dart';
 import 'package:mathworld_mobile/widgets/atlas_mobile_navigation.dart';
@@ -296,5 +299,46 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final ar in [true, false]) {
+    testWidgets('Favorite removal is independent from problem navigation: $ar', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var opens = 0, removes = 0;
+      var busy = false;
+      const preview = ProblemPreview(id: 1, title: '2 + 3 = 5', stageId: 1,
+        categoryId: 1, categoryName: 'Arithmetic', viewsCount: 0, points: 10, isFavorite: true);
+      final label = ar ? 'إزالة من المفضلة' : 'Remove favorite';
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(ar ? 'ar' : 'en'),
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Builder(builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: StatefulBuilder(builder: (context, update) => Scaffold(
+            body: ListView(padding: const EdgeInsets.all(16), children: [
+              ProblemCard(problem: preview, onTap: () => opens++,
+                onRemoveFavorite: () {removes++; update(() => busy = true);},
+                favoriteRemovalBusy: busy),
+            ]),
+          )),
+        )),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pump();
+      expect(removes, 1);
+      expect(opens, 0);
+      final button = tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+      expect(button.onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    });
   }
 }
