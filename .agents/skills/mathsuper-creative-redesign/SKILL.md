@@ -27,4 +27,4 @@ Owner direction: "ستايل مابدي ياه تقليدي بدي ياه مست
 - project-handoff: durable status with scope, evidence, commit/PR, blockers, approval and next task.
 
 ## Completion gates
-Code implemented is not visually approved. No fabricated render, metrics, or status. Owner approves visual direction and later release. Preserve signed APK workflow. See detailed roadmap.
+Code implemented is not visually approved. No fabricated render, metrics, or status. Owner delegated all visual direction and component decisions until the full redesign is ready (2026-12-01). Do not pause for intermediate choices. Document decisions; final visual acceptance and production release remain separate. Preserve signed APK workflow. See detailed roadmap.
