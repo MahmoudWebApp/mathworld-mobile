@@ -21,7 +21,6 @@ import '../../providers/premium_reports_provider.dart';
 import '../../core/network/api_envelope.dart';
 import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
 import '../../widgets/practice_collection_header.dart';
 import '../../widgets/mathworld_pagination.dart';
@@ -88,8 +87,8 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text('solved_problems'.tr())),
-      body: MathBackground(
-        child: SafeArea(
+      body: SafeArea(
+          top: false,
           child: solvedState.when(
             skipLoadingOnRefresh:true,skipLoadingOnReload:false,
             loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem),
@@ -142,6 +141,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                     if (index == 0) {
                       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',count:result.total,countLabel:ar?'إجمالي المحلولة':'Solved questions',icon:Icons.check_circle_outline_rounded,accent:AppColors.success), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
                     }
+                    if(index==items.length+1&&result.totalPages<=1)return const SizedBox.shrink();
                     if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];
                     return ProblemCard(
@@ -161,7 +161,6 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
               );
             },
           ),
-        ),
       ),
     );
   }
