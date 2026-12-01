@@ -76,20 +76,30 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
     final colors=theme.colorScheme;
     final completion=p['CompletionPercent'];
     final fraction=completion is num?(completion/100).clamp(0.0,1.0).toDouble():null;
-    Widget tile(String label,Object? value,IconData icon,Color color)=>Container(
-      padding:const EdgeInsets.all(12),
-      decoration:BoxDecoration(color:colors.surface,border:Border(top:BorderSide(color:color,width:3),bottom:BorderSide(color:colors.outlineVariant))),
-      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Icon(icon,color:color,size:20),const SizedBox(height:8),
-        Text(value?.toString()??'—',style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:colors.onSurface)),
-        const SizedBox(height:4),Text(label,style:theme.textTheme.bodySmall),
-      ]),
-    );
-    Widget metrics(List<Widget> children)=>LayoutBuilder(builder:(context,box){
+    Widget tile(String label,Object? value,IconData icon,Color color,{required bool compact}){
+      final number=Text(value?.toString()??'—',textAlign:compact?TextAlign.end:TextAlign.start,
+        style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:colors.onSurface));
+      final caption=Text(label,style:theme.textTheme.bodySmall);
+      return Container(
+        constraints:BoxConstraints(minHeight:compact?56:0),
+        padding:const EdgeInsets.all(12),
+        decoration:BoxDecoration(color:colors.surface,border:Border(top:BorderSide(color:color,width:3),bottom:BorderSide(color:colors.outlineVariant))),
+        child:compact?Row(children:[
+          Icon(icon,color:color,size:20),const SizedBox(width:10),
+          Expanded(flex:3,child:caption),const SizedBox(width:8),Flexible(flex:2,child:number),
+        ]):Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Icon(icon,color:color,size:20),const SizedBox(height:8),number,
+          const SizedBox(height:4),caption,
+        ]),
+      );
+    }
+    Widget metrics(List<Widget Function(bool)> children)=>LayoutBuilder(builder:(context,box){
       final width=box.maxWidth;
-      final columns=width>=300&&MediaQuery.textScalerOf(context).scale(14)<=18?2:1;
+      final normalText=MediaQuery.textScalerOf(context).scale(14)<=18;
+      final columns=!normalText||width<300?1:width>=640?4:2;
       final extent=(width-(columns-1)*10)/columns;
-      return Wrap(spacing:10,runSpacing:10,children:[for(final child in children) SizedBox(width:extent,child:child)]);
+      return Wrap(key:const ValueKey('grade-report-metrics'),spacing:10,runSpacing:columns==1?4:10,
+        children:[for(final build in children) SizedBox(width:extent,child:build(columns==1))]);
     });
     Widget metric(String label,Object? value,{Color? tint})=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text(label)),const SizedBox(width:12),Text(value?.toString()??'—',style:TextStyle(fontWeight:FontWeight.bold,color:tint))]));
     Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:24,bottom:12),child:MobileSectionTitle(title:title));
@@ -107,10 +117,10 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
         ])),
         const SizedBox(height:12),
         metrics([
-          tile(ar?'المسائل المحلولة':'Solved',p['Solved'],Icons.check_circle_outline,AppColors.success),
-          tile(ar?'دقة المحاولات المسجلة':'Recorded accuracy',percent(p['AccuracyPercent']),Icons.track_changes,accent),
-          tile(ar?'النقاط المكتسبة':'Earned points',p['Points'],Icons.star_rounded,gold),
-          tile(ar?'المحاولات المسجلة':'Recorded attempts',p['Attempts'],Icons.history,colors.primary),
+          (compact)=>tile(ar?'المسائل المحلولة':'Solved',p['Solved'],Icons.check_circle_outline,AppColors.success,compact:compact),
+          (compact)=>tile(ar?'دقة المحاولات المسجلة':'Recorded accuracy',percent(p['AccuracyPercent']),Icons.track_changes,accent,compact:compact),
+          (compact)=>tile(ar?'النقاط المكتسبة':'Earned points',p['Points'],Icons.star_rounded,gold,compact:compact),
+          (compact)=>tile(ar?'المحاولات المسجلة':'Recorded attempts',p['Attempts'],Icons.history,colors.primary,compact:compact),
         ]),
         if(widget.exportActions!=null)...[const SizedBox(height:12),widget.exportActions!],
         const SizedBox(height:12),
