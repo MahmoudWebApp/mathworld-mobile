@@ -31,6 +31,7 @@ import '../../utils/category_grid_layout.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
@@ -266,7 +267,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                       embedded ? 144 : AppSpacing.xxl,
                     ),
                     children: [
-                      Row(
+                      AtlasHomePanel(accent:AppColors.stageForOrder(stage.order),index:'02 / ∞',child:Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Container(
@@ -298,7 +299,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                      ),
+                      )),
                       const SizedBox(height: AppSpacing.md),
                       if (canRestartLegacy())
                         Padding(
