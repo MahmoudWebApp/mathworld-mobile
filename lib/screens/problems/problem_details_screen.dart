@@ -869,7 +869,7 @@ class _AnswerOptionCard extends StatelessWidget {
                       ? (isArabic ? 'الإجابة المختارة' : 'Selected answer')
                       : null,
           child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:stateColor,fontWeight:FontWeight.w800))),
+            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:ui.TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:stateColor,fontWeight:FontWeight.w800))),
             const SizedBox(height:4),
             RichMathText(
               text: option.latexCode,
