@@ -19,7 +19,7 @@ final premiumProgressReportProvider =
 
 /// Canonical current-grade report; invalidated by learning/account mutations.
 final currentGradeReportProvider=FutureProvider.autoDispose<Map<String,dynamic>>((ref) async {
-  final actor=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType,role:s.user?.role.toLowerCase())));
+  final actor=ref.watch(studentReadScopeProvider);
   if(actor.id==null||actor.role!='student')throw StateError('No authenticated account');
   final client=ref.watch(apiClientProvider);
   final lease=ref.keepAlive();

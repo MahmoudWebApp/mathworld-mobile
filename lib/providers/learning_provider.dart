@@ -55,9 +55,9 @@ final errorNotebookProvider = StateNotifierProvider.autoDispose<
     settingsProvider.select((settings) => settings.languageCode),
   );
 
-  final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType)));
+  final account=ref.watch(studentReadScopeProvider);
   final notifier = ErrorNotebookNotifier(
-    stageId:account.id==null?null:account.stage,
+    stageId:account.id==null||account.role!='student'?null:account.stage,
     repository: ref.watch(problemsRepositoryProvider),
     languageCode: languageCode,
   );

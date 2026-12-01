@@ -7,7 +7,7 @@ import 'settings_provider.dart';
 
 final favoritesProvider=FutureProvider.autoDispose.family<ProblemSearchResult,int>((ref,page) async {
   final languageCode=ref.watch(settingsProvider.select((s)=>s.languageCode));
-  final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType,role:s.user?.role.toLowerCase())));
+  final account=ref.watch(studentReadScopeProvider);
   if(account.id==null||account.role!='student'||account.stage==null||account.stage!<=0) {
     return ProblemSearchResult(problems:const [],total:0,page:page,totalPages:0);
   }
@@ -30,7 +30,7 @@ final favoritesProvider=FutureProvider.autoDispose.family<ProblemSearchResult,in
 
 final solvedProvider=FutureProvider.autoDispose.family<ProblemSearchResult,int>((ref,page) async {
   final languageCode=ref.watch(settingsProvider.select((s)=>s.languageCode));
-  final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType,role:s.user?.role.toLowerCase())));
+  final account=ref.watch(studentReadScopeProvider);
   if(account.id==null||account.role!='student'||account.stage==null||account.stage!<=0) {
     return ProblemSearchResult(problems:const [],total:0,page:page,totalPages:0);
   }
