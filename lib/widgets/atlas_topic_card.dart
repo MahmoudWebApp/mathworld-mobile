@@ -16,6 +16,7 @@ class AtlasTopicCard extends StatelessWidget {
   final String skillsLabel;
   final String restartLabel;
   final VoidCallback? onOpen;
+  final VoidCallback? onHeaderTap;
   final VoidCallback? onSkills;
   final VoidCallback? onRestart;
   final bool locked;
@@ -33,6 +34,7 @@ class AtlasTopicCard extends StatelessWidget {
     required this.skillsLabel,
     required this.restartLabel,
     this.onOpen,
+    this.onHeaderTap,
     this.onSkills,
     this.onRestart,
     this.locked = false,
@@ -57,7 +59,9 @@ class AtlasTopicCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InkWell(
+                onTap: locked ? null : onHeaderTap ?? onOpen,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox.square(dimension: 46, child: Center(child: artwork)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(
@@ -71,7 +75,7 @@ class AtlasTopicCard extends StatelessWidget {
                   ],
                 )),
                 if (locked) Icon(Icons.lock_outline_rounded, color: accent, size: 20),
-              ]),
+              ])),
               if (progressLabel != null || progress != null) ...[
                 const SizedBox(height: 10),
                 if (progressLabel != null)
