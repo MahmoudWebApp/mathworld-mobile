@@ -9,6 +9,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../services/notification_api_service.dart';
 import '../../widgets/app_states.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
 
@@ -135,7 +136,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
         IconButton(onPressed:_busy?null:_refresh,tooltip:tr('تحديث','Refresh'),icon:const Icon(Icons.refresh)),
       ]),
       body:MathBackground(showSymbols:false,child:SafeArea(child:Column(children:[
-        Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.md),child:Wrap(
+        Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.md),child:AtlasHomePanel(accent:scheme.primary,index:'15 / ∞',showConstruction:false,child:Wrap(
           spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
             Row(mainAxisSize:MainAxisSize.min,children:[
               Checkbox(value:_all,onChanged:_busy||(_page?.totalCount??0)==0?null:(v)=>setState((){_all=v==true;_selected.clear();})),
@@ -145,7 +146,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
             TextButton.icon(onPressed:_busy||_count==0?null:_delete,icon:Icon(Icons.delete_outline,color:scheme.error),label:Text(tr('حذف','Delete'),style:TextStyle(color:scheme.error))),
             TextButton.icon(onPressed:_busy||_items.isEmpty?null:_readAll,icon:const Icon(Icons.done_all),label:Text(tr('قراءة الكل','Read all'))),
           ],
-        )),
+        ))),
         if(_error!=null)Padding(padding:const EdgeInsets.all(8),child:Text(_error!,style:TextStyle(color:scheme.error))),
         Expanded(child:_page==null&&(_busy||_error==null)?const AppContentSkeleton(count:5):_page==null?AppErrorView(message:_error,onRetry:_refresh):
           RefreshIndicator(onRefresh:_refresh,child:ListView.separated(

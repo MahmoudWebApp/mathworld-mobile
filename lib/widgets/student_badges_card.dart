@@ -8,6 +8,7 @@ import '../config/app_routes.dart';
 import '../config/design_tokens.dart';
 import '../providers/student_badges_provider.dart';
 import 'mobile_section.dart';
+import 'atlas_home_panel.dart';
 import 'app_states.dart';
 import '../services/student_badges_service.dart';
 
@@ -126,16 +127,16 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     ]);
     return Semantics(label:name,hint:description,button:locked,child:InkWell(
       borderRadius:BorderRadius.circular(12),onTap:locked?()=>_showPremiumBadge(context,name,ar):null,
-      child:MobilePanel(padding:const EdgeInsets.all(12),borderColor:earned?gold.withValues(alpha:.6):null,child:Column(mainAxisSize:MainAxisSize.min,children:[medal,const SizedBox(height:12),details])),
+      child:AtlasHomePanel(accent:locked?Theme.of(context).colorScheme.outline:earned?gold:Theme.of(context).colorScheme.primary,index:'',showConstruction:earned,child:Column(mainAxisSize:MainAxisSize.min,children:[medal,const SizedBox(height:12),details])),
     ));
   }
   Widget _grid(BuildContext context,List<MathBadge> badges,bool ar)=>LayoutBuilder(builder:(context,limits){
-    final columns=limits.maxWidth<280||MediaQuery.textScalerOf(context).scale(14)>19?1:limits.maxWidth>=640?4:2;
+    final columns=limits.maxWidth<300||MediaQuery.textScalerOf(context).scale(14)>18?1:limits.maxWidth>=640?4:2;
     final width=(limits.maxWidth-(columns-1)*12)/columns;
     return Wrap(spacing:12,runSpacing:16,children:[for(final b in badges)SizedBox(width:width,child:_tile(context,b,ar))]);
   });
   Widget _placeholder(BuildContext context)=>LayoutBuilder(builder:(context,limits){
-    final columns=limits.maxWidth<280||MediaQuery.textScalerOf(context).scale(14)>19?1:limits.maxWidth>=640?4:2;
+    final columns=limits.maxWidth<300||MediaQuery.textScalerOf(context).scale(14)>18?1:limits.maxWidth>=640?4:2;
     final width=(limits.maxWidth-(columns-1)*12)/columns;
     final base=Theme.of(context).colorScheme.onSurface.withValues(alpha:.11);
     Widget bar(double w,double h)=>Container(width:w,height:h,decoration:BoxDecoration(color:base,borderRadius:BorderRadius.circular(6)));
@@ -168,7 +169,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
         final page=_page.clamp(1,pages<1?1:pages).toInt();
         final visible=ordered.skip((page-1)*5).take(5).map((b)=>b.key).toSet();
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Directionality(textDirection:ui.TextDirection.ltr,child:Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.bold))),
+          AtlasHomePanel(accent:AppColors.pointsGold(context),index:'07 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(ar?'الشارات المكتسبة':'Earned badges',style:Theme.of(context).textTheme.bodySmall),Directionality(textDirection:ui.TextDirection.ltr,child:Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w900)))])),
           const SizedBox(height:12),
           if(showAll)...[for(final group in groups.entries)if(group.value.any((b)=>visible.contains(b.key)))...[Text(group.key,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),_grid(context,group.value.where((b)=>visible.contains(b.key)).toList(),ar),const SizedBox(height:16)],if(pages>1)MathWorldPagination(page:page,pageCount:pages,arabic:ar,onChanged:(p)=>setState(()=>_page=p))]else...[
             if(featured.isEmpty)Text(ar?'ابدأ التدريب لجمع الشارات.':'Start practicing to earn badges.')else _grid(context,featured,ar),

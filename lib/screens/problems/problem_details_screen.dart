@@ -24,6 +24,7 @@ import '../../providers/learning_tracks_provider.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/rich_math_text.dart';
@@ -450,8 +451,10 @@ class _ProblemContent extends ConsumerWidget {
           _RetryModeBanner(onCancel: onCancelRetry),
         ],
         const SizedBox(height: AppSpacing.lg),
-        GlassCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        AtlasHomePanel(
+          index: '03 / ∞',
+          accent: AppColors.stageForIdentity(problem.stageId,problem.stageName),
+          showConstruction: false,
           child: RichMathText(
             text: problem.questionText,
             isArabic: isArabic,
@@ -477,6 +480,7 @@ class _ProblemContent extends ConsumerWidget {
               for (var index = 0; index < problem.options.length; index++) ...[
                 _AnswerOptionCard(
                   option: problem.options[index],
+                  number: index + 1,
                   isArabic: isArabic,
                   isSelected:
                       state.selectedOptionId == problem.options[index].id,
@@ -800,6 +804,7 @@ class _ProblemHeader extends StatelessWidget {
 
 class _AnswerOptionCard extends StatelessWidget {
   final Option option;
+  final int number;
   final bool isArabic;
   final bool isSelected;
   final bool isCorrect;
@@ -808,6 +813,7 @@ class _AnswerOptionCard extends StatelessWidget {
 
   const _AnswerOptionCard({
     required this.option,
+    required this.number,
     required this.isArabic,
     required this.isSelected,
     required this.isCorrect,
@@ -834,10 +840,11 @@ class _AnswerOptionCard extends StatelessWidget {
         color: stateColor.withValues(
           alpha: isCorrect || isWrong || isSelected ? 0.09 : 0.0,
         ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: stateColor,
-          width: isCorrect || isWrong || isSelected ? 1.7 : 1,
+        border: BorderDirectional(
+          start: BorderSide(color: stateColor,width: 3),
+          top: BorderSide(color: scheme.outlineVariant),
+          bottom: BorderSide(color: scheme.outlineVariant),
+          end: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       child: RadioListTile<int>(
@@ -861,14 +868,16 @@ class _AnswerOptionCard extends StatelessWidget {
                   : isSelected
                       ? (isArabic ? 'الإجابة المختارة' : 'Selected answer')
                       : null,
-          child: RichMathText(
-          text: option.latexCode,
-          isArabic: isArabic,
-          inline: true,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-          ),
+          child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:ui.TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:stateColor,fontWeight:FontWeight.w800))),
+            const SizedBox(height:4),
+            RichMathText(
+              text: option.latexCode,
+              isArabic: isArabic,
+              inline: true,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ]),
         ),
       ),
     );

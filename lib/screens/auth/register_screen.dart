@@ -7,7 +7,7 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
@@ -85,16 +85,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: MobilePanel(
-                  gradient: Theme.of(context).brightness == Brightness.dark
-                      ? AppGradients.darkHero : AppGradients.lightHero,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                child: AtlasHomePanel(
+                  accent: Theme.of(context).colorScheme.primary,
+                  index: '02 / ∞',
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Center(child: BrandMark(size: 72)),
+                        const Align(alignment: AlignmentDirectional.centerStart,child: BrandMark(size: 72)),
                         const SizedBox(height: AppSpacing.lg),
                         Text(
                           'register_title'.tr(),

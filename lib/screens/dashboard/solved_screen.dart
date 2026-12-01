@@ -23,7 +23,7 @@ import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
-import '../../widgets/compact_problem_count.dart';
+import '../../widgets/practice_collection_header.dart';
 import '../../widgets/mathworld_pagination.dart';
 
 /// Displays localized solved problems with consistent spacing.
@@ -107,6 +107,8 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
+                    PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',accent:AppColors.success,icon:Icons.check_circle_outline,count:result.total),
+                    const SizedBox(height: AppSpacing.lg),
                     AppEmptyView(
                       icon: Icons.check_circle_outline,
                       title: 'no_solved_yet'.tr(),
@@ -138,13 +140,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                       const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[CompactProblemCount(
-                        count: result.total,
-                        label: Localizations.localeOf(context).languageCode == 'ar'
-                            ? 'إجمالي المحلولة' : 'Solved questions',
-                        icon: Icons.check_circle_outline_rounded,
-                        accent: AppColors.success,
-                      ), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
+                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',count:result.total,countLabel:ar?'إجمالي المحلولة':'Solved questions',icon:Icons.check_circle_outline_rounded,accent:AppColors.success), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
                     }
                     if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];

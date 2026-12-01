@@ -20,6 +20,7 @@ import '../../core/utils/error_message.dart';
 import '../../core/errors/app_exception.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/account_password_dialog.dart';
@@ -58,10 +59,10 @@ class SettingsScreen extends ConsumerWidget {
     ]);
     final content=MathBackground(showSymbols:false,child:SafeArea(bottom:false,child:ListView(
       padding:const EdgeInsets.all(16),children:[
-        if(embedded)MobileSectionTitle(title:'settings'.tr()),
+        if(embedded)Text('settings'.tr(),style:Theme.of(context).textTheme.headlineSmall),
         if(currentUser!=null)...[
           const SizedBox(height:16),
-          MobilePanel(child:Row(children:[
+          AtlasHomePanel(accent:premium?AppColors.pointsGold(context):primary,index:'13 / ∞',child:Row(children:[
             StudentAvatar(avatarKey:customization?.avatarKey,size:52),
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(customization?.displayName??currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[

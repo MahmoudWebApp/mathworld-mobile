@@ -9,7 +9,7 @@ import '../../models/problem.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/rich_math_text.dart';
 
@@ -54,11 +54,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md,
                           ),
-                          child: GlassCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
+                          child: AtlasHomePanel(accent:AppColors.warning,index:'06 / ∞',
                             child: Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
                               spacing: AppSpacing.sm,
@@ -178,8 +174,7 @@ class _ErrorNotebookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final masteryColor = _masteryColor(problem.masteryStatus);
 
-    return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return AtlasHomePanel(accent:masteryColor,index:'',showConstruction:false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

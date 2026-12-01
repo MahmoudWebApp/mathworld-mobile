@@ -8,6 +8,7 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 import 'custom_exams_screen.dart';
 
@@ -54,12 +55,12 @@ class _PremiumBenefitsScreenState
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              Text(
+              AtlasHomePanel(accent:AppColors.pointsGold(context),index:'14 / ∞',child:Text(
                 ar ? 'مقارنة Free وPremium' : 'Free vs Premium',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                 ),
-              ),
+              )),
 
               const SizedBox(height: AppSpacing.lg),
               _planCard(
@@ -136,6 +137,7 @@ class _PremiumBenefitsScreenState
     final accent = title=='Premium'?AppColors.pointsGold(context):theme.colorScheme.primary;
     final ar = context.locale.languageCode == 'ar';
     return GlassCard(
+      atlasAccent:accent,
       padding: const EdgeInsets.all(AppSpacing.lg),
       border: BorderSide(
         color: selected ? accent : theme.colorScheme.outline,

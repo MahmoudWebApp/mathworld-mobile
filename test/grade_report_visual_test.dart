@@ -1,0 +1,94 @@
+import 'dart:io';
+import 'dart:convert';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
+
+void main() {
+  testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
+    const capture = bool.fromEnvironment('MATHSUPER_VISUAL_CAPTURE');
+    if (capture) {
+      final bytes = await tester.runAsync(() =>
+        File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf').readAsBytes());
+      await (FontLoader('VisualReview')..addFont(Future.value(ByteData.sublistView(bytes!)))).load();
+      final manifest = await rootBundle.loadString('FontManifest.json');
+      for (final entry in (jsonDecode(manifest) as List).cast<Map<String,dynamic>>()) {
+        if (entry['family'] != 'MaterialIcons') continue;
+        final loader = FontLoader('MaterialIcons');
+        for (final raw in entry['fonts'] as List) {
+          loader.addFont(rootBundle.load((raw as Map)['asset'] as String));
+        }
+        await loader.load();
+      }
+    }
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final ar in [true, false]) {
+      for (final dark in [true, false]) {
+        for (final width in [320.0, 390.0, 768.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          final boundary = GlobalKey();
+          await tester.pumpWidget(MaterialApp(
+            locale: Locale(ar ? 'ar' : 'en'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
+              fontFamily: capture ? 'VisualReview' : null),
+            home: RepaintBoundary(key: boundary, child: Scaffold(
+              appBar: AppBar(title: Text(ar ? 'تقرير الصف الحالي' : 'Current grade report')),
+              body: CurrentGradeReportBody(
+                ar: ar, onRefresh: () async {},
+                report: {
+                  'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
+                  'CompletionPercent': 30, 'Solved': 6, 'ProblemsCount': 20,
+                  'AccuracyPercent': 80, 'Points': 60, 'Attempts': 10,
+                  'Categories': [
+                    {'NameAr':'الجبر والمعادلات','NameEn':'Algebra and equations','Solved':6,
+                      'ProblemsCount':20,'Attempts':10,'MasteryPercent':30,'AccuracyPercent':80},
+                  ],
+                  'RecentAttempts': <Map<String,dynamic>>[],
+                },
+              ),
+            )),
+          ));
+          await tester.pumpAndSettle();
+          expect(find.text('30.0%'), findsWidgets);
+          expect(find.text('80.0%'), findsWidgets);
+          final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
+          expect(metricWrap.children, hasLength(4));
+          final boxes=metricWrap.children.map((child)=>tester.getRect(find.byWidget(child))).toList();
+          final columns=width<340?1:width>=768?4:2;
+          for(var i=1;i<boxes.length;i++){
+            if(i%columns==0){
+              expect(boxes[i].top, greaterThanOrEqualTo(boxes[i-1].bottom));
+            }else{
+              expect(boxes[i].top, closeTo(boxes[i-1].top, 1));
+              expect(boxes[i].overlaps(boxes[i-1]), isFalse);
+            }
+          }
+          expect(tester.takeException(), isNull);
+          if (capture) {
+            await tester.runAsync(() async {
+              final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+              final image = await render.toImage(pixelRatio: 2);
+              final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+              final dir = Directory('visual-results')..createSync(recursive: true);
+              final lang = ar ? 'ar' : 'en';
+              final mode = dark ? 'dark' : 'light';
+              await File('${dir.path}/grade-report-$lang-$mode-${width.toInt()}.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
+          await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), 200);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
+  });
+}

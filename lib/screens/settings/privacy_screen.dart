@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../config/design_tokens.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 
 /// Displays the localized privacy policy inside the mobile application.
@@ -18,24 +18,21 @@ class PrivacyScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: AppGradients.primary,
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-              ),
+            AtlasHomePanel(
+              accent: Theme.of(context).colorScheme.primary,
+              index: '16 / ∞',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.shield_outlined,
-                      color: Colors.white, size: 38),
+                  Icon(Icons.shield_outlined,
+                      color: Theme.of(context).colorScheme.primary, size: 38),
                   const SizedBox(height: 16),
                   Text(
                     'privacy_title'.tr(),
                     style: Theme.of(context)
                         .textTheme
                         .headlineSmall
-                        ?.copyWith(color: Colors.white),
+                        ?.copyWith(fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -43,7 +40,7 @@ class PrivacyScreen extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium
-                        ?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+                        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),

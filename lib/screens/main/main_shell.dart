@@ -28,7 +28,7 @@ import '../../services/learning_session_api.dart';
 import '../settings/settings_screen.dart';
 import '../stages/stage_categories_screen.dart';
 
-/// Hosts the primary application sections and the floating navigation bar.
+/// Hosts the primary sections and the fixed architectural navigation bar.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -244,7 +244,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
             ),
           ],
         ),
-        // Keep scrollable content above the floating bottom bar.
+        // Keep scrollable content above the fixed bottom bar.
         extendBody: false,
         body: IndexedStack(index: _selectedIndex, children: [
           for (var i = 0; i < _pages.length; i++)
@@ -253,23 +253,13 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
                 : const SizedBox.shrink(),
         ]),
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          minimum: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           child: Container(
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                  border: Border.all(
+                  border: Border(top: BorderSide(
                     color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.16 : 0.055,
-                      ),
-                      blurRadius: 18,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
+                  )),
                 ),
                 child: NavigationBar(
                   selectedIndex: _selectedIndex,
