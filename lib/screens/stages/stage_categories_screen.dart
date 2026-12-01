@@ -27,12 +27,10 @@ import '../../providers/student_badges_provider.dart';
 import '../../providers/premium_analytics_provider.dart';
 import '../../providers/premium_reports_provider.dart';
 import '../../providers/leaderboard_provider.dart';
-import '../../utils/category_grid_layout.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_topic_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
 import '../../widgets/topic_geometry_glyph.dart';
@@ -133,7 +131,7 @@ class StageCategoriesScreen extends ConsumerWidget {
     final localeCode = context.locale.languageCode;
 
     final content = MathBackground(
-      showSymbols: true,
+      showSymbols: false,
       child: SafeArea(
         top: embedded,
         bottom: false,
@@ -210,45 +208,29 @@ class StageCategoriesScreen extends ConsumerWidget {
 
             return LayoutBuilder(
               builder: (context, constraints) {
-                final textScale = MediaQuery.textScalerOf(context).scale(1);
-                final columns = StageCategoryGridLayout.columns(
-                  constraints.maxWidth,
-                  textScale: textScale,
-                );
-                final extent = StageCategoryGridLayout.cardExtent(
-                  columns,
-                  textScale: textScale,
-                );
+                final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                final width = constraints.maxWidth - 2 * AppSpacing.lg;
+                final columns = scale > 1.3 ? 1 : width >= 980 ? 3 : width >= 600 ? 2 : 1;
+                final cardWidth = (width - (columns - 1) * AppSpacing.md) / columns;
 
-                Widget cards(List<Category> items) =>
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisSpacing: AppSpacing.md,
-                        crossAxisSpacing: AppSpacing.md,
-                        mainAxisExtent: extent,
-                      ),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final category = items[index];
-                        return _CategoryCard(
-                          category: category,
-                          localeCode: localeCode,
-                          stageId: stage.id,
-                          stageOrder: stage.order,
-                          onShowSkills: () => showCategorySkillsDialog(context,
-                            category: category, stageId: stage.id, stageOrder: stage.order),
-                          onRestart: canRestartLegacy(categoryId:category.id)
-                            ? () => restartPractice(categoryId: category.id,
-                                name: category.getName(localeCode))
-                            : null,
-                          locked: !hasFullAccess &&
-                            !access.freeCategoryIds.contains(category.id),
-                        );
-                      },
-                    );
+                Widget cards(List<Category> items) => Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.md,
+                  children: [
+                    for (final category in items)
+                      SizedBox(width: cardWidth, child: _CategoryCard(
+                        category: category,
+                        localeCode: localeCode,
+                        stageId: stage.id,
+                        stageOrder: stage.order,
+                        onShowSkills: () => showCategorySkillsDialog(context,
+                          category: category, stageId: stage.id, stageOrder: stage.order),
+                        onRestart: canRestartLegacy(categoryId:category.id)
+                          ? () => restartPractice(categoryId: category.id, name: category.getName(localeCode)) : null,
+                        locked: !hasFullAccess && !access.freeCategoryIds.contains(category.id),
+                      )),
+                  ],
+                );
 
                 return RefreshIndicator(
                   onRefresh: () async {
@@ -264,10 +246,10 @@ class StageCategoriesScreen extends ConsumerWidget {
                       AppSpacing.lg,
                       AppSpacing.md,
                       AppSpacing.lg,
-                      embedded ? 144 : AppSpacing.xxl,
+                      AppSpacing.xl,
                     ),
                     children: [
-                      AtlasHomePanel(accent:AppColors.stageForOrder(stage.order),index:'02 / ∞',child:Row(
+                      MobilePanel(borderColor:AppColors.stageForOrder(stage.order),child:Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Container(
@@ -458,7 +440,6 @@ class _CategoryCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = AppColors.stageForOrder(stageOrder);
     final title = category.getName(localeCode);
-    final mutedColor = isDark ? AppColors.darkMuted : AppColors.lightMuted;
     final noPublishedProblems = category.problemsCount == 0;
     void openQuestions() {
       if (noPublishedProblems) return;
@@ -469,158 +450,35 @@ class _CategoryCard extends StatelessWidget {
       });
     }
 
-    return LockedCategoryCard(locked:locked,accent:accent,arabic:localeCode=='ar',name:title,onUpgrade:()=>_showPremiumLockedSheet(context,title),child:GlassCard(
-      atlasAccent: accent,
-      // The API now returns a real per-stage count. Never navigate into a
-      // category known to have zero questions and then show a dead-end page.
-      // Unavailable topics never route to a paywall or empty question list.
-      // One single membership page is offered below the topic sections.
-      // Unlocked topics have two buttons at the bottom of this same card.
-      // Locked topics retain their existing Premium explanation.
-      onTap: noPublishedProblems
-          ? () => showMathWorldNotice(context,localeCode == 'ar'
-                  ? 'هذه الفئة لا تحتوي على مسائل منشورة بعد.'
-                  : 'This category has no published problems yet.',kind:MathWorldNoticeKind.info)
-          : locked ? null : openQuestions,
-      color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-      border: BorderSide(
-        color: accent.withValues(alpha: isDark ? 0.55 : 0.36),
+    return LockedCategoryCard(
+      locked: locked, accent: accent, arabic: localeCode == 'ar', name: title,
+      onUpgrade: () => _showPremiumLockedSheet(context,title),
+      child: AtlasTopicCard(
+        artwork: Container(
+          width: 46, height: 46, alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: isDark ? .17 : .10),
+            borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
+          ),
+          child: _categoryIcon(accent),
+        ),
+        accent: accent, title: title, locked: locked,
+        count: noPublishedProblems
+          ? (localeCode == 'ar' ? 'لا توجد مسائل' : 'No problems')
+          : category.problemsCount != null
+            ? 'problems_count_value'.tr(namedArgs: {'count': '${category.problemsCount}'})
+            : 'browse_all'.tr(),
+        progressLabel: category.solvedCount != null && category.solvedCount! > 0
+          ? (localeCode == 'ar' ? 'تم حل ${category.solvedCount} من ${category.problemsCount ?? 0}'
+            : 'Solved ${category.solvedCount} of ${category.problemsCount ?? 0}') : null,
+        progress: category.progress,
+        openLabel: localeCode == 'ar' ? 'عرض المسائل' : 'View questions',
+        skillsLabel: localeCode == 'ar' ? 'عرض المهارات' : 'View skills',
+        restartLabel: localeCode == 'ar' ? 'إعادة التدريب' : 'Restart practice',
+        onOpen: noPublishedProblems || locked ? null : openQuestions,
+        onSkills: onShowSkills, onRestart: onRestart,
       ),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.17 : 0.10),
-                  borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
-                  border: Border.all(
-                    color: accent.withValues(alpha: isDark ? 0.34 : 0.23),
-                  ),
-                ),
-                child: _categoryIcon(accent),
-              ),
-              const Spacer(),
-              if (locked)
-                Icon(Icons.lock_outline_rounded, color: mutedColor, size: 19),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            title,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            noPublishedProblems
-                ? (localeCode == 'ar' ? 'لا توجد مسائل' : 'No problems')
-                : category.problemsCount != null
-                    ? 'problems_count_value'.tr(namedArgs: {
-                        'count': '${category.problemsCount}',
-                      })
-                    : 'browse_all'.tr(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: noPublishedProblems ? mutedColor : accent,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (category.solvedCount != null && category.solvedCount! > 0) ...[
-             const SizedBox(height: AppSpacing.xs),
-             Text(
-               localeCode == 'ar'
-                 ? 'تم حل ${category.solvedCount} من ${category.problemsCount ?? 0}'
-                 : 'Solved ${category.solvedCount} of ${category.problemsCount ?? 0}',
-               maxLines: 1,
-               overflow: TextOverflow.ellipsis,
-               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: mutedColor),
-             ),
-           ],
-           if (category.progress != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Semantics(
-              label: localeCode == 'ar' ? 'تقدم $title' : '$title progress',
-              value: '${(category.progress! * 100).round()}%',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LearningProgressBar(value:category.progress!),
-              ),
-            ),
-          ],
-          // Category objectives are public even when solving is Premium-only.
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onShowSkills,
-              icon: const Icon(Icons.fact_check_outlined, size: 15),
-              label: Text(localeCode == 'ar' ? 'عرض المهارات' : 'View skills',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 35),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                foregroundColor: accent,
-                side: BorderSide(color: accent.withValues(alpha: .55)),
-                backgroundColor: accent.withValues(alpha: .07),
-              ),
-            ),
-          ),
-          if (!locked) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Divider(height: 1, color: mutedColor.withValues(alpha: 0.25)),
-            const SizedBox(height: AppSpacing.sm),
-            // Two explicit actions inside the connected topic card.
-            // They are stacked to preserve the two-column phone layout.
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: noPublishedProblems ? null : openQuestions,
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  visualDensity: VisualDensity.compact,
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                child: Text(localeCode == 'ar' ? 'عرض المسائل' : 'View questions',
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ),
-            if(onRestart!=null) const SizedBox(height: 6),
-            if(onRestart!=null) SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: onRestart,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: accent,
-                  side: BorderSide(color: accent.withValues(alpha: .55)),
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  visualDensity: VisualDensity.compact,
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-                child: Text(localeCode == 'ar' ? 'إعادة التدريب' : 'Restart practice',
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ),
-          ],
-        ],
-      ),
-    ));
+    );
   }
 
   Future<void> _showPremiumLockedSheet(BuildContext context, String title) async {
