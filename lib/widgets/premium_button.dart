@@ -37,21 +37,37 @@ class _PremiumButtonState extends State<PremiumButton>{
   @override
   Widget build(BuildContext context) {
     final PremiumButton(:label,:onPressed,:leadingIcon,:trailingIcon,:isLoading,:expand,:padding,:gradient,:solidColor)=widget;
-    // A dark text color on the purple half of the gradient had insufficient
-    // contrast. Use the same legible white foreground across both themes.
-    const foreground = Colors.white;
-    final actionGradient = gradient;
+    final scheme = Theme.of(context).colorScheme;
     final isEnabled = onPressed != null && !isLoading;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final pressed = _pressed && isEnabled;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final radius = AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context));
+    // Keep the official palette but use a deeper pink on white-label actions.
+    // Custom semantic gradients and solid colors retain their own identity.
+    final Gradient actionGradient = gradient == AppGradients.primary
+        ? LinearGradient(
+            begin: Alignment(rtl ? (pressed ? 0 : 1) : (pressed ? 0 : -1), -.35),
+            end: Alignment(rtl ? -1 : 1, .35),
+            colors: const [AppColors.brandPurple, Color(0xFFA41286)],
+            stops: pressed ? const [0, .65] : const [0, 1],
+          )
+        : gradient;
+    final foreground = isEnabled || isLoading
+        ? Colors.white : scheme.onSurfaceVariant;
+    final background = isLoading
+        ? AppColors.brandPurple
+        : !isEnabled ? scheme.surfaceContainerHighest : solidColor;
 
-    final child = Container(
+    final child = AnimatedContainer(
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       constraints: const BoxConstraints(minHeight: 52),
       padding: padding,
       decoration: BoxDecoration(
-        gradient: onPressed == null || solidColor != null ? null : actionGradient,
-        color: onPressed == null
-            ? Theme.of(context).colorScheme.surfaceContainerHighest
-            : solidColor,
-        borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
+        gradient: isEnabled && solidColor == null ? actionGradient : null,
+        color: background,
+        borderRadius: radius,
       ),
       child: Center(
         child: isLoading
@@ -78,8 +94,6 @@ class _PremiumButtonState extends State<PremiumButton>{
                   Flexible(
                     child: Text(
                       label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: Theme.of(context)
                           .textTheme
@@ -101,17 +115,20 @@ class _PremiumButtonState extends State<PremiumButton>{
       ),
     );
 
-    final button = Material(
+    final button = Semantics(
+      button:true, enabled:isEnabled, label:isLoading?label:null,
+      child: Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: isEnabled ? onPressed : null,
         onHighlightChanged:isEnabled?(value)=>setState(()=>_pressed=value):null,
-        borderRadius: AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)),
+        borderRadius: radius,
         child: child,
+      ),
       ),
     );
 
-    final motion=AnimatedScale(scale:_pressed&&isEnabled&&!MediaQuery.disableAnimationsOf(context)?0.97:1.0,duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:AtlasGeometryTokens.pressDuration,child:button);
+    final motion=AnimatedScale(scale:pressed&&!reduced?0.98:1.0,duration:reduced?Duration.zero:AtlasGeometryTokens.pressDuration,child:button);
     if (expand) return SizedBox(width: double.infinity,child:motion);
     return motion;
   }
