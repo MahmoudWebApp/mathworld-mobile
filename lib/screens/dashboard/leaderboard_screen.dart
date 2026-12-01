@@ -12,7 +12,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/mathworld_pagination.dart';
-import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/student_customization.dart';
 
 /// Read-only stage leaderboard, with anonymous peers and the learner's own rank.
@@ -187,7 +187,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           ),
                         if(podium)...[
                           const SizedBox(height:16),
-                          MobilePanel(child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                          AtlasHomePanel(accent:AppColors.pointsGold(context),index:'10 / ∞',child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
                             for(final rank in [2,1,3])Expanded(child:Builder(builder:(context){
                               final entry=top.firstWhere((e)=>e.rank==rank);
                               final color=rank==1?AppColors.rewardGold:rank==2?const Color(0xFF8491A3):const Color(0xFFB87333);
@@ -201,7 +201,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                 Text('${entry.points}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),
                                 if(entry.isCurrentUser)Icon(Icons.verified_rounded,color:Theme.of(context).colorScheme.primary,size:17),
-                                const SizedBox(height:8),Container(height:rank==1?44:28,width:double.infinity,decoration:BoxDecoration(color:color.withValues(alpha:.16),borderRadius:BorderRadius.circular(8))),
+                                const SizedBox(height:8),Container(height:rank==1?44:28,width:double.infinity,decoration:BoxDecoration(color:color.withValues(alpha:.16),border:Border(top:BorderSide(color:color,width:3)))),
                               ])));
                             })),
                           ])),
@@ -234,7 +234,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           );
                           return Padding(
                             padding:const EdgeInsets.only(bottom:AppSpacing.sm),
-                            child:GlassCard(color:cardBackground,border:cardBorder,padding:const EdgeInsets.all(14),
+                            child:GlassCard(atlasAccent:medalColor??(entry.isCurrentUser?scheme.primary:scheme.outlineVariant),color:cardBackground,border:cardBorder,padding:const EdgeInsets.all(14),
                               child:Column(children:[
                                 Row(children:[
                                   Padding(padding:const EdgeInsetsDirectional.only(end:10,bottom:3),child:Stack(clipBehavior:Clip.none,children:[
