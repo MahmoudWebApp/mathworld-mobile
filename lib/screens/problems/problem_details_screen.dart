@@ -24,7 +24,7 @@ import '../../providers/learning_tracks_provider.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/atlas_home_panel.dart';
+import '../../widgets/mobile_section.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/rich_math_text.dart';
@@ -188,7 +188,8 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
           fontWeight: FontWeight.w800,
         ),
       )),
-      body: MathBackground(
+      body: SafeArea(
+        top: false,
         child: state.problem.when(
           loading: () => const AppContentSkeleton(count:4),
           error: (error, _) => ListView(
@@ -345,16 +346,13 @@ class _ProblemContent extends ConsumerWidget {
           final nextLoading=next?.isLoading??nextTrackLoading;
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
-          return AlertDialog(
-            insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:24),
-            titlePadding:const EdgeInsetsDirectional.fromSTEB(16,8,8,4),
-            contentPadding:const EdgeInsets.fromLTRB(16,4,16,12),
-            actionsPadding:const EdgeInsets.fromLTRB(16,0,16,12),
-            title:Row(children:[Expanded(child:Text(solved?(isArabic?'أحسنت!':'Well done!'):(isArabic?'حاول مرة أخرى':'Try again'))),IconButton(tooltip:MaterialLocalizations.of(dialogContext).closeButtonTooltip,onPressed:()=>Navigator.pop(dialogContext),icon:const Icon(Icons.close))]),
-            scrollable:true,
+          return MobileStudyDialog(
+            title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
+            accent: solved ? AppColors.success : AppColors.error,
             content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               _AnswerResultCard(result:activeState.answerResult!),
               if(solved)...[
+                _ProblemDocumentActions(problemId:activeProblem.id,isArabic:isArabic),
                 const SizedBox(height:16),
                 Text(isArabic?'السؤال':'Question',style:Theme.of(dialogContext).textTheme.titleMedium),
                 RichMathText(text:activeProblem.questionText,isArabic:isArabic),
@@ -400,7 +398,6 @@ class _ProblemContent extends ConsumerWidget {
         ],
 
                 if(solution.isEmpty&&structure==null)Text(isArabic?'الحل التفصيلي غير متوفر.':'Detailed solution unavailable.'),
-                _ProblemDocumentActions(problemId:activeProblem.id,isArabic:isArabic),
               ]else ...[
                 const SizedBox(height:12),
                 _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
@@ -434,7 +431,7 @@ class _ProblemContent extends ConsumerWidget {
         AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
-        AppSpacing.xxxl + MediaQuery.paddingOf(context).bottom + 24,
+        AppSpacing.xl,
       ),
       children: [
         _ProblemHeader(
@@ -451,10 +448,8 @@ class _ProblemContent extends ConsumerWidget {
           _RetryModeBanner(onCancel: onCancelRetry),
         ],
         const SizedBox(height: AppSpacing.lg),
-        AtlasHomePanel(
-          index: '03 / ∞',
-          accent: AppColors.stageForIdentity(problem.stageId,problem.stageName),
-          showConstruction: false,
+        MobilePanel(
+          borderColor: AppColors.stageForIdentity(problem.stageId,problem.stageName),
           child: RichMathText(
             text: problem.questionText,
             isArabic: isArabic,
@@ -837,8 +832,9 @@ class _AnswerOptionCard extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: stateColor.withValues(
-          alpha: isCorrect || isWrong || isSelected ? 0.09 : 0.0,
+        color: Color.alphaBlend(
+          stateColor.withValues(alpha: isCorrect || isWrong || isSelected ? 0.09 : 0),
+          scheme.surface,
         ),
         border: BorderDirectional(
           start: BorderSide(color: stateColor,width: 3),
@@ -851,8 +847,8 @@ class _AnswerOptionCard extends StatelessWidget {
         value: option.id,
         enabled: enabled,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.md,
+          vertical: 4,
         ),
         controlAffinity: ListTileControlAffinity.leading,
         secondary: isCorrect
@@ -869,7 +865,7 @@ class _AnswerOptionCard extends StatelessWidget {
                       ? (isArabic ? 'الإجابة المختارة' : 'Selected answer')
                       : null,
           child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:ui.TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:stateColor,fontWeight:FontWeight.w800))),
+            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:ui.TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:scheme.onSurfaceVariant,fontWeight:FontWeight.w800))),
             const SizedBox(height:4),
             RichMathText(
               text: option.latexCode,
