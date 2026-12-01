@@ -169,11 +169,10 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final selected=ref.read(trackSelectionProvider).valueOrNull;
       if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
-      final filter=(stageId:stageId>0?stageId:null,categoryId:null as int?,trackId:trackId,days:null as int?);
       final service=ref.read(premiumAnalyticsServiceProvider);
       final bytes=await prepareMathSuperFile(context,
         message:ar?'جارٍ تجهيز الملف…':'Preparing file…',
-        prepare:()=>pdf?service.exportPdf(language:language,filter:filter):service.exportXlsx(language:language,filter:filter),
+        prepare:()=>service.exportCurrentGrade(language:language,stageId:stageId,trackId:trackId,pdf:pdf),
       );
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';

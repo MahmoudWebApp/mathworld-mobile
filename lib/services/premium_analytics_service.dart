@@ -236,6 +236,21 @@ class PremiumAnalyticsService {
     if(bytes.length<5||String.fromCharCodes(bytes.take(5))!='%PDF-')throw const FormatException('Invalid PDF bytes');
     return Uint8List.fromList(bytes);
   }
+  /// Downloads the exact current-grade report rather than lifetime analytics.
+  Future<Uint8List> exportCurrentGrade({required String language,required int stageId,
+      required int trackId,required bool pdf}) async {
+    if(language!='ar'&&language!='en')throw ArgumentError.value(language,'language');
+    if(stageId<=0||trackId<=0)throw ArgumentError('Invalid grade report scope');
+    final bytes=await _api.getBinary('/users/current-grade-report/export.${pdf?'pdf':'xlsx'}',
+        queryParameters:{'lang':language,'stageId':stageId,'trackId':trackId,'allowSharedPractice':true});
+    if(pdf){
+      if(bytes.length<5||String.fromCharCodes(bytes.take(5))!='%PDF-')throw const FormatException('Invalid PDF bytes');
+    }else if(bytes.length<4||bytes[0]!=0x50||bytes[1]!=0x4b||bytes[2]!=0x03||bytes[3]!=0x04){
+      throw const FormatException('Invalid XLSX workbook bytes');
+    }
+    return Uint8List.fromList(bytes);
+  }
+
   Future<Uint8List> exportCsv({required String language,AnalyticsFilter filter=allAnalytics}) async {
     if(language!='ar'&&language!='en')throw ArgumentError.value(language,'language');
     final bytes=await _api.getBinary('/users/premium-analytics/export.csv',queryParameters:{'lang':language,...analyticsParams(filter)});
