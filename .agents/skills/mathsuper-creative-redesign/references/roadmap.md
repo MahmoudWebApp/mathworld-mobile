@@ -42,3 +42,6 @@ Evidence and priorities: user screenshots show bottom content visually crossing 
 
 ### M04-A progress (2026-12-01)
 Candidate implementation committed: bounded shared result dialog, accessible scroll/action layout, early document action placement, opaque answer surfaces and signed-in solve SafeArea. Eight synthetic dialog tests authored, CI and physical Android review pending. M04 remains open; next verify CI and actual solve/export flow, then M01 foundation and native home/navigation. No bank or production changes.
+
+### M01/M02-A progress (2026-12-01)
+Native navigation and authoritative home progress ledger committed in PR #137, plus five authored fixture tests. Previous M04-A analyze/geometry and stage analyze passed; secondary Android test build blocked by Gradle dependency resolution. New changes pending CI/device verification. Continue M03 and remaining M01/M02 tasks; no production release.
