@@ -38,17 +38,20 @@ class AtlasMobileNavigation extends StatelessWidget {
                     button: true,
                     selected: index == selectedIndex,
                     label: destinations[index].label,
-                    child: InkWell(
-                      onTap: () => onSelected(index),
-                      child: ExcludeSemantics(
-                        child: AnimatedContainer(
-                          duration: duration,
-                          constraints: const BoxConstraints(minHeight: 68),
-                          padding: const EdgeInsets.fromLTRB(3, 0, 3, 8),
-                          color: index == selectedIndex
-                              ? Color.alphaBlend(scheme.primary.withValues(alpha: .07), scheme.surface)
-                              : scheme.surface,
-                          child: Column(
+                    child: AnimatedContainer(
+                      duration: duration,
+                      color: index == selectedIndex
+                          ? Color.alphaBlend(scheme.primary.withValues(alpha: .07), scheme.surface)
+                          : scheme.surface,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: () => onSelected(index),
+                          child: ExcludeSemantics(
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 68),
+                              padding: const EdgeInsets.fromLTRB(3, 0, 3, 8),
+                              child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
@@ -77,6 +80,8 @@ class AtlasMobileNavigation extends StatelessWidget {
                                 ),
                               ),
                             ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
