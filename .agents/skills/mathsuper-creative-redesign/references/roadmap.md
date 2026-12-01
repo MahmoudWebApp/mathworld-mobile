@@ -54,3 +54,6 @@ Favorite removal, compact study collection surfaces and report math title render
 
 ### M06-A progress (2026-12-01)
 Achievement state tiles, narrow-friendly leaderboard and red daily challenge progress committed; four authored widget tests. Prior M05 CI regression findings addressed through compact topic spacing and correcting the favorite test finder, unchanged assertions. Rerun pending; M03/M05/M06 still open for acceptance. Next M07/M08.
+
+### M07-B progress (2026-12-01)
+Report, exam and certificate candidate refinements committed with report math and metric tests. Previous M06-A geometry, stage, navigation and main Android CI verified successful. Latest CI and physical acceptance pending; same-scope cross-platform report value comparison remains open. Next M08/M09, then final review; no production release.
