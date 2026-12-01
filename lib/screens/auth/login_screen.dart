@@ -10,8 +10,7 @@ import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/brand_logo.dart';
+import '../../widgets/atlas_auth_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/social_sign_in_buttons.dart';
@@ -83,35 +82,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
     return Scaffold(
       body: MathBackground(
-        showSymbols: true,
+        showSymbols: false,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: AtlasHomePanel(
-                  accent: Theme.of(context).colorScheme.primary,
-                  index: '01 / ∞',
+                child: AtlasAuthPanel(
+                  title: 'login_title'.tr(),
+                  subtitle: 'login_subtitle'.tr(),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Align(alignment: AlignmentDirectional.centerStart,child: BrandMark(size: 82)),
-                        const SizedBox(height: AppSpacing.xl),
-                        Text(
-                          'login_title'.tr(),
-                          textAlign: TextAlign.start,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'login_subtitle'.tr(),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -167,7 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         PremiumButton(
-                          onPressed: isLoading ? null : _submit,
+                          onPressed: isLoading || _passwordSubmitting ? null : _submit,
                           label: 'login'.tr(),
                           leadingIcon: Icons.login_rounded,
                           // A Google sign-in disables this button but must not animate it.
