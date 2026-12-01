@@ -2,6 +2,7 @@ import 'dart:async';
 import 'app_states.dart';
 import 'locked_category_overlay.dart';
 import 'mobile_section.dart';
+import 'atlas_home_panel.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
 import 'problem_card.dart';
@@ -231,7 +232,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
             else const AppLoadingView(mode:AppLoadingMode.section)
-          else MobilePanel(child:Column(children:[
+          else AtlasHomePanel(accent:accent,index:'02 / ∞',child:Column(children:[
             Row(children:[Expanded(child:Text(ar?'التقدم':'Progress')),Text('${trackNumber(p['Solved'])}/${trackNumber(p['ProblemsCount'])} · ${percent.toStringAsFixed(1)}%',style:TextStyle(color:accent,fontWeight:FontWeight.w700))]),
             const SizedBox(height:8),LearningProgressBar(value:percent/100,height:6),
           ])),
@@ -242,11 +243,11 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
         if(ordered.isEmpty)SliverToBoxAdapter(child:AppEmptyView(icon:Icons.category_outlined,title:ar?'لا توجد فئات منشورة':'No published categories',action:TextButton(onPressed:reload,child:Text(ar?'تحديث':'Refresh'))))
         else SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverLayoutBuilder(builder:(context,constraints){
           final scale=MediaQuery.textScalerOf(context).scale(14)/14;
-          final columns=constraints.crossAxisExtent<300||scale>1.35?1:constraints.crossAxisExtent>=700?3:2;
+          final columns=constraints.crossAxisExtent<340||scale>1.2?1:constraints.crossAxisExtent>=700?3:2;
           return SliverGrid(delegate:SliverChildBuilderDelegate((context,i){
             final c=ordered[i],s=stats[trackNumber(ordered[i]['Id'])];
             final locked=s?['IsLocked'];final count=trackNumber(c['ProblemsCount']);final solved=trackNumber(s?['Solved']);
-            return LockedCategoryCard(locked:locked==true,accent:accent,arabic:ar,name:trackText(c,'Name',ar),onUpgrade:()=>open(c),child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:locked==false?()=>open(c):null,child:MobilePanel(padding:const EdgeInsets.all(12),borderColor:accent.withValues(alpha:.36),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            return LockedCategoryCard(locked:locked==true,accent:accent,arabic:ar,name:trackText(c,'Name',ar),onUpgrade:()=>open(c),child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:locked==false?()=>open(c):null,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,border:Border(top:BorderSide(color:accent,width:3),bottom:BorderSide(color:Theme.of(context).colorScheme.outlineVariant))),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Row(children:[_TrackTopicIcon(categoryId:trackNumber(c['Id']),value:c['Icon']?.toString()??'',accent:accent),const Spacer(),
                 if(locked==true)Icon(Icons.lock_outline,color:AppColors.pointsGold(context),size:18)
                 else if(showFreeLabels && locked==false && c['IsFree']==true)Text(ar?'مجاني':'Free',style:const TextStyle(color:AppColors.success,fontSize:11,fontWeight:FontWeight.w700)),
@@ -267,8 +268,8 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
                 if(!detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id,categoryId:trackNumber(c['Id'])))
                   IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'إعادة تدريب الفئة':'Restart topic',onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(c,'Name',ar),categoryId:trackNumber(c['Id'])),icon:Icon(Icons.restart_alt,color:accent,size:20)),
               ]),
-            ]))));
-          },childCount:ordered.length),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,crossAxisSpacing:12,mainAxisSpacing:12,mainAxisExtent:236*scale.clamp(1.0,1.8).toDouble()));
+            ])))));
+          },childCount:ordered.length),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,crossAxisSpacing:12,mainAxisSpacing:12,mainAxisExtent:250*scale.clamp(1.0,1.8).toDouble()));
         })),
       ],
     ));
