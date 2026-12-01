@@ -8,6 +8,7 @@ import '../../core/utils/error_message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/stages_provider.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
@@ -140,11 +141,11 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const SizedBox(height: AppSpacing.md),
-                Text(
+                AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'03 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(
                   widget.onCreateAccount == null ? 'choose_learning_stage_title'.tr()
                     : (language == 'ar' ? 'اختار مرحلتك التعليمية' : 'Choose your learning stage'),
-                  style: Theme.of(context).textTheme.headlineMedium,
-                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.start,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -163,14 +164,15 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
+                ])),
                 const SizedBox(height: AppSpacing.lg),
                 const CurriculumFrameworkNote(),
                 const SizedBox(height: AppSpacing.xl),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final count = constraints.maxWidth >= 760 ? 4
-                      : constraints.maxWidth >= 540 ? 3 : 2;
                     final scale = MediaQuery.textScalerOf(context).scale(1);
+                    final count = constraints.maxWidth < 300 || scale > 1.3 ? 1 : constraints.maxWidth >= 760 ? 4
+                      : constraints.maxWidth >= 540 ? 3 : 2;
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -187,6 +189,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                         final accent = AppColors.stageForOrder(stage.order);
                         return GlassCard(
                           onTap: _saving ? null : () => setState(() => _selectedStageId = stage.id),
+                          atlasAccent:accent,
                           border: BorderSide(color: accent.withValues(alpha: selected ? .8 : .22),
                             width: selected ? 2 : 1),
                           padding: const EdgeInsets.all(AppSpacing.md),
