@@ -90,6 +90,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
       ref.invalidate(dashboardProvider);
       ref.invalidate(learningJourneyProvider);
       ref.invalidate(dailyChallengeProvider);
+      ref.invalidate(currentGradeReportProvider);
       ref.invalidate(premiumAnalyticsProvider);
       ref.invalidate(filteredPremiumAnalyticsProvider);
       ref.invalidate(premiumProgressReportProvider);
@@ -168,6 +169,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
       ref.invalidate(learningJourneyProvider);ref.invalidate(dashboardProvider);
       ref.invalidate(solvedProvider);ref.invalidate(errorNotebookProvider);ref.invalidate(favoritesProvider);
       ref.invalidate(problemsProvider);ref.invalidate(dailyChallengeProvider);ref.invalidate(studentBadgesProvider);
+      ref.invalidate(currentGradeReportProvider);
       ref.invalidate(premiumAnalyticsProvider);ref.invalidate(filteredPremiumAnalyticsProvider);ref.invalidate(leaderboardProvider);
       showMathWorldNotice(context,ar?'بدأ تدريب جديد ضمن النطاق المحدد.':'A new practice cycle has started in the selected scope.',kind:MathWorldNoticeKind.success);
     }catch(error){

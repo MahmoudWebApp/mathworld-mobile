@@ -7,11 +7,10 @@ import '../../providers/premium_analytics_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../utils/math_ratio.dart';
-import '../../core/network/api_envelope.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/repositories_provider.dart';
+import '../../providers/premium_reports_provider.dart';
 import '../../providers/learning_tracks_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
@@ -19,26 +18,6 @@ import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/math_background.dart';
-
-final currentGradeReportProvider=FutureProvider.autoDispose<Map<String,dynamic>>((ref) async {
-  final actor=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId)));
-  if(actor.id==null)throw StateError('No authenticated account');
-  final client=ref.watch(apiClientProvider);
-  final results=await Future.wait<Map<String,dynamic>>([
-    ref.watch(trackSelectionProvider.future),
-    client.get('/users/current-grade-report',queryParameters:{'allowSharedPractice':true})
-      .then((response)=>ApiEnvelope.map(response.data)),
-  ],eagerError:true);
-  final selected=results[0],report=results[1];
-  final id=trackNumber(selected['TrackId']);
-  if(id<=0)throw StateError('No active learning track');
-  if(trackNumber(report['TrackId'])!=id||report['MetricsScope']!='CurrentTrack')throw const FormatException('Report scope changed');
-  final progressScope=report['ProgressScope'],historyScope=report['HistoryScope'];
-  final isolated=progressScope=='CurrentPracticeCycle'&&historyScope=='RecordedTrackAttempts';
-  final shared=progressScope=='SharedStagePracticeCycle'&&historyScope=='SharedPracticeAndRecordedTrackAttempts';
-  if(!isolated&&!shared)throw const FormatException('Unknown report metric scope');
-  return report;
-});
 
 class CurrentGradeReportScreen extends ConsumerWidget {
   const CurrentGradeReportScreen({super.key});

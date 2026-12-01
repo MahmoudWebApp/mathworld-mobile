@@ -291,6 +291,7 @@ class AuthNotifier extends StateNotifier<AuthState>
         _ref.invalidate(learningJourneyProvider);
         _ref.invalidate(problemsProvider);
         _ref.invalidate(problemDetailsProvider);
+        _ref.invalidate(currentGradeReportProvider);
         _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);
@@ -328,6 +329,7 @@ class AuthNotifier extends StateNotifier<AuthState>
       _ref.invalidate(errorNotebookProvider);
       _ref.invalidate(favoritesProvider);
       _ref.invalidate(solvedProvider);
+      _ref.invalidate(currentGradeReportProvider);
       _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);
@@ -414,6 +416,7 @@ class AuthNotifier extends StateNotifier<AuthState>
     _ref.invalidate(studentPremiumProvider);
     _ref.invalidate(stageCategoryAccessProvider);
     _ref.invalidate(notificationInboxProvider);
+    _ref.invalidate(currentGradeReportProvider);
     _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);
