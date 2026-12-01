@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
+import 'package:mathworld_mobile/widgets/premium_button.dart';
+import 'package:mathworld_mobile/widgets/brand_logo.dart';
 import 'package:mathworld_mobile/widgets/atlas_auth_panel.dart';
 import 'package:mathworld_mobile/widgets/atlas_plan_comparison.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
@@ -461,4 +463,53 @@ void main() {
       });
     }
   }
+
+  for(final reduced in [true,false]){
+    testWidgets('Native primary action settles and respects reduced motion $reduced',(tester)async{
+      var pressed=0;
+      await tester.pumpWidget(MaterialApp(home:MediaQuery(
+        data:MediaQueryData(disableAnimations:reduced),
+        child:Scaffold(body:Center(child:PremiumButton(label:'Continue',onPressed:()=>pressed++))),
+      )));
+      await tester.pumpAndSettle();
+      final action=find.byType(PremiumButton);
+      final animated=find.descendant(of:action,matching:find.byType(AnimatedContainer));
+      final scale=find.descendant(of:action,matching:find.byType(AnimatedScale));
+      final before=(tester.widget<AnimatedContainer>(animated).decoration! as BoxDecoration).gradient;
+      final gesture=await tester.startGesture(tester.getCenter(action));
+      await tester.pump(const Duration(milliseconds:200));
+      final during=(tester.widget<AnimatedContainer>(animated).decoration! as BoxDecoration).gradient;
+      expect(during,isNot(before));
+      expect(tester.widget<AnimatedScale>(scale).scale,reduced?1.0:.98);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(pressed,1);
+      expect(tester.widget<AnimatedScale>(scale).scale,1.0);
+      expect(tester.binding.hasScheduledFrame,isFalse);
+      expect(tester.takeException(),isNull);
+    });
+  }
+
+  testWidgets('Disabled and loading primary actions do not submit',(tester)async{
+    var submitted=0;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:Column(children:[
+      const PremiumButton(label:'Disabled',onPressed:null),
+      PremiumButton(label:'Loading',onPressed:()=>submitted++,isLoading:true),
+    ]))));
+    await tester.tap(find.byType(PremiumButton).last);
+    await tester.pump();
+    expect(submitted,0);
+    expect(find.byType(CircularProgressIndicator),findsOneWidget);
+    expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Brand wordmark settles instead of repeating',(tester)async{
+    await tester.pumpWidget(const MaterialApp(home:Scaffold(body:BrandLogo())));
+    await tester.pump();
+    await tester.pump(const Duration(seconds:10));
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame,isFalse);
+    expect(tester.takeException(),isNull);
+  });
 }
