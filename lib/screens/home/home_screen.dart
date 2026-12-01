@@ -21,7 +21,6 @@ import '../../providers/student_badges_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/student_badges_card.dart';
 import '../../widgets/rich_math_text.dart';
@@ -266,8 +265,8 @@ class _DailyPracticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ar = context.locale.languageCode == 'ar';
-    final color = Theme.of(context).colorScheme.primary;
-    return GlassCard(
+    final color = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
+    return AtlasHomePanel(accent:color,index:'11 / ∞',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -309,7 +308,8 @@ class _DailyPracticeCard extends StatelessWidget {
                         ? 'المسألة ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'صحيحة' : 'تحتاج مراجعة') : (index == challenge.completed ? 'الحالية' : 'قادمة')}'
                         : 'Question ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'Correct' : 'Needs review') : (index == challenge.completed ? 'Current' : 'Upcoming')}',
                     child: Container(
-                      height: 46,
+                      constraints: const BoxConstraints(minHeight: 52),
+                      padding: const EdgeInsets.symmetric(vertical:6),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: challenge.problems[index].isAnswered
