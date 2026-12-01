@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
+import 'package:mathworld_mobile/widgets/atlas_plan_comparison.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
 import 'package:mathworld_mobile/widgets/atlas_achievement_tile.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
@@ -381,6 +382,43 @@ void main() {
         await tester.pumpAndSettle();
         expect(upgrades, 1);
         expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  test('Plan catalogue matches current web benefits and gates exams', () {
+    expect(freePlanFeatures.map((f)=>f.id), ['topics','practice','progress']);
+    expect(premiumPlanFeatures(examsEnabled:false).map((f)=>f.id),
+      ['practice','topics','hints','documents','analytics','challenge','adfree']);
+    expect(premiumPlanFeatures(examsEnabled:true).map((f)=>f.id),
+      ['practice','topics','hints','documents','analytics','challenge','exams','adfree']);
+    expect(premiumPlanFeatures(examsEnabled:true).singleWhere((f)=>f.id=='analytics').en, contains('Excel'));
+    expect(premiumPlanFeatures(examsEnabled:true).singleWhere((f)=>f.id=='documents').en, contains('Word after a correct answer'));
+  });
+
+  for (final direction in TextDirection.values) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Plan ledger at 320px with large text $direction $brightness', (tester) async {
+        tester.view.physicalSize = const Size(320,640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final ar=direction==TextDirection.rtl;
+        await tester.pumpWidget(MaterialApp(
+          theme:ThemeData(brightness:brightness),
+          home:Builder(builder:(context)=>MediaQuery(
+            data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.3)),
+            child:Directionality(textDirection:direction,child:Scaffold(
+              body:SingleChildScrollView(padding:const EdgeInsets.all(16),
+                child:AtlasPlanComparison(arabic:ar,premium:ar,examsEnabled:ar)),
+            )),
+          )),
+        ));
+        expect(find.text(ar?'خطتك الحالية':'Current plan'),findsOneWidget);
+        expect(find.text(premiumPlanFeatures(examsEnabled:true).singleWhere((f)=>f.id=='exams').label(ar)),
+          ar?findsOneWidget:findsNothing);
+        expect(find.text(premiumPlanFeatures(examsEnabled:false).singleWhere((f)=>f.id=='documents').label(ar)),findsOneWidget);
+        expect(tester.takeException(),isNull);
       });
     }
   }
