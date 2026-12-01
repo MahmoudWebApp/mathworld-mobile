@@ -32,11 +32,50 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: '3.38.10'
           cache: true
+      - name: Verify certificate gate with real ephemeral signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          apksigner="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -print | sort -V | tail -n 1)"
+          tools="$(dirname "$apksigner")"
+          platform="$(find "$sdk/platforms" -mindepth 2 -maxdepth 2 -name android.jar -print | sort -V | tail -n 1)"
+          test -x "$apksigner"
+          test -x "$tools/aapt2"
+          test -f "$tools/lib/apksigner.jar"
+          test -f "$platform"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mathsuper.signaturefixture"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="28"/><application android:label="Signature fixture"/></manifest>' > "$tmp/AndroidManifest.xml"
+          "$tools/aapt2" link --manifest "$tmp/AndroidManifest.xml" -I "$platform" -o "$tmp/unsigned.apk"
+          keytool -genkeypair -alias fixture -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=CI fixture' -storetype PKCS12 -keystore "$tmp/fixture.p12" -storepass fixture-pass -keypass fixture-pass
+          keytool -exportcert -alias fixture -keystore "$tmp/fixture.p12" -storepass fixture-pass -file "$tmp/cert.der"
+          "$apksigner" sign --ks "$tmp/fixture.p12" --ks-key-alias fixture --ks-pass pass:fixture-pass --key-pass pass:fixture-pass --out "$tmp/signed.apk" "$tmp/unsigned.apk"
+          expected="$(sha1sum "$tmp/cert.der" | awk '{print $1}')"
+          verify() { java --class-path "$tools/lib/apksigner.jar" test/tools/VerifyApkSigner.java "$@"; }
+          verify "$tmp/signed.apk" "$expected" "$tmp/cert.der"
+          if verify "$tmp/signed.apk" 0000000000000000000000000000000000000000 "$tmp/cert.der"; then
+            echo "::error::Wrong fingerprint accepted"; exit 1
+          fi
+          if verify "$tmp/unsigned.apk" "$expected" "$tmp/cert.der"; then
+            echo "::error::Unsigned APK accepted"; exit 1
+          fi
+          keytool -genkeypair -alias other -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Other CI fixture' -storetype PKCS12 -keystore "$tmp/other.p12" -storepass fixture-pass -keypass fixture-pass
+          keytool -exportcert -alias other -keystore "$tmp/other.p12" -storepass fixture-pass -file "$tmp/other.der"
+          other="$(sha1sum "$tmp/other.der" | awk '{print $1}')"
+          if verify "$tmp/signed.apk" "$other" "$tmp/other.der"; then
+            echo "::error::Wrong certificate accepted"; exit 1
+          fi
+          echo "PASS real signed fixture, wrong fingerprint, unsigned APK, wrong certificate"
       - name: Provide non-secret application environment
         run: cp .env.example .env
       - name: Resolve Flutter packages
@@ -120,16 +159,12 @@ jobs:
           apksigner="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -print | sort -V | tail -n 1)"
           test -x "$apksigner"
           echo "Android build-tools: $(basename "$(dirname "$apksigner")")"
-          certs="$("$apksigner" verify --verbose --print-certs "$apk")"
-          printf '%s\n' "$certs" | awk '/^Number of signers:/ || /^Signer .* certificate SHA-(1|256) digest:/ {print}'
-          actual_sha1="$(printf '%s\n' "$certs" | awk '/^Signer (#[0-9]+|\(.*\)) certificate SHA-1 digest:[[:space:]]+/ {print $NF}' | tr -d ':\r' | tr '[:lower:]' '[:upper:]')"
-          signer_count="$(printf '%s\n' "$certs" | awk '/^Number of signers:[[:space:]]+/ {print $NF}' | tr -d '\r')"
-          expected_sha1="${MATHWORLD_EXPECTED_SIGNING_SHA1//:/}"
-          if [[ "$signer_count" != "1" || "$actual_sha1" != "$expected_sha1" ]]; then
-            echo "::error::Built APK signer does not match the single registered Google Sign-In certificate."
-            exit 1
-          fi
-          echo "Built APK signature verified against registered certificate."
+          jar="$(dirname "$apksigner")/lib/apksigner.jar"
+          test -f "$jar"
+          cert="$(mktemp)"
+          trap 'rm -f "$cert"' EXIT
+          keytool -exportcert -keystore android/app/mathworld-qa.jks -alias "${MATHWORLD_QA_KEY_ALIAS}" -storepass:env MATHWORLD_QA_STORE_PASSWORD -file "$cert"
+          java --class-path "$jar" test/tools/VerifyApkSigner.java "$apk" "$MATHWORLD_EXPECTED_SIGNING_SHA1" "$cert"
       - name: Upload single MathWorld Android APK
         uses: actions/upload-artifact@v4
         with:
