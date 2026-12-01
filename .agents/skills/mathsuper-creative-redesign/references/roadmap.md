@@ -8,10 +8,10 @@ Study architecture/creative portfolio templates (Bauhaus, Cassio, Monolit, Asli,
 | ID | Deliverable | Acceptance gate |
 |---|---|---|
 | D00 | Inventory web public/student/admin/supervisor and Flutter routes, components, baseline screenshots, states, performance | Evidence matrix, actual screenshots; record unavailable cases |
-| D01 | Study references; 3 genuinely distinct directions for public and student home, desktop/mobile | Owner selects visual direction, not merely colors |
-| D02 | Complete tokens and component system, icons, layouts, interaction and loading states | Component specimens, RTL/LTR/light/dark, owner review |
-| D03 | Working prototypes of full public and student journeys | Real interaction, label sample data, review before production code |
-| D04 | Web public, stages, marketing, policies, contact, pricing, authentication | Approved compositions and preserved routes/SEO/auth |
+| D01 | Study references; 3 genuinely distinct directions for public and student home, desktop/mobile | Select and document a genuinely distinct direction under delegated design authority; final owner review at completion |
+| D02 | Complete tokens and component system, icons, layouts, interaction and loading states | Component specimens, RTL/LTR/light/dark, internal visual QA |
+| D03 | Working prototypes of full public and student journeys | Real interaction, label sample data; local/branch review before production release |
+| D04 | Web public, stages, marketing, policies, contact, pricing, authentication | Reviewed compositions and preserved routes/SEO/auth |
 | D05 | Web student: home, grade/category, problems/solve, reports, favorites/solved/notebook, practice/challenge, exams, achievements, certificates, leaderboard, settings, subscription, notifications | All features and real states retained |
 | D06 | Web admin and supervisor: navigation, lists, forms, filters, reviews, reports | Role permissions and workflow unchanged; dense practical UI |
 | D07 | Flutter native student/auth UI across every route | Same visual language, native interaction, small/large phone |
