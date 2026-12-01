@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'atlas_home_panel.dart';
+import 'mobile_section.dart';
 
 /// Shared native heading for saved, solved and review collections.
 class PracticeCollectionHeader extends StatelessWidget {
@@ -23,9 +23,8 @@ class PracticeCollectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AtlasHomePanel(
-      index: kicker,
-      accent: accent,
+    return MobilePanel(
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -38,7 +37,7 @@ class PracticeCollectionHeader extends StatelessWidget {
             ],
           ),
           if (count != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 10,

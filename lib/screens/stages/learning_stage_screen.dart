@@ -7,8 +7,7 @@ import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/stages_provider.dart';
-import '../../widgets/glass_card.dart';
-import '../../widgets/atlas_home_panel.dart';
+import '../../widgets/mobile_section.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
@@ -93,7 +92,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
           ? (context.locale.languageCode == 'ar' ? 'اختيار المرحلة' : 'Choose a stage')
           : 'learning_stage'.tr())),
       body: MathBackground(
-        showSymbols: true,
+        showSymbols: false,
         child: SafeArea(
           child: stages.when(
             loading: () => const AppContentSkeleton(cards:true,count:4),
@@ -140,88 +139,56 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                 : ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                const SizedBox(height: AppSpacing.md),
-                AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'03 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(
-                  widget.onCreateAccount == null ? 'choose_learning_stage_title'.tr()
-                    : (language == 'ar' ? 'اختار مرحلتك التعليمية' : 'Choose your learning stage'),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.start,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  widget.onCreateAccount == null ? 'choose_learning_stage_desc'.tr()
-                    : (language == 'ar'
-                        ? 'اختار المرحلة اللي بتناسبك حتى نعرض فئاتها ومسائلها بعد إنشاء حسابك.'
-                        : 'Choose your stage to see its topics and problems once your account is created.'),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  language == 'ar'
-                      ? 'يمكنك تغيير المرحلة لاحقاً دون فقدان نقاطك أو حلولك القديمة.'
-                      : 'You can switch stages later without losing earlier points or solutions.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
+                MobilePanel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(language == 'ar' ? 'مسار تعلم يناسب مستواك' : 'A learning path for your level',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(language == 'ar'
+                    ? 'يمكنك تغيير المرحلة لاحقاً دون فقدان نقاطك أو حلولك القديمة.'
+                    : 'You can switch stages later without losing earlier points or solutions.',
+                    style: Theme.of(context).textTheme.bodyMedium),
                 ])),
-                const SizedBox(height: AppSpacing.lg),
-                const CurriculumFrameworkNote(),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.md),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final scale = MediaQuery.textScalerOf(context).scale(1);
-                    final count = constraints.maxWidth < 300 || scale > 1.3 ? 1 : constraints.maxWidth >= 760 ? 4
-                      : constraints.maxWidth >= 540 ? 3 : 2;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: count,
-                        mainAxisSpacing: AppSpacing.md,
-                        crossAxisSpacing: AppSpacing.md,
-                        mainAxisExtent: (165.0 + (scale - 1).clamp(0.0, 1.0) * 45).toDouble(),
-                      ),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final stage = items[index];
-                        final selected = effective == stage.id;
-                        final accent = AppColors.stageForOrder(stage.order);
-                        return GlassCard(
-                          onTap: _saving ? null : () => setState(() => _selectedStageId = stage.id),
-                          atlasAccent:accent,
-                          border: BorderSide(color: accent.withValues(alpha: selected ? .8 : .22),
-                            width: selected ? 2 : 1),
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                StageMathGlyph(stageOrder: stage.order, color: accent, size: 43),
-                                const Spacer(),
-                                if (selected) Icon(Icons.check_circle_rounded,
-                                  color: accent, size: 21),
-                              ]),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                stage.getName(language),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: accent, fontWeight: FontWeight.w900),
+                    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                    final columns = scale > 1.3 ? 1 : constraints.maxWidth >= 740 ? 2 : 1;
+                    final width = (constraints.maxWidth - (columns - 1) * AppSpacing.md) / columns;
+                    return Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final stage in items)
+                          SizedBox(width: width, child: Builder(builder: (context) {
+                            final selected = effective == stage.id;
+                            final accent = AppColors.stageForOrder(stage.order);
+                            final scheme = Theme.of(context).colorScheme;
+                            return Semantics(
+                              selected: selected,
+                              child: Material(
+                                color: selected ? Color.alphaBlend(accent.withValues(alpha: .08), scheme.surface) : scheme.surface,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md),
+                                  side: BorderSide(color: selected ? accent : scheme.outlineVariant, width: selected ? 2 : 1)),
+                                clipBehavior: Clip.antiAlias,
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  leading: StageMathGlyph(stageOrder: stage.order, color: accent, size: 43),
+                                  title: Text(stage.getName(language), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                  subtitle: user?.currentStageId == stage.id
+                                    ? Text(language == 'ar' ? 'المرحلة الحالية' : 'Current stage') : null,
+                                  trailing: Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked, color: selected ? accent : scheme.onSurfaceVariant),
+                                  enabled: !_saving,
+                                  onTap: _saving ? null : () => setState(() => _selectedStageId = stage.id),
+                                ),
                               ),
-                              const Spacer(),
-                              if (user?.currentStageId == stage.id)
-                                Text(language == 'ar' ? 'المرحلة الحالية' : 'Current stage',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall),
-                            ],
-                          ),
-                        );
-                      },
+                            );
+                          })),
+                      ],
                     );
                   },
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                const CurriculumFrameworkNote(),
                 const SizedBox(height: AppSpacing.lg),
                 PremiumButton(
                   label: widget.onCreateAccount != null

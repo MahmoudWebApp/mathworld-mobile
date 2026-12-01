@@ -10,10 +10,8 @@ import '../../providers/repositories_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../core/network/api_envelope.dart';
 import '../../services/learning_session_api.dart';
-import '../../widgets/math_background.dart';
 import '../../config/design_tokens.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
@@ -153,17 +151,26 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final items=sessionRows(_list?['Items']);
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
-    return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
-      AtlasHomePanel(accent:AppColors.pointsGold(context),index:'09 / ∞',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr('سجل الإنجاز الأكاديمي','Academic record'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.bodySmall),Text(_list==null?'—':'${sessionInt(_list?['Total'])}',style:Theme.of(context).textTheme.headlineMedium?.copyWith(color:AppColors.pointsGold(context),fontWeight:FontWeight.w900))])),
+    return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:SafeArea(top:false,child:ListView(padding:const EdgeInsets.all(16),children:[
+      MobilePanel(child:Row(children:[
+        MobileMedal(icon:Icons.workspace_premium_rounded,earned:sessionInt(_list?['Total'])>0,size:56),
+        const SizedBox(width:12),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(tr('سجل الإنجاز الأكاديمي','Academic record'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+          Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.bodySmall),
+        ])),
+        Flexible(child:Text(_list==null?'—':'${sessionInt(_list?['Total'])}',style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w900))),
+      ])),
       const SizedBox(height:16),
       if((_busy&&_list!=null&&!_preparingPdf)||_checking)const LinearProgressIndicator(),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
       if(_notice!=null)Text(_notice!),
       if(widget.showExams)MobilePanel(padding:EdgeInsets.zero,child:MobileActionRow(icon:Icons.school_outlined,color:AppColors.pointsGold(context),title:tr('شهادات الامتحانات','Exam certificates'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen(certificatesOnly:true))))),
       const SizedBox(height:16),
-      if(_list?['IssuanceEnabled']==true&&premium)AtlasHomePanel(accent:AppColors.pointsGold(context),index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(_list?['IssuanceEnabled']==true&&premium)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text(tr('استحقاق شهادة جديدة','New certificate eligibility'),style:Theme.of(context).textTheme.titleMedium),
         Text(tr('أكمل جميع مسائل النطاق المعتمد وأثبت الحل المستقل في كل مهارة.','Complete every problem in the approved scope and demonstrate independent solving in every skill.')),
+        const SizedBox(height:12),
         DropdownButtonFormField<int>(key:ValueKey(_choice),isExpanded:true,initialValue:_choice,decoration:InputDecoration(labelText:tr('اختر النطاق','Choose scope')),onChanged:_busy||_checking?null:_check,items:[
           if(j.trackId!=null)DropdownMenuItem(value:0,child:Text(tr('الصف أو المساق الكامل','Entire grade or course'))),
           for(final c in categories)DropdownMenuItem(value:c.categoryId,child:Text(c.getName(context.locale.languageCode),overflow:TextOverflow.ellipsis)),
@@ -178,16 +185,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
       const SizedBox(height:12),Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.titleMedium),
       if(_busy&&_list==null)const SizedBox(height:400,child:AppContentSkeleton(count:5,layout:AppSkeletonLayout.certificate)),
       if(_list!=null&&items.isEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(tr('لم تصدر لك شهادات بعد.','No certificates issued yet.'))),
-      for(final c in items)Padding(padding:const EdgeInsets.only(top:16),child:AtlasHomePanel(accent:AppColors.pointsGold(context),index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.workspace_premium_outlined,color:AppColors.rewardGold),title:Text(sessionText(c,ar?'TitleAr':'TitleEn')),subtitle:Text(sessionText(c,'StudentName'))),
+      for(final c in items)Padding(padding:const EdgeInsets.only(top:16),child:MobilePanel(borderColor:AppColors.rewardGoldInk.withValues(alpha:.35),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        ListTile(contentPadding:EdgeInsets.zero,leading:const MobileMedal(icon:Icons.workspace_premium_rounded,earned:true,size:40),title:Text(sessionText(c,ar?'TitleAr':'TitleEn')),subtitle:Text(sessionText(c,'StudentName'))),
         Text(sessionText(c,'IssuedAtUtc').split('T').first),
-        Text(tr('رمز التحقق','Verification code')),
-        SelectableText(sessionText(c,'VerificationCode')),
+        const SizedBox(height:8),
+        Text(tr('رمز التحقق','Verification code'),style:Theme.of(context).textTheme.labelSmall),
+        SelectableText(sessionText(c,'VerificationCode'),style:Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height:8),
         Wrap(spacing:8,children:[
           FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_preview(c),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة PDF','Preview certificate PDF'))),
         ]),
       ]))),
       if(pages>1)Padding(padding:const EdgeInsets.symmetric(vertical:16),child:MathWorldPagination(page:_page,pageCount:pages,arabic:ar,onChanged:(p){if(!_busy&&!_checking)_load(page:p);})),
-    ]))));
+    ])));
   }
 }

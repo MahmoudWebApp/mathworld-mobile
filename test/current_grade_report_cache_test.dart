@@ -18,15 +18,18 @@ class _Api implements ApiClient {
   int stage=2;
   int track=7;
   bool premium=true;
+  String progressScope='SharedStagePracticeCycle';
+  String historyScope='SharedPracticeAndRecordedTrackAttempts';
   @override
   Future<Response<dynamic>> get(String path,{Map<String,dynamic>? queryParameters,
     bool handleUnauthorized=true}) async {
     final Map<String,dynamic> data;
     if(path=='/users/current-grade-report'){
       reports++;
+      expect(queryParameters, {'allowSharedPractice':true});
       data={'TrackId':track,'StageId':stage,'MetricsScope':'CurrentTrack',
-        'ProgressScope':'SharedStagePracticeCycle',
-        'HistoryScope':'SharedPracticeAndRecordedTrackAttempts','Points':owner*10};
+        'ProgressScope':progressScope,
+        'HistoryScope':historyScope,'Points':owner*10};
     }else if(path=='/users/subscription'){
       entitlements++;
       data={'IsPremium':premium};
@@ -71,6 +74,14 @@ void main(){
     await container.pump();
     expect((await container.read(currentGradeReportProvider.future))['TrackId'],8);
     expect(api.reports,3);
+
+    // Never present mixed practice/history scope as a canonical report.
+    api.historyScope='RecordedTrackAttempts';
+    container.invalidate(currentGradeReportProvider);
+    await expectLater(container.read(currentGradeReportProvider.future),throwsFormatException);
+    api.progressScope='CurrentPracticeCycle';
+    container.invalidate(currentGradeReportProvider);
+    expect((await container.read(currentGradeReportProvider.future))['ProgressScope'],'CurrentPracticeCycle');
 
     // Explicit mismatched stage must not produce a usable report.
     api.stage=3;

@@ -9,10 +9,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/mathworld_pagination.dart';
-import '../../widgets/atlas_home_panel.dart';
+import '../../widgets/mobile_section.dart';
 import '../../widgets/student_customization.dart';
 
 /// Read-only stage leaderboard, with anonymous peers and the learner's own rank.
@@ -59,8 +58,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       appBar: AppBar(
         title: Text('leaderboard_title'.tr()),
       ),
-      body: MathBackground(
-        child: SafeArea(
+      body: SafeArea(
+          top: false,
           child: RefreshIndicator(
             onRefresh: () =>
                 ref.refresh(leaderboardProvider(filter).future).then((_) {}),
@@ -160,7 +159,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         .ceil()
                         .clamp(1, 1000000);
                     final top=leaderboard.entries.where((e)=>e.rank>=1&&e.rank<=3).toList();
-                    final podium=top.length==3&&top.map((e)=>e.rank).toSet().length==3;
+                    final podium=top.length==3&&top.map((e)=>e.rank).toSet().length==3 && MediaQuery.sizeOf(context).width >= 420 && MediaQuery.textScalerOf(context).scale(14) <= 16;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -187,7 +186,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           ),
                         if(podium)...[
                           const SizedBox(height:16),
-                          AtlasHomePanel(accent:AppColors.pointsGold(context),index:'10 / ∞',child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                          MobilePanel(child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
                             for(final rank in [2,1,3])Expanded(child:Builder(builder:(context){
                               final entry=top.firstWhere((e)=>e.rank==rank);
                               final color=rank==1?AppColors.rewardGold:rank==2?const Color(0xFF8491A3):const Color(0xFFB87333);
@@ -197,8 +196,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   PositionedDirectional(bottom:-3,end:-3,child:Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,shape:BoxShape.circle,border:Border.all(color:color)),child:Icon(rank==1?Icons.emoji_events_rounded:Icons.workspace_premium_rounded,color:color,size:19))),
                                 ]),
                                 const SizedBox(height:8),Text('#$rank',style:const TextStyle(fontWeight:FontWeight.w800)),
-                                Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.labelMedium),
-                                Text('${entry.points}',style:TextStyle(color:AppColors.pointsGold(context),fontWeight:FontWeight.w800)),
+                                Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium),
+                                Text('${entry.points}',style:TextStyle(color:Theme.of(context).brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk,fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),
                                 if(entry.isCurrentUser)Icon(Icons.verified_rounded,color:Theme.of(context).colorScheme.primary,size:17),
                                 const SizedBox(height:8),Container(height:rank==1?44:28,width:double.infinity,decoration:BoxDecoration(color:color.withValues(alpha:.16),border:Border(top:BorderSide(color:color,width:3)))),
@@ -234,11 +233,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           );
                           return Padding(
                             padding:const EdgeInsets.only(bottom:AppSpacing.sm),
-                            child:GlassCard(atlasAccent:medalColor??(entry.isCurrentUser?scheme.primary:scheme.outlineVariant),color:cardBackground,border:cardBorder,padding:const EdgeInsets.all(14),
+                            child:GlassCard(atlasAccent:medalColor??(entry.isCurrentUser?scheme.primary:scheme.outlineVariant),color:cardBackground,border:cardBorder,padding:const EdgeInsets.all(12),
                               child:Column(children:[
                                 Row(children:[
                                   Padding(padding:const EdgeInsetsDirectional.only(end:10,bottom:3),child:Stack(clipBehavior:Clip.none,children:[
-                                    StudentAvatar(avatarKey:entry.avatarKey,size:54),
+                                    StudentAvatar(avatarKey:entry.avatarKey,size:42),
                                     PositionedDirectional(bottom:-4,end:-8,child:Semantics(label:isArabic?'المركز ${entry.rank}':'Rank ${entry.rank}',child:Container(
                                       padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),
                                       decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:medalColor??scheme.outlineVariant)),
@@ -254,12 +253,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                     if(entry.isCurrentUser)Text(isArabic?'ترتيبك':'Your ranking',style:theme.textTheme.bodySmall?.copyWith(color:dark?const Color(0xFFD8C0FF):AppColors.brandPurple,fontWeight:FontWeight.w700)),
                                   ])),
                                 ]),
-                                const SizedBox(height:12),
+                                const SizedBox(height:8),
                                 Divider(height:1,color:scheme.outlineVariant),
                                 const SizedBox(height:10),
                                 Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
                                   metric(entry.solvedProblems,isArabic?'مسائل محلولة':'Solved'),
-                                  metric(entry.points,isArabic?'النقاط':'Points',color:AppColors.pointsGold(context)),
+                                  metric(entry.points,isArabic?'النقاط':'Points',color:dark?AppColors.rewardGold:AppColors.rewardGoldInk),
                                   metric(entry.firstTryCorrect,isArabic?'من أول محاولة':'First try'),
                                 ]),
                               ]),
@@ -267,7 +266,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           );
                         }),
                         const SizedBox(height: AppSpacing.md),
-                        MathWorldPagination(page:_page,pageCount:maxPage,arabic:isArabic,onChanged:(p)=>setState(()=>_page=p)),
+                        if(maxPage>1)MathWorldPagination(page:_page,pageCount:maxPage,arabic:isArabic,onChanged:(p)=>setState(()=>_page=p)),
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           'leaderboard_privacy'.tr(),
@@ -281,7 +280,6 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               ],
             ),
           ),
-        ),
       ),
     );
   }

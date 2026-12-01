@@ -28,3 +28,9 @@ Owner direction: "ستايل مابدي ياه تقليدي بدي ياه مست
 
 ## Completion gates
 Code implemented is not visually approved. No fabricated render, metrics, or status. Owner delegated all visual direction and component decisions until the full redesign is ready (2026-12-01). Do not pause for intermediate choices. Document decisions; final visual acceptance and production release remain separate. Preserve signed APK workflow. See detailed roadmap.
+
+## Cross-platform owner clarifications
+Retain animated purple/pink title accents on the public web; respect reduced motion. Same-purpose repeated sections must use the same canonical component per platform and default styling; web Home/About impact and references, public/student plans and mobile plan benefits must stay aligned. Preserve role and Premium logic.
+
+## Owner clarification — mobile v2 and visual parity (2026-12-01)
+Actual Android screenshots supersede visual approval based on fixture renders. Mobile must reach the web's design quality with a native composition, not repeated top-color rules or default Material layouts. Preserve the original web title wave; use meaningful native motion with reduced-motion support. Repeated surfaces use one canonical component per platform, matched tokens, semantic colors, labels, states and verified feature contracts. Prioritize SafeArea and dialog action visibility, correct math rendering, actual device evidence. Never mark an item closed without its acceptance evidence. See M01–M12 in roadmap.

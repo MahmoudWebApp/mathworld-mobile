@@ -7,9 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/glass_card.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/math_background.dart';
+import '../../widgets/atlas_plan_comparison.dart';
 import 'custom_exams_screen.dart';
 
 /// The single membership entry point for Free and Premium learners.
@@ -49,49 +47,16 @@ class _PremiumBenefitsScreenState
             ? (ar ? 'مميزات حسابي' : 'My account benefits')
             : (ar ? 'ترقية الحساب' : 'Upgrade account'),
       )),
-      body: MathBackground(
-        showSymbols: false,
-        child: SafeArea(
+      body: SafeArea(
+          top: false,
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              AtlasHomePanel(accent:AppColors.pointsGold(context),index:'14 / ∞',child:Text(
-                ar ? 'مقارنة Free وPremium' : 'Free vs Premium',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              )),
-
-              const SizedBox(height: AppSpacing.lg),
-              _planCard(
-                context,
-                title: 'Free',
-                selected: !premium,
-                icon: Icons.school_outlined,
-                features: [
-                  ar ? 'أول فئتين في صفك أو مستواك الحالي' : 'First two topics in your current grade or level',
-                  ar ? 'حل عدد غير محدود من المسائل' : 'Unlimited practice in open categories',
-                  ar ? 'تقدمك محفوظ عند تغيير المرحلة' : 'Progress is kept when you change stages',
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _planCard(
-                context,
-                title: 'Premium',
-                selected: premium,
-                icon: Icons.workspace_premium_rounded,
-                features: [
-                  ar ? 'كل فئات صفك أو مستواك الحالي' : 'Every topic in your current grade or level',
-                  ar ? 'حل عدد غير محدود من المسائل' : 'Unlimited problem solving',
-                  ar ? 'تلميحان متدرجان قبل الحل' : 'Two progressive hints before solving',
-                  ar ? 'تقارير تقدم تفصيلية وإحصائيات خاصة' : 'Detailed private progress analytics',
-                  ar ? 'تصدير نتائجك PDF أو CSV المتوافق مع Excel'
-                     : 'Export results to PDF or Excel-compatible CSV',
-                  if(examsEnabled) ar?'امتحانات مخصصة وشهادات عند النجاح':'Custom exams and certificates on passing',
-                  ar ? 'بدون إعلانات داخل MathSuper' : 'No ads inside MathSuper',
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
+              Text(ar?'مقارنة Free وPremium':'Free vs Premium',
+                style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
+              const SizedBox(height:AppSpacing.md),
+              AtlasPlanComparison(arabic:ar,premium:premium,examsEnabled:examsEnabled),
+              const SizedBox(height:AppSpacing.lg),
               if (!premium) ...[
                 FilledButton.icon(
                   onPressed: () => Navigator.pushNamed(
@@ -121,70 +86,8 @@ class _PremiumBenefitsScreenState
               const SizedBox(height: AppSpacing.xxl),
             ],
           ),
-        ),
       ),
     );
   }
 
-  Widget _planCard(
-    BuildContext context, {
-    required String title,
-    required bool selected,
-    required IconData icon,
-    required List<String> features,
-  }) {
-    final theme = Theme.of(context);
-    final accent = title=='Premium'?AppColors.pointsGold(context):theme.colorScheme.primary;
-    final ar = context.locale.languageCode == 'ar';
-    return GlassCard(
-      atlasAccent:accent,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      border: BorderSide(
-        color: selected ? accent : theme.colorScheme.outline,
-        width: selected ? 2 : 1,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: accent, size: 28),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(title, style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                )),
-              ),
-              if (selected)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(ar ? 'خطتك الحالية' : 'Current plan',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: accent, fontWeight: FontWeight.w800),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ...features.map((feature) => Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.check_circle_rounded, color: accent, size: 18),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(feature,
-                  style: theme.textTheme.bodyMedium)),
-              ],
-            ),
-          )),
-        ],
-      ),
-    );
-  }
 }

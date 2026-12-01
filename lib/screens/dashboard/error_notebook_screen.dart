@@ -9,11 +9,10 @@ import '../../models/problem.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/math_background.dart';
+import '../../widgets/mobile_section.dart';
 import '../../widgets/rich_math_text.dart';
 
-/// Displays active and archived problems from the student's error notebook.
+/// Displays active problems from the student's error notebook.
 class ErrorNotebookScreen extends ConsumerStatefulWidget {
   const ErrorNotebookScreen({super.key});
 
@@ -30,8 +29,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text('error_notebook'.tr())),
-      body: MathBackground(
-        child: SafeArea(
+      body: SafeArea(
           top: false,
           child: Column(
             children: [
@@ -54,7 +52,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md,
                           ),
-                          child: AtlasHomePanel(accent:AppColors.warning,index:'06 / ∞',
+                          child: MobilePanel(padding:const EdgeInsets.all(8),
                             child: Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
                               spacing: AppSpacing.sm,
@@ -90,7 +88,6 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
               ),
             ],
           ),
-        ),
       ),
     );
   }
@@ -138,6 +135,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.md),
                         itemBuilder: (context, index) {
+                          if(index==problems.length&&totalPages<=1)return const SizedBox.shrink();
                           if(index==problems.length)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
                           final problem = problems[index];
                           return _ErrorNotebookCard(
@@ -174,7 +172,7 @@ class _ErrorNotebookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final masteryColor = _masteryColor(problem.masteryStatus);
 
-    return AtlasHomePanel(accent:masteryColor,index:'',showConstruction:false,
+    return MobilePanel(padding:const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -182,8 +180,8 @@ class _ErrorNotebookCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: masteryColor.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(AppRadius.md),
@@ -263,7 +261,7 @@ class _ErrorNotebookCard extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.sm),
           SizedBox(
             width: double.infinity,
             child: FilledButton.tonalIcon(

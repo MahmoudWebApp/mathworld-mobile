@@ -15,6 +15,8 @@ class ProblemCard extends StatelessWidget {
   final bool showCategory;
   final bool showReset;
   final VoidCallback? onReset;
+  final VoidCallback? onRemoveFavorite;
+  final bool favoriteRemovalBusy;
 
   const ProblemCard({
     super.key,
@@ -23,6 +25,8 @@ class ProblemCard extends StatelessWidget {
     this.showCategory = true,
     this.showReset = false,
     this.onReset,
+    this.onRemoveFavorite,
+    this.favoriteRemovalBusy = false,
   });
 
   @override
@@ -73,18 +77,30 @@ class ProblemCard extends StatelessWidget {
             Icon(Icons.star_rounded,size:18,color:pointsColor),
             const SizedBox(width:4),
             Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:pointsColor,fontWeight:FontWeight.w800)),
-            if(problem.isFavorite)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
-            if(showReset && problem.isSolved)
-              Expanded(child:Align(alignment:AlignmentDirectional.center,child:TextButton.icon(
-                onPressed:onReset,icon:const Icon(Icons.restart_alt,size:16),
-                label:Text(isArabic?'إعادة التدريب':'Restart practice',softWrap:true,textAlign:TextAlign.center),
-                style:TextButton.styleFrom(minimumSize:const Size(0,44),padding:const EdgeInsets.symmetric(horizontal:4),textStyle:Theme.of(context).textTheme.labelSmall),
-              )))
-            else const Spacer(),
-            Flexible(flex:showReset && problem.isSolved?0:1,child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
+            if(problem.isFavorite && onRemoveFavorite == null && !favoriteRemovalBusy)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
+            const Spacer(),
+            Flexible(child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
               style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800))),
             const SizedBox(width:4),
             LayoutUtils.forwardIcon(context,size:18,color:needsReview ? rose : stageAccent),
+          ]),
+          if ((showReset && problem.isSolved) || onRemoveFavorite != null || favoriteRemovalBusy)
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              if (showReset && problem.isSolved)
+                TextButton.icon(
+                  onPressed: onReset, icon: const Icon(Icons.restart_alt,size:18),
+                  label: Text(isArabic?'إعادة التدريب':'Restart practice'),
+                  style: TextButton.styleFrom(minimumSize: const Size(44,44)),
+                ),
+              if (onRemoveFavorite != null || favoriteRemovalBusy)
+                TextButton.icon(
+                  onPressed: favoriteRemovalBusy ? null : onRemoveFavorite,
+                  icon: favoriteRemovalBusy
+                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.heart_broken_outlined, size: 18),
+                  label: Text(isArabic ? 'إزالة من المفضلة' : 'Remove favorite'),
+                  style: TextButton.styleFrom(foregroundColor: rose, minimumSize: const Size(44,44)),
+                ),
           ]),
         ],
       ),

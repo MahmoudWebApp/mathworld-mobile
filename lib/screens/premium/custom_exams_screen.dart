@@ -18,8 +18,6 @@ import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/math_background.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
   final uid=ref.watch(authProvider.select((s)=>s.user?.id));
@@ -166,17 +164,16 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final review=rows(e?['Review']);
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
     return Scaffold(appBar:AppBar(title:Text(widget.certificatesOnly?tr('شهادات الامتحانات','Exam certificates'):tr('الامتحانات المخصصة','Custom exams')),actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
-      body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+      body:SafeArea(top:false,child:ListView(padding:const EdgeInsets.all(16),children:[
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
         if(e==null&&!widget.certificatesOnly)...[
-          SegmentedButton<bool>(
-            segments:[
-              ButtonSegment(value:false,label:Text(tr('إنشاء امتحان','New exam')),icon:const Icon(Icons.add_task_rounded)),
-              ButtonSegment(value:true,label:Text(tr('امتحاناتي','My exams')),icon:const Icon(Icons.history_rounded)),
-            ],
-            selected:{showHistory},onSelectionChanged:busy?null:(value)=>setState(()=>showHistory=value.first),
-          ),
+          Wrap(spacing:8,runSpacing:8,children:[
+            ChoiceChip(label:Text(tr('إنشاء امتحان','New exam')),selected:!showHistory,
+              onSelected:busy?null:(_)=>setState(()=>showHistory=false)),
+            ChoiceChip(label:Text(tr('امتحاناتي','My exams')),selected:showHistory,
+              onSelected:busy?null:(_)=>setState(()=>showHistory=true)),
+          ]),
           const SizedBox(height:16),
         ],
         if(!loaded&&error==null)...[
@@ -185,10 +182,10 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
-          AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'12 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
-            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),height:8)],
+            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:(e['Total'] is num && (e['Total'] as num)>0 && e['Answered'] is num)?((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble():0,height:8)],
           ])),
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
@@ -207,9 +204,22 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ]else...[
 
             if(q!=null)...[
-              AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'',showConstruction:false,child:RichMathText(text:name(q,'QuestionText'))),
+              MobilePanel(child:RichMathText(text:name(q,'QuestionText'))),
               const SizedBox(height:16),
-              for(final o in rows(q['Options']))Card(child:ListTile(selected:chosen==o['Id'],leading:Icon(chosen==o['Id']?Icons.radio_button_checked:Icons.radio_button_unchecked),title:RichMathText(text:o['LatexCode'].toString(),assumeMath:true),onTap:busy?null:()=>setState(()=>chosen=(o['Id'] as num).toInt()))),
+              for(final o in rows(q['Options']))Padding(
+                padding:const EdgeInsets.only(bottom:8),
+                child:Material(
+                  color:chosen==o['Id']
+                    ? Color.alphaBlend(Theme.of(context).colorScheme.primary.withValues(alpha:.10),Theme.of(context).colorScheme.surface)
+                    : Theme.of(context).colorScheme.surface,
+                  shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(AppRadius.md),
+                    side:BorderSide(color:chosen==o['Id']?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.outlineVariant,width:chosen==o['Id']?2:1)),
+                  clipBehavior:Clip.antiAlias,
+                  child:ListTile(selected:chosen==o['Id'],leading:Icon(chosen==o['Id']?Icons.radio_button_checked:Icons.radio_button_unchecked),
+                    title:RichMathText(text:o['LatexCode'].toString(),assumeMath:true),
+                    onTap:busy?null:()=>setState(()=>chosen=(o['Id'] as num).toInt())),
+                ),
+              ),
               const SizedBox(height:16),
               FilledButton(onPressed:busy||chosen==null||!premium?null:answer,child:Text(tr('إرسال الإجابة','Submit answer'))),
             ],
@@ -221,7 +231,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             TextButton(onPressed:busy?null:()=>abandon(e['Id'].toString()),child:Text(tr('إلغاء الامتحان','Abandon exam'))),
           ],
         ]else if(!showHistory&&premium&&s!=null)...[
-          AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'12 / ∞',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleLarge),
           const SizedBox(height:16),
           DropdownButtonFormField<int>(initialValue:category,isExpanded:true,decoration:InputDecoration(labelText:tr('نطاق الامتحان','Exam scope')),items:[
@@ -246,7 +256,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         if(e==null&&showHistory)...[
         MobileSectionTitle(title:widget.certificatesOnly?tr('شهاداتي الصادرة','My issued certificates'):tr('امتحاناتي وشهاداتي','My exams and certificates')),
         const SizedBox(height:12),
-        for(final h in history)Card(child:Column(children:[
+        for(final h in history)Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(child:Column(children:[
           ListTile(title:Text(name(h,'Title')),subtitle:Text(h['FinishedAtUtc']!=null?mathRatio(h['Score'], h['Total']):h['AbandonedAtUtc']!=null?tr('ملغى','Abandoned'):tr('قيد التنفيذ','In progress'))),
           Wrap(children:[
             if(!widget.certificatesOnly&&h['AbandonedAtUtc']==null&&(premium||h['FinishedAtUtc']!=null))TextButton(onPressed:busy?null:()=>open(h['Id'].toString()),child:Text(h['FinishedAtUtc']!=null?tr('النتيجة','Result'):tr('استئناف','Resume'))),
@@ -254,12 +264,12 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             if(h['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(h['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:Text(tr('الشهادة','Certificate'))),
             if(h['FinishedAtUtc']!=null||h['AbandonedAtUtc']!=null)OutlinedButton.icon(onPressed:busy?null:()=>removeExam(h['Id'].toString(),h['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded,size:18),label:Text(tr('حذف','Delete'))),
           ]),
-        ])),
+        ]))),
         if(historyPages>1)MathWorldPagination(page:historyPage,pageCount:historyPages,arabic:ar,onChanged:(p){if(!busy)run(()=>reload(refresh:false,page:p));}),
         if(loaded&&error==null&&history.isEmpty)AppEmptyView(icon:Icons.history_rounded,title:widget.certificatesOnly?tr('لم تصدر شهادات بعد','No certificates issued yet'):tr('لا توجد امتحانات سابقة','No previous exams')),
         ],
         ],
-      ]))),
+      ])),
     );
   }
 }

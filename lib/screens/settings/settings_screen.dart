@@ -20,9 +20,7 @@ import '../../core/utils/error_message.dart';
 import '../../core/errors/app_exception.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/math_background.dart';
 import '../../widgets/account_password_dialog.dart';
 import '../../widgets/platform_contact_card.dart';
 
@@ -57,12 +55,12 @@ class SettingsScreen extends ConsumerWidget {
         for(var i=0;i<rows.length;i++)...[if(i>0)const Divider(height:1,indent:16,endIndent:16),rows[i]],
       ])),
     ]);
-    final content=MathBackground(showSymbols:false,child:SafeArea(bottom:false,child:ListView(
+    final content=SafeArea(top:false,bottom:!embedded,child:ListView(
       padding:const EdgeInsets.all(16),children:[
         if(embedded)Text('settings'.tr(),style:Theme.of(context).textTheme.headlineSmall),
         if(currentUser!=null)...[
           const SizedBox(height:16),
-          AtlasHomePanel(accent:premium?AppColors.pointsGold(context):primary,index:'13 / ∞',child:Row(children:[
+          MobilePanel(borderColor:premium?AppColors.rewardGoldInk.withValues(alpha:.5):null,child:Row(children:[
             StudentAvatar(avatarKey:customization?.avatarKey,size:52),
             const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Row(mainAxisSize: MainAxisSize.min,children:[Flexible(child:Text(customization?.displayName??currentUser.fullName,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),if(premium)...[
@@ -70,16 +68,16 @@ class SettingsScreen extends ConsumerWidget {
               const PremiumCrown(),
             ]]),
               Text(currentUser.email,style:Theme.of(context).textTheme.bodySmall,overflow:TextOverflow.ellipsis,maxLines:2),
-              Text([if(selectedStage!=null)selectedStage,premium?'Premium':'Free'].join(' · '),style:TextStyle(color:premium?AppColors.pointsGold(context):primary,fontWeight:FontWeight.w700)),
+              Text([if(selectedStage!=null)selectedStage,premium?'Premium':'Free'].join(' · '),style:TextStyle(color:premium?(Theme.of(context).brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk):primary,fontWeight:FontWeight.w700)),
             ])),
           ])),
         ],
-        const SizedBox(height:24),
+        const SizedBox(height:16),
         if(student)...[
           group(tr('الحساب والتعلّم','Account & learning'),[
             MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name'),onTap:()=>showStudentCustomization(context)),
             MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('المرحلة التعليمية','Learning stage'),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
-            if(currentUser?.currentStageId!=null)MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('تغيير الصف أو المستوى','Change grade or level'),onTap:()async{
+            if(currentUser?.currentStageId!=null)MobileActionRow(icon:Icons.account_tree_outlined,color:primary,title:tr('تغيير الصف أو المستوى','Change grade or level'),onTap:()async{
               final stageId=currentUser!.currentStageId!;
               try{
                 final catalog=await ref.read(publishedTracksProvider(stageId).future);
@@ -92,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
             MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:'error_notebook'.tr(),subtitle:'error_notebook_settings_desc'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
             MobileActionRow(icon:Icons.bar_chart_rounded,color:primary,title:tr('التقارير والإحصائيات','Reports & analytics'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
           ]),
-          const SizedBox(height:24),
+          const SizedBox(height:16),
           group(tr('أمان الحساب','Account security'),[
             if(GoogleIdentityService.available&&googleLinkState?.valueOrNull!=true)
               ListTile(
@@ -158,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
               showMathWorldNotice(context,tr('تم تغيير كلمة المرور. سجّل الدخول مجدداً.','Password changed. Please sign in again.'),kind:MathWorldNoticeKind.success);
             }),
           ]),
-          const SizedBox(height:24),
+          const SizedBox(height:16),
         ],
         group(tr('المظهر واللغة','Appearance & language'),[
           ListTile(leading:Icon(Icons.palette_outlined,color:primary),title:Text('appearance'.tr()),subtitle:Text(switch(settings.themeMode){ThemeMode.system=>'theme_system'.tr(),ThemeMode.light=>'theme_light'.tr(),ThemeMode.dark=>'theme_dark'.tr()}),trailing:LayoutUtils.forwardIcon(context),onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:RadioGroup<ThemeMode>(groupValue:settings.themeMode,onChanged:(value){
@@ -178,21 +176,21 @@ class SettingsScreen extends ConsumerWidget {
             RadioListTile<String>(value:'en',title:Text('language_english'.tr()),secondary:const Icon(Icons.language_rounded)),
           ]))))),
         ]),
-        const SizedBox(height:24),
+        const SizedBox(height:16),
         group('about_and_legal'.tr(),[
           MobileActionRow(icon:Icons.shield_outlined,color:primary,title:'privacy'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.privacy)),
           MobileActionRow(icon:Icons.info_outline_rounded,color:primary,title:'about'.tr(),subtitle:'app_version_value'.tr(namedArgs:{'version':AppConstants.appVersion})),
         ]),
         const SizedBox(height:12),
         const PlatformContactCard(),
-        const SizedBox(height:24),
+        const SizedBox(height:16),
         OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:AppColors.error,side:const BorderSide(color:AppColors.error)),icon:const Icon(Icons.logout_rounded),label:Text('logout'.tr()),onPressed:()async{
           await ref.read(authProvider.notifier).logout();
           if(context.mounted)Navigator.pushNamedAndRemoveUntil(context,AppRoutes.login,(_)=>false);
         }),
         const SizedBox(height:16),
       ],
-    )));
+    ));
     return embedded?content:Scaffold(appBar:AppBar(title:Text('settings'.tr())),body:content);
   }
 }

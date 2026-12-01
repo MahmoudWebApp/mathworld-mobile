@@ -6,8 +6,14 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/user_lists_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/repositories_provider.dart';
+import '../../providers/problem_details_provider.dart';
+import '../../providers/problems_provider.dart';
+import '../../providers/dashboard_provider.dart';
+import '../../providers/learning_tracks_provider.dart';
+import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
 import '../../widgets/practice_collection_header.dart';
 import '../../widgets/mathworld_pagination.dart';
@@ -28,15 +34,39 @@ class FavoritesScreen extends ConsumerStatefulWidget {
 }
 class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   int _page=1;
+  final Set<int> _removing = {};
+
+  Future<void> _removeFavorite(int id) async {
+    if (_removing.contains(id)) return;
+    final owner = ref.read(studentReadScopeProvider);
+    if (owner.id == null || owner.role != 'student') return;
+    setState(() => _removing.add(id));
+    try {
+      await ref.read(problemsRepositoryProvider).setFavorite(problemId: id, isFavorite: false);
+      if (!mounted || ref.read(studentReadScopeProvider) != owner) return;
+      ref.invalidate(favoritesProvider);
+      ref.invalidate(solvedProvider);
+      ref.invalidate(problemDetailsProvider(id));
+      ref.invalidate(problemsProvider);
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(trackPracticeProvider);
+    } catch (error) {
+      if (mounted && ref.read(studentReadScopeProvider) == owner) {
+        showMathWorldNotice(context, localizedErrorMessage(error), kind: MathWorldNoticeKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _removing.remove(id));
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final embedded=widget.embedded;
     final onOpenStages=widget.onOpenStages;
     final favoritesState = ref.watch(favoritesProvider(_page));
 
-    final body = MathBackground(
-      child: SafeArea(
-        bottom: false,
+    final body = SafeArea(
+        top: false,
+        bottom: !embedded,
         child: favoritesState.when(
             skipLoadingOnRefresh:true,skipLoadingOnReload:false,
           loading: () => AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem,title:embedded?'favorites'.tr():null),
@@ -56,7 +86,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   AppSpacing.lg,
                   AppSpacing.lg,
                   AppSpacing.lg,
-                  132,
+                  AppSpacing.xl,
                 ),
                 children: [
                   PracticeCollectionHeader(title:'favorites'.tr(),kicker:'04 / ∞',accent:AppColors.error,icon:Icons.favorite_rounded,count:result.total),
@@ -92,11 +122,11 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   AppSpacing.lg,
                   AppSpacing.lg,
                   AppSpacing.lg,
-                  embedded ? 132 : AppSpacing.xxl,
+                  AppSpacing.xl,
                 ),
                 itemCount: items.length + headerOffset + 1,
                 separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.sm),
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     final ar=context.locale.languageCode=='ar';
@@ -107,6 +137,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   final problem = items[index - headerOffset];
                   return ProblemCard(
                     problem: problem,
+                    favoriteRemovalBusy: _removing.contains(problem.id),
+                    onRemoveFavorite: () => _removeFavorite(problem.id),
                     onTap: () {
                       Navigator.pushNamed(
                         context,
@@ -120,7 +152,6 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
             );
           },
         ),
-      ),
     );
 
     if (embedded) {

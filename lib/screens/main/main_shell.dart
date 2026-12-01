@@ -21,6 +21,7 @@ import '../../services/learner_presence_service.dart';
 import '../../services/notification_live_updates.dart';
 import '../../providers/repositories_provider.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/atlas_mobile_navigation.dart';
 import '../dashboard/favorites_screen.dart';
 import '../home/home_screen.dart';
 import '../home/learning_session_screen.dart';
@@ -168,7 +169,6 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     // Mount only visited tabs; retain their state once opened.
     _visitedTabs.add(_selectedIndex);
 
@@ -252,44 +252,15 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
                 ? TickerMode(enabled:i==_selectedIndex&&_isAppResumed,child:_pages[i])
                 : const SizedBox.shrink(),
         ]),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-          child: Container(
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : Colors.white,
-                  border: Border(top: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  )),
-                ),
-                child: NavigationBar(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (value) {
-                    _selectTab(value);
-                  },
-                  destinations: [
-                    NavigationDestination(
-                      icon: const Icon(Icons.home_outlined),
-                      selectedIcon: const Icon(Icons.home_rounded),
-                      label: 'home'.tr(),
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.auto_stories_outlined),
-                      selectedIcon: const Icon(Icons.auto_stories_rounded),
-                      label: 'active_stage_categories'.tr(),
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.favorite_border_rounded),
-                      selectedIcon: const Icon(Icons.favorite_rounded),
-                      label: 'favorites'.tr(),
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.settings_outlined),
-                      selectedIcon: const Icon(Icons.settings_rounded),
-                      label: 'settings'.tr(),
-                    ),
-                  ],
-                ),
-          ),
+        bottomNavigationBar: AtlasMobileNavigation(
+          selectedIndex: _selectedIndex,
+          onSelected: _selectTab,
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: 'home'.tr()),
+            NavigationDestination(icon: const Icon(Icons.auto_stories_outlined), selectedIcon: const Icon(Icons.auto_stories_rounded), label: 'active_stage_categories'.tr()),
+            NavigationDestination(icon: const Icon(Icons.favorite_border_rounded), selectedIcon: const Icon(Icons.favorite_rounded), label: 'favorites'.tr()),
+            NavigationDestination(icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings_rounded), label: 'settings'.tr()),
+          ],
         ),
       ),
     );

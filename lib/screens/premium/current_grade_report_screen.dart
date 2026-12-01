@@ -17,8 +17,8 @@ import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/math_background.dart';
+import '../../widgets/rich_math_text.dart';
+import '../../widgets/atlas_report_metrics.dart';
 
 class CurrentGradeReportScreen extends ConsumerWidget {
   const CurrentGradeReportScreen({super.key});
@@ -26,7 +26,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
     final ar=context.locale.languageCode=='ar';
     final entitlement=ref.watch(studentPremiumProvider);
     return Scaffold(appBar:AppBar(title:Text(ar?'تقرير الصف الحالي':'Current grade report')),
-      body:MathBackground(child:SafeArea(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
+      body:SafeArea(top:false,child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
         data:(premium)=>!premium?Center(child:Padding(padding:const EdgeInsets.all(16),child:AppEmptyView(
@@ -45,7 +45,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
           },
           data:(p)=>CurrentGradeReportBody(report:p,ar:ar,exportActions:_GradeExportActions(key:ValueKey(p['TrackId']),trackId:trackNumber(p['TrackId']),stageId:trackNumber(p['StageId'])),onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}}),
         ),
-      ))));
+      )));
   }
 }
 
@@ -71,28 +71,13 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
     final categoryPages=(allCategories.length+4)~/5,attemptPages=(allRecent.length+4)~/5;
     final cp=_categoryPage.clamp(1,categoryPages<1?1:categoryPages).toInt(),ap=_attemptPage.clamp(1,attemptPages<1?1:attemptPages).toInt();
     final categories=allCategories.skip((cp-1)*5).take(5).toList(),recent=allRecent.skip((ap-1)*5).take(5).toList();
-    final gold=AppColors.pointsGold(context);
+    final gold=theme.brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk;
     final accent=AppColors.stageForOrder(trackNumber(p['StageId']??track['StageId']));
     final colors=theme.colorScheme;
     final completion=p['CompletionPercent'];
     final fraction=completion is num?(completion/100).clamp(0.0,1.0).toDouble():null;
-    Widget tile(String label,Object? value,IconData icon,Color color,{required bool compact}){
-      final number=Text(value?.toString()??'—',textAlign:compact?TextAlign.end:TextAlign.start,
-        style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:colors.onSurface));
-      final caption=Text(label,style:theme.textTheme.bodySmall);
-      return Container(
-        constraints:BoxConstraints(minHeight:compact?56:0),
-        padding:const EdgeInsets.all(12),
-        decoration:BoxDecoration(color:colors.surface,border:Border(top:BorderSide(color:color,width:3),bottom:BorderSide(color:colors.outlineVariant))),
-        child:compact?Row(children:[
-          Icon(icon,color:color,size:20),const SizedBox(width:10),
-          Expanded(flex:3,child:caption),const SizedBox(width:8),Flexible(flex:2,child:number),
-        ]):Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Icon(icon,color:color,size:20),const SizedBox(height:8),number,
-          const SizedBox(height:4),caption,
-        ]),
-      );
-    }
+    Widget tile(String label,Object? value,IconData icon,Color color,{required bool compact}) =>
+      AtlasReportMetric(label:label,value:value?.toString()??'—',icon:icon,accent:color,compact:compact);
     Widget metrics(List<Widget Function(bool)> children)=>LayoutBuilder(builder:(context,box){
       final width=box.maxWidth;
       final normalText=MediaQuery.textScalerOf(context).scale(14)<=18;
@@ -101,13 +86,13 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
       return Wrap(key:const ValueKey('grade-report-metrics'),spacing:10,runSpacing:columns==1?4:10,
         children:[for(final build in children) SizedBox(width:extent,child:build(columns==1))]);
     });
-    Widget metric(String label,Object? value,{Color? tint})=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text(label)),const SizedBox(width:12),Text(value?.toString()??'—',style:TextStyle(fontWeight:FontWeight.bold,color:tint))]));
+    Widget metric(String label,Object? value,{Color? tint})=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text(label)),const SizedBox(width:12),Flexible(child:Text(value?.toString()??'—',textAlign:TextAlign.end,style:TextStyle(fontWeight:FontWeight.bold,color:tint)))]));
     Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:24,bottom:12),child:MobileSectionTitle(title:title));
     return RefreshIndicator(onRefresh:onRefresh,child:ListView.builder(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),itemCount:categories.length+recent.length+6,itemBuilder:(context,i){
       if(i==0)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        AtlasHomePanel(accent:accent,index:'08 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        MobilePanel(borderColor:accent.withValues(alpha:.5),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(12)),child:Icon(Icons.school_outlined,color:accent)),const SizedBox(width:12),Expanded(child:Text(trackText(track,'Name',ar),style:theme.textTheme.titleLarge?.copyWith(color:accent,fontWeight:FontWeight.w800)))]),
-          const SizedBox(height:20),
+          const SizedBox(height:12),
           Text(ar?'نسبة الإنجاز':'Completion',style:theme.textTheme.titleSmall),
           const SizedBox(height:6),
           Text(percent(completion),style:theme.textTheme.headlineMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
@@ -139,7 +124,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
         final c=categories[i-2],mastery=c['MasteryPercent'];
         final attempts=trackNumber(c['Attempts']);
         final status=attempts==0?(ar?'لم تبدأ بعد':'Not started'):mastery is num&&mastery>=80?(ar?'نقطة قوة':'Strength'):(ar?'واصل التدريب':'Keep practicing');
-        return Padding(padding:const EdgeInsets.only(bottom:12),child:AtlasHomePanel(accent:accent,index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        return Padding(padding:const EdgeInsets.only(bottom:12),child:MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(trackText(c,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800))),const SizedBox(width:8),Icon(attempts==0?Icons.radio_button_unchecked:mastery is num&&mastery>=80?Icons.verified_outlined:Icons.auto_stories_outlined,color:attempts==0?colors.outline:mastery is num&&mastery>=80?AppColors.success:accent)]),
           const SizedBox(height:4),Text(status,style:theme.textTheme.bodySmall),
           if(mastery is num)...[const SizedBox(height:10),LearningProgressBar(value:(mastery/100).clamp(0.0,1.0).toDouble(),height:6),const SizedBox(height:4)],
@@ -154,7 +139,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
       if(index==recent.length)return Padding(padding:const EdgeInsets.only(top:12),child:Text(recent.isEmpty?(ar?'لا توجد محاولات مسجلة لهذا الصف.':'No recorded attempts for this grade.'):(ar?'آخر 10 محاولات مسجلة كحد أقصى.':'Up to 10 most recent recorded attempts.')));
       final a=recent[index],correct=a['IsCorrect']==true;
       final date=DateTime.tryParse(a['SubmittedAtUtc']?.toString()??'')?.toLocal();
-      return Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(padding:EdgeInsets.zero,child:ListTile(leading:Icon(correct?Icons.check_circle_outline:Icons.cancel_outlined,color:correct?AppColors.success:theme.colorScheme.error),title:Text(trackText(a,'Title',ar),maxLines:2,overflow:TextOverflow.ellipsis),subtitle:Text(date==null?'—':DateFormat.yMMMd(Localizations.localeOf(context).languageCode).add_jm().format(date)),trailing:Text('+${a['PointsEarned']??0}',style:TextStyle(color:gold,fontWeight:FontWeight.bold)))));
+      return Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(padding:EdgeInsets.zero,child:ListTile(leading:Icon(correct?Icons.check_circle_outline:Icons.cancel_outlined,color:correct?AppColors.success:theme.colorScheme.error),title:RichMathText(text:trackText(a,'Title',ar),isArabic:ar,inline:true,maxLines:2,overflow:TextOverflow.ellipsis),subtitle:Text(date==null?'—':DateFormat.yMMMd(Localizations.localeOf(context).languageCode).add_jm().format(date)),trailing:Text('+${a['PointsEarned']??0}',style:TextStyle(color:gold,fontWeight:FontWeight.bold)))));
     }));
   }
 }
