@@ -59,6 +59,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
           expect(find.text('80.0%'), findsWidgets);
+          final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
+          expect(metricWrap.children, hasLength(4));
+          final boxes=metricWrap.children.map((child)=>tester.getRect(find.byWidget(child))).toList();
+          final columns=width<340?1:width>=768?4:2;
+          for(var i=1;i<boxes.length;i++){
+            if(i%columns==0){
+              expect(boxes[i].top, greaterThanOrEqualTo(boxes[i-1].bottom));
+            }else{
+              expect(boxes[i].top, closeTo(boxes[i-1].top, 1));
+              expect(boxes[i].overlaps(boxes[i-1]), isFalse);
+            }
+          }
           expect(tester.takeException(), isNull);
           if (capture) {
             await tester.runAsync(() async {
