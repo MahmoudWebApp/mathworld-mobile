@@ -16,8 +16,9 @@ import '../../providers/premium_reports_provider.dart';
 import '../../providers/premium_gift_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../services/premium_gift_service.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/math_background.dart';
+import '../../widgets/atlas_plan_comparison.dart';
+import '../../widgets/mobile_section.dart';
+import '../premium/custom_exams_screen.dart';
 
 class PremiumGiftRedeemScreen extends ConsumerStatefulWidget {
   const PremiumGiftRedeemScreen({super.key});
@@ -95,25 +96,23 @@ class _PremiumGiftRedeemScreenState
   }
 
   Future<void> _showCelebration(bool ar) async {
+    final examsEnabled=ref.read(customExamAvailabilityProvider).valueOrNull==true;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Column(children: [
-          const PremiumCrown(size: 48),
-          const SizedBox(height: 12),
-          Text(ar ? 'مبارك! تم تفعيل اشتراكك' : 'Congratulations! Your subscription is active', textAlign: TextAlign.center),
-        ]),
+      builder: (dialogContext) => MobileStudyDialog(
+        title: ar ? 'مبارك! تم تفعيل اشتراكك' : 'Congratulations! Your subscription is active',
+        accent: AppColors.rewardGoldInk,
         content: Stack(children: [
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Center(child: PremiumCrown(size:48)),
+            const SizedBox(height:12),
             Text(ar ? 'استمتع الآن بمزايا Premium.' : 'Enjoy your Premium benefits.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            for (final feature in (ar
-              ? ['جميع الفئات والمسائل', 'الامتحانات المخصصة والشهادات', 'التقارير المتقدمة', 'التلميحات وملفات الحل']
-              : ['All topics and problems', 'Custom exams and certificates', 'Advanced reports', 'Hints and solution files']))
+            for (final feature in premiumPlanFeatures(examsEnabled:examsEnabled))
               Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
                 const Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
                 const SizedBox(width: 8),
-                Expanded(child: Text(feature)),
+                Expanded(child: Text(feature.label(ar))),
               ])),
           ]),
           if (!MediaQuery.of(dialogContext).disableAnimations)
@@ -134,13 +133,12 @@ class _PremiumGiftRedeemScreenState
     final ar = context.locale.languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'تفعيل كود خصم Premium بنسبة 100%' : 'Redeem a 100% Premium code')),
-      body: MathBackground(
-        showSymbols: false,
+      body: SafeArea(
+        top:false,
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            const SizedBox(height: AppSpacing.lg),
-            AtlasHomePanel(accent:AppColors.pointsGold(context),index:'14 / ∞',showConstruction:false,
+            MobilePanel(borderColor:AppColors.rewardGoldInk.withValues(alpha:.4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
