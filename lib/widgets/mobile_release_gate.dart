@@ -109,7 +109,7 @@ class _MobileReleaseGateState extends State<MobileReleaseGate> with WidgetsBindi
     final maintenance=p.action=='maintenance',required=p.action=='required';
     final blocked=maintenance||required;
     final content=SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Center(child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:440),child:Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(
+      constraints:BoxConstraints(maxWidth:440,maxHeight:MediaQuery.sizeOf(context).height*(blocked?0.85:0.6)),child:Card(child:SingleChildScrollView(child:Padding(padding:const EdgeInsets.all(20),child:Column(
       mainAxisSize:MainAxisSize.min,children:[
         Icon(maintenance?Icons.build_circle_outlined:Icons.system_update,size:40,color:Theme.of(context).colorScheme.primary),
         const SizedBox(height:12),
@@ -121,7 +121,7 @@ class _MobileReleaseGateState extends State<MobileReleaseGate> with WidgetsBindi
         if(!maintenance)FilledButton.icon(onPressed:_launching?null:_openStore,icon:const Icon(Icons.download),label:Text(ar?'حدّث الآن':'Update now')),
         if(blocked)TextButton(onPressed:_checking?null:()=>unawaited(_check(force:true)),child:Text(ar?'إعادة التحقق':'Check again'))
         else TextButton(onPressed:()=>setState(()=>_dismissedRevision=p.revision),child:Text(ar?'لاحقاً':'Later')),
-      ])))))));
+      ]))))))));
     return Stack(fit:StackFit.expand,children:[
       ExcludeFocus(excluding:blocked,child:ExcludeSemantics(excluding:blocked,child:IgnorePointer(ignoring:blocked,child:widget.child))),
       if(blocked)Positioned.fill(child:Material(color:Theme.of(context).scaffoldBackgroundColor,child:content))
