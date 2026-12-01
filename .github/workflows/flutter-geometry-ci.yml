@@ -40,6 +40,7 @@ jobs:
         run: |
           test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
           flutter test test/compact_problem_card_visual_test.dart --dart-define=MATHSUPER_VISUAL_CAPTURE=true
+          flutter test test/grade_report_visual_test.dart --dart-define=MATHSUPER_VISUAL_CAPTURE=true
       - name: Upload bilingual light and dark widget screenshots
         if: always()
         uses: actions/upload-artifact@v4
