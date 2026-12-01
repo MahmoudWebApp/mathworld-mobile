@@ -18,25 +18,31 @@ class MobilePanel extends StatelessWidget {
   );
 }
 /// Animated brand heading reserved for prominent page titles.
-class AnimatedBrandHeading extends StatefulWidget {
+class AnimatedBrandHeading extends StatelessWidget {
   final String title;
   final TextStyle? style;
   const AnimatedBrandHeading({super.key,required this.title,this.style});
-  @override State<AnimatedBrandHeading> createState()=>_AnimatedBrandHeadingState();
-}
-class _AnimatedBrandHeadingState extends State<AnimatedBrandHeading> with SingleTickerProviderStateMixin {
-  late final AnimationController _wave=AnimationController(vsync:this,duration:const Duration(seconds:8));
-  @override void didChangeDependencies(){
-    super.didChangeDependencies();
-    if(MediaQuery.disableAnimationsOf(context)||!TickerMode.of(context)){_wave.stop();}else if(!_wave.isAnimating){_wave.repeat(reverse:true);}
+
+  @override Widget build(BuildContext context) {
+    final heading = ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: AppGradients.primary.createShader,
+      child: Text(title, style: (style ?? Theme.of(context).textTheme.headlineSmall)
+        ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+    );
+    // A single short entrance. Static gradient after settling; no idle ticker.
+    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) return heading;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      child: heading,
+      builder: (context, value, child) => Transform.translate(
+        offset: Offset(0, 5 * (1 - value)),
+        child: Opacity(opacity: .86 + .14 * value, child: child),
+      ),
+    );
   }
-  @override void dispose(){_wave.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_wave,
-    child:Text(widget.title,style:(widget.style??Theme.of(context).textTheme.headlineSmall)?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
-    builder:(context,child)=>ShaderMask(blendMode:BlendMode.srcIn,shaderCallback:(bounds)=>LinearGradient(
-      begin:Alignment(-1+_wave.value,-.15),end:Alignment(1+_wave.value,.15),
-      colors:const [AppColors.brandPurple,AppColors.brandPink,AppColors.brandPurple],
-    ).createShader(bounds),child:child));
 }
 class MobileSectionTitle extends StatelessWidget {
   final String title;
