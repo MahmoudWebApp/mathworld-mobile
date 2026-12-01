@@ -106,4 +106,68 @@ void main() {
     });
   }
 
+
+  for (final direction in TextDirection.values) {
+    for (final brightness in Brightness.values) {
+      for (final height in [380.0, 640.0]) {
+        testWidgets('Study dialog reachable actions: $direction $brightness $height', (tester) async {
+          tester.view.physicalSize = Size(320, height);
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = const FakeViewPadding(top: 24, bottom: 32);
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPadding);
+          var exports = 0;
+          var next = false;
+          final ar = direction == TextDirection.rtl;
+          await tester.pumpWidget(MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: Scaffold(body: Builder(builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+                  child: Directionality(
+                    textDirection: direction,
+                    child: MobileStudyDialog(
+                      title: ar ? 'أحسنت!' : 'Well done!',
+                      accent: Colors.green,
+                      content: Column(children: [
+                        TextButton(onPressed: () => exports++, child: const Text('PDF')),
+                        for (var i = 0; i < 30; i++) Text('Solution step $i: 2 + 3 = 5'),
+                        TextButton(onPressed: () => exports++, child: const Text('Word')),
+                      ]),
+                      actions: [
+                        OutlinedButton(onPressed: () => Navigator.pop(context), child: Text(ar ? 'العودة إلى المسائل' : 'Back to problems')),
+                        FilledButton(onPressed: () {next = true; Navigator.pop(context);}, child: Text(ar ? 'المسألة التالية' : 'Next problem')),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Open result'),
+            ))),
+          ));
+          await tester.tap(find.text('Open result'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(find.text('PDF'));
+          await tester.tap(find.text('PDF'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Word'));
+          await tester.tap(find.text('Word'));
+          await tester.pumpAndSettle();
+          expect(exports, 2);
+          final nextButton = find.widgetWithText(FilledButton, ar ? 'المسألة التالية' : 'Next problem');
+          await tester.ensureVisible(nextButton);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(nextButton).bottom, lessThanOrEqualTo(height - 32));
+          await tester.tap(nextButton);
+          await tester.pumpAndSettle();
+          expect(next, isTrue);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
 }
