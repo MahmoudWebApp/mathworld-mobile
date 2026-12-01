@@ -45,3 +45,6 @@ Candidate implementation committed: bounded shared result dialog, accessible scr
 
 ### M01/M02-A progress (2026-12-01)
 Native navigation and authoritative home progress ledger committed in PR #137, plus five authored fixture tests. Previous M04-A analyze/geometry and stage analyze passed; secondary Android test build blocked by Gradle dependency resolution. New changes pending CI/device verification. Continue M03 and remaining M01/M02 tasks; no production release.
+
+### M03-A progress (2026-12-01)
+Shared intrinsic-height topic cards and stage selector candidate committed; four narrow bilingual/light-dark widget tests authored. Previous M01/M02-A analyze, geometry and main Android build verified successful. New CI, actual device acceptance and remaining grade selection UX pending. Continue M05 and M07, then visual acceptance.
