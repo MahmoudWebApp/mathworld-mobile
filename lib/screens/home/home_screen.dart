@@ -29,7 +29,6 @@ import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
 import '../../widgets/atlas_learning_progress.dart';
-import '../../widgets/atlas_home_panel.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -259,7 +258,7 @@ class _DailyPracticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = context.locale.languageCode == 'ar';
     final color = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
-    return AtlasHomePanel(accent:color,index:'11 / ∞',
+    return MobilePanel(borderColor:color.withValues(alpha:.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -273,7 +272,12 @@ class _DailyPracticeCard extends StatelessWidget {
             Text('${challenge.completed}/${challenge.total}',
               style: TextStyle(color: color, fontWeight: FontWeight.bold)),
           ]),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
+            value: challenge.total > 0 ? (challenge.completed / challenge.total).clamp(0.0,1.0).toDouble() : 0,
+            minHeight: 6, color: color, backgroundColor: AppColors.progressTrack(context),
+          )),
+          const SizedBox(height: AppSpacing.sm),
           Text(ar
             ? 'خمس مسائل متنوعة من فئات مرحلتك تتجدد كل يوم بتوقيت UTC. التدريب العادي غير محدود.'
             : 'Five questions across your stage, refreshed daily at UTC midnight. Regular practice remains unlimited.',
