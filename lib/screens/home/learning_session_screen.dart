@@ -14,6 +14,7 @@ import '../../providers/repositories_provider.dart';
 import '../../services/learning_session_api.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/math_background.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../config/design_tokens.dart';
 
 class LearningSessionScreen extends ConsumerStatefulWidget {
@@ -130,8 +131,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
           FilledButton(onPressed:_begin,child:Text(tr('ابدأ','Start'))),
         ],
         if(s!=null)...[
-          Text('${tr('التقدم','Progress')}: $completed / $total',style:Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height:8),LinearProgressIndicator(value:total>0?(completed/total).clamp(0.0,1.0).toDouble():0),
+          AtlasHomePanel(accent:practice?Theme.of(context).colorScheme.primary:(Theme.of(context).brightness==Brightness.dark?const Color(0xFFFCA5A5):const Color(0xFFB91C1C)),index:'11 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('${tr('التقدم','Progress')}: $completed / $total',style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),LinearProgressIndicator(value:total>0?(completed/total).clamp(0.0,1.0).toDouble():0)])),
           const SizedBox(height:16),
           if(s['IsComplete']==true&&r==null)...[
             const Icon(Icons.emoji_events,size:52,color:AppColors.rewardGold),
@@ -139,7 +139,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
             if(practice)FilledButton(onPressed:_busy?null:_begin,child:Text(tr('جلسة جديدة','New session'))),
             OutlinedButton(onPressed:()=>Navigator.pop(context),child:Text(tr('العودة للرئيسية','Back to dashboard'))),
           ]else if(q!=null)...[
-            Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               RichMathText(text:sessionText(q,ar?'QuestionTextAr':'QuestionTextEn'),isArabic:ar),
               const SizedBox(height:16),
               for(final option in sessionRows(q['Options']))
@@ -168,7 +168,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
                 _Solution(result:r,ar:ar),
                 FilledButton(onPressed:_busy?null:_load,child:Text(r['IsComplete']==true?tr('عرض النتيجة','View result'):tr('المسألة التالية','Next question'))),
               ],
-            ]))),
+            ])),
           ],
         ],
       ]))));
