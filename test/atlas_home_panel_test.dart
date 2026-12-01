@@ -337,7 +337,7 @@ void main() {
       await tester.pump();
       expect(removes, 1);
       expect(opens, 0);
-      final button = tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+      final button = tester.widget<TextButton>(find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((widget) => widget is TextButton)));
       expect(button.onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
