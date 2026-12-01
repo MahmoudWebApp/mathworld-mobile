@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
+import 'package:mathworld_mobile/widgets/atlas_achievement_tile.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
 import 'package:mathworld_mobile/models/problem.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -340,5 +341,47 @@ void main() {
       expect(button.onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Achievement states and locked action at 320px $direction $brightness', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var upgrades = 0;
+        final ar = direction == TextDirection.rtl;
+        final labels = ar ? ['مكتسبة', 'قيد الإنجاز', 'Premium مقفولة'] : ['Earned', 'In progress', 'Premium locked'];
+        await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: Builder(builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: Directionality(textDirection: direction, child: Scaffold(
+              body: ListView(padding: const EdgeInsets.all(16), children: [
+                for (var i = 0; i < labels.length; i++)
+                  AtlasAchievementTile(name: ar ? 'إنجاز في الرياضيات' : 'Mathematics achievement',
+                    stateLabel: labels[i], icon: Icons.emoji_events_rounded,
+                    earned: i == 0, locked: i == 2,
+                    details: Text(i == 2 ? 'Premium' : '3/5'),
+                    onTap: i == 2 ? () => upgrades++ : null),
+              ]),
+            )),
+          )),
+        ));
+        await tester.pumpAndSettle();
+        for (final label in labels) {
+          expect(find.text(label), findsOneWidget);
+        }
+        final medals = tester.widgetList<MobileMedal>(find.byType(MobileMedal)).toList();
+        expect(medals.map((m) => m.earned), [true, false, false]);
+        expect(medals.map((m) => m.locked), [false, false, true]);
+        await tester.ensureVisible(find.text(labels[2]));
+        await tester.tap(find.text(labels[2]));
+        await tester.pumpAndSettle();
+        expect(upgrades, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }
