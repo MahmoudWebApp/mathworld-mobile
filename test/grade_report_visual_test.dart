@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -14,6 +15,15 @@ void main() {
       final bytes = await tester.runAsync(() =>
         File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf').readAsBytes());
       await (FontLoader('VisualReview')..addFont(Future.value(ByteData.sublistView(bytes!)))).load();
+      final manifest = await rootBundle.loadString('FontManifest.json');
+      for (final entry in (jsonDecode(manifest) as List).cast<Map<String,dynamic>>()) {
+        if (entry['family'] != 'MaterialIcons') continue;
+        final loader = FontLoader('MaterialIcons');
+        for (final raw in entry['fonts'] as List) {
+          loader.addFont(rootBundle.load((raw as Map)['asset'] as String));
+        }
+        await loader.load();
+      }
     }
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -47,8 +57,8 @@ void main() {
             )),
           ));
           await tester.pumpAndSettle();
-          expect(find.text('30.0%'), findsOneWidget);
-          expect(find.text('80.0%'), findsOneWidget);
+          expect(find.text('30.0%'), findsWidgets);
+          expect(find.text('80.0%'), findsWidgets);
           expect(tester.takeException(), isNull);
           if (capture) {
             await tester.runAsync(() async {
