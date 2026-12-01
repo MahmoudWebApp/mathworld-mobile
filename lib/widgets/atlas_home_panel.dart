@@ -42,10 +42,12 @@ class AtlasHomePanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(index, textDirection: TextDirection.ltr,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
+                if (index.isNotEmpty) ...[
+                  Text(index, textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                ],
                 child,
               ],
             ),
