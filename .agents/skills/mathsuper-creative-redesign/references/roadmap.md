@@ -63,3 +63,6 @@ Aligned mobile plan catalogue with web; corrected Excel copy, added existing PDF
 
 ### M09-A progress (2026-12-01)
 Shared account panel, compact settings and activation screen refinements committed; four authored keyboard/large-text tests. M08 CI queued at start; latest CI and device acceptance pending. Continue M10 and B01, then comprehensive acceptance with remaining onboarding/auth interactions. No release.
+
+### M10-A progress (2026-12-01)
+Native finite press/indicator and settled wordmark implemented, four motion/state tests authored. No measured frame-performance or latest CI claim. Next complete B01 and comprehensive M11 acceptance; M12 remains approval-gated.
