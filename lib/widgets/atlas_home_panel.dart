@@ -8,10 +8,12 @@ class AtlasHomePanel extends StatelessWidget {
     required this.child,
     required this.accent,
     required this.index,
+    this.showConstruction = true,
   });
   final Widget child;
   final Color accent;
   final String index;
+  final bool showConstruction;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class AtlasHomePanel extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(
+          if (showConstruction) Positioned.fill(
             child: IgnorePointer(
               child: RepaintBoundary(
                 child: CustomPaint(
