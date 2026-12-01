@@ -68,3 +68,6 @@ Shared account panel, compact settings and activation screen refinements committ
 Native finite press/indicator and settled wordmark implemented, four motion/state tests authored. No measured frame-performance or latest CI claim. Next complete B01 and comprehensive M11 acceptance; M12 remains approval-gated.
 
 M11-C: candidate CI verified, signed app job skipped (release remains gated), separate Android test build passed. Offline report scope audit identifies differing endpoint contracts; physical-device and same-scope report evidence remains pending. See device-acceptance.md. No release.
+
+
+M11-H: added isolated Flutter shared-report metric/large-text fixtures and scope request/cache regression; no production code changes. Web code-identical repeat smoke passed. New Flutter CI and real Android checks pending; Web canonical current-grade report integration remains a separately reviewed scope decision. No release.

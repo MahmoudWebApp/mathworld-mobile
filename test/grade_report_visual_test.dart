@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
+import 'package:mathworld_mobile/widgets/atlas_report_metrics.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -90,5 +91,84 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('Current grade report preserves shared metrics at 1.3x text scale', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final ar in [true, false]) {
+      for (final dark in [true, false]) {
+        for (final width in [320.0, 360.0, 390.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          await tester.pumpWidget(MaterialApp(
+            key: ValueKey('$ar-$dark-$width'),
+            locale: Locale(ar ? 'ar' : 'en'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: Scaffold(body: CurrentGradeReportBody(
+              ar: ar, onRefresh: () async {},
+              report: {
+                'TrackId': 7, 'StageId': 2,
+                'Track': {'Id': 7, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
+                'MetricsScope': 'CurrentTrack',
+                'ProgressScope': 'SharedStagePracticeCycle',
+                'HistoryScope': 'SharedPracticeAndRecordedTrackAttempts',
+                'TrackPracticeIsolationEnabled': false,
+                'CompletionPercent': 4.9, 'Solved': 7, 'ProblemsCount': 142,
+                'AccuracyPercent': 72.7, 'Points': 70, 'Attempts': 11,
+                'Categories': <Map<String,dynamic>>[],
+                'RecentAttempts': <Map<String,dynamic>>[],
+              },
+            )),
+          ));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('7 / 142'), findsOneWidget);
+          expect(find.text('4.9%'), findsOneWidget);
+          final metrics = tester.widgetList<AtlasReportMetric>(find.byType(AtlasReportMetric)).toList();
+          expect(metrics.map((m) => m.value), orderedEquals(['7', '72.7%', '70', '11']));
+          final rects = metrics.map((m) => tester.getRect(find.byWidget(m))).toList();
+          for (var i = 0; i < rects.length; i++) {
+            expect(rects[i].left, greaterThanOrEqualTo(0));
+            expect(rects[i].right, lessThanOrEqualTo(width));
+            for (var j = 0; j < i; j++) {
+              expect(rects[i].overlaps(rects[j]), isFalse);
+            }
+          }
+          final details = find.text(ar ? 'كيف تُحسب النتائج؟' : 'How are results calculated?');
+          await tester.scrollUntilVisible(details, 120);
+          await tester.tap(details);
+          await tester.pumpAndSettle();
+          expect(find.textContaining(ar ? 'التدريب المشترك للمرحلة' : 'shared stage practice'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
+  });
+
+  testWidgets('Zero attempts and unknown accuracy remain distinct after reset', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CurrentGradeReportBody(
+      ar: false, onRefresh: () async {},
+      report: {
+        'TrackId': 7, 'StageId': 2,
+        'Track': {'Id': 7, 'NameEn': 'Grade seven'},
+        'MetricsScope': 'CurrentTrack', 'ProgressScope': 'CurrentPracticeCycle',
+        'HistoryScope': 'RecordedTrackAttempts', 'TrackPracticeIsolationEnabled': true,
+        'CompletionPercent': 0, 'Solved': 0, 'ProblemsCount': 142,
+        'AccuracyPercent': null, 'Points': 0, 'Attempts': 0,
+        'Categories': <Map<String,dynamic>>[], 'RecentAttempts': <Map<String,dynamic>>[],
+      },
+    ))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0 / 142'), findsOneWidget);
+    expect(find.text('0.0%'), findsOneWidget);
+    final metrics = tester.widgetList<AtlasReportMetric>(find.byType(AtlasReportMetric)).toList();
+    expect(metrics.map((m) => m.value), orderedEquals(['0', '—', '0', '0']));
+    expect(tester.takeException(), isNull);
   });
 }
