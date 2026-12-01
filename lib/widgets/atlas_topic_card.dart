@@ -61,21 +61,21 @@ class AtlasTopicCard extends StatelessWidget {
             children: [
               InkWell(
                 onTap: locked ? null : onHeaderTap ?? onOpen,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox.square(dimension: 46, child: Center(child: artwork)),
-                const SizedBox(width: 12),
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text(count, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                    if (status != null)
-                      Text(status!, style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-                  ],
-                )),
-                if (locked) Icon(Icons.lock_outline_rounded, color: accent, size: 20),
-              ])),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    SizedBox.square(dimension: 34, child: FittedBox(child: SizedBox.square(dimension: 46, child: Center(child: artwork)))),
+                    const SizedBox(width: 8),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(count, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      if (status != null)
+                        Text(status!, style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                    ])),
+                    if (locked) Icon(Icons.lock_outline_rounded, color: accent, size: 20),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.2)),
+                ]),
+              ),
               if (progressLabel != null || progress != null) ...[
                 const SizedBox(height: 10),
                 if (progressLabel != null)
@@ -86,9 +86,8 @@ class AtlasTopicCard extends StatelessWidget {
                 ],
               ],
               if (!locked) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const Divider(height: 1),
-                const SizedBox(height: 4),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
