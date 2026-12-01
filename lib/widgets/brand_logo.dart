@@ -64,11 +64,12 @@ class _BrandWordmarkState extends State<_BrandWordmark> with SingleTickerProvide
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) {
       _controller.stop();
       _controller.value = 0;
     } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+      // One signature sweep, then a static official brand gradient.
+      if (_controller.value == 0) _controller.forward();
     }
   }
   @override
