@@ -21,7 +21,6 @@ import '../../providers/student_badges_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/math_background.dart';
 import '../../widgets/student_badges_card.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/learning_session_cards.dart';
@@ -29,6 +28,7 @@ import '../certificates/certificates_screen.dart';
 import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_learning_progress.dart';
 import '../../widgets/atlas_home_panel.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
@@ -129,24 +129,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text([if(j!=null)j.getName(context.locale.languageCode),user.premium?'Premium':'Free'].join(' · '),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:stageAccent,fontWeight:FontWeight.w700)),
         ])),
       ]),
-      AtlasHomePanel(accent:stageAccent,index:'01 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      if(j!=null||dashboard!=null)
+        AtlasLearningProgress(
+          title: tr('تقدمك الدراسي','Your progress'),
+          pointsLabel: tr('النقاط','Points'),
+          points: '${j?.displayedPoints??dashboard!.totalPoints}',
+          solvedLabel: tr('المحلولة','Solved'),
+          solved: j==null?'${dashboard!.solvedProblemsCount}':'${j.solvedProblems}/${j.totalProblems}',
+          progressLabel: tr('الإنجاز','Progress'),
+          progressValue: j==null?null:'${j.completionPercent}%',
+          fraction: j==null?null:j.completionPercent/100,
+          accent: stageAccent,
+        )
+      else MobilePanel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('تقدمك الدراسي','Your progress'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
-        const SizedBox(height:12),
-        if(j!=null||dashboard!=null)...[
-          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Expanded(child:_Metric(label:tr('النقاط','Points'),value:'${j?.displayedPoints??dashboard!.totalPoints}',color:gold,icon:Icons.star_rounded)),
-            Expanded(child:_Metric(label:tr('المحلولة','Solved'),value:j==null?'${dashboard!.solvedProblemsCount}':'${j.solvedProblems}/${j.totalProblems}',color:AppColors.success,icon:Icons.check_circle_outline_rounded)),
-            Expanded(child:_Metric(label:tr('الإنجاز','Progress'),value:j==null?'—':'${j.completionPercent}%',color:stageAccent,icon:Icons.insights_rounded)),
-          ]),
-          if(j!=null)...[const SizedBox(height:12),LearningProgressBar(value:j.completionPercent/100,height:6)],
-        ]else if(journeyState.isLoading||dashboardState.isLoading)
+        if(journeyState.isLoading||dashboardState.isLoading)
           Row(children:[const AppInlineLoader(size:18),const SizedBox(width:10),Expanded(child:Text(tr('جارٍ تحميل تقدمك…','Loading your progress…'),style:Theme.of(context).textTheme.bodySmall))])
         else
           TextButton.icon(onPressed:(){ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);},icon:const Icon(Icons.refresh),label:Text(tr('تعذّر تحميل التقدم · إعادة المحاولة','Progress unavailable · Retry'))),
-        if(j==null&&journeyState.hasError&&dashboard!=null)
-          TextButton(onPressed:()=>ref.invalidate(learningJourneyProvider),child:Text(tr('تحديث تقدم الصف','Refresh grade progress'))),
       ])),
-      AtlasHomePanel(accent:primary,index:'02 / ∞',
+      if(j==null&&journeyState.hasError&&dashboard!=null)
+        TextButton(onPressed:()=>ref.invalidate(learningJourneyProvider),child:Text(tr('تحديث تقدم الصف','Refresh grade progress'))),
+      MobilePanel(borderColor:primary,
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[
           Container(width:48,height:48,decoration:BoxDecoration(
@@ -196,7 +200,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ])),
       ]),
     ];
-    return MathBackground(showSymbols:true,child:SafeArea(bottom:false,child:RefreshIndicator(
+    return SafeArea(bottom:false,child:RefreshIndicator(
       onRefresh:()async{
         try{await Future.wait([ref.refresh(dashboardProvider.future),ref.refresh(learningJourneyProvider.future)]);}catch(_){}
         if(mounted){
@@ -206,19 +210,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(16,16,16,24),
         itemCount:sections.length,itemBuilder:(_,i)=>sections[i],separatorBuilder:(_,__)=>const SizedBox(height:16)),
-    )));
+    ));
   }
-}
-class _Metric extends StatelessWidget {
-  final String label,value;
-  final Color color;
-  final IconData? icon;
-  const _Metric({required this.label,required this.value,required this.color,this.icon});
-  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    if(icon!=null)...[Icon(icon,color:color,size:28),const SizedBox(height:6)],
-    Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(color:color,fontWeight:FontWeight.w900),softWrap:true),
-    Text(label,style:Theme.of(context).textTheme.labelSmall,maxLines:2),
-  ]);
 }
 class _TrainingScreen extends StatelessWidget {
   final LearningJourney journey;
