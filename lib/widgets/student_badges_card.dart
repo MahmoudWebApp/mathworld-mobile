@@ -173,7 +173,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
         final visible=ordered.skip((page-1)*5).take(5).map((b)=>b.key).toSet();
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           MobilePanel(child:Row(children:[
-            const MobileMedal(icon:Icons.emoji_events_rounded,earned:true,size:48),
+            MobileMedal(icon:Icons.emoji_events_rounded,earned:result.earnedCount>0,size:48),
             const SizedBox(width:12),
             Expanded(child:Text(ar?'الشارات المكتسبة':'Earned badges',style:Theme.of(context).textTheme.titleSmall)),
             Flexible(child:Directionality(textDirection:ui.TextDirection.ltr,child:Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)))),
