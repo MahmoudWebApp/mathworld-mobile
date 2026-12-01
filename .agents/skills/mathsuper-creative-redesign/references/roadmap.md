@@ -48,3 +48,6 @@ Native navigation and authoritative home progress ledger committed in PR #137, p
 
 ### M03-A progress (2026-12-01)
 Shared intrinsic-height topic cards and stage selector candidate committed; four narrow bilingual/light-dark widget tests authored. Previous M01/M02-A analyze, geometry and main Android build verified successful. New CI, actual device acceptance and remaining grade selection UX pending. Continue M05 and M07, then visual acceptance.
+
+### M05-A / M07-A progress (2026-12-01)
+Favorite removal, compact study collection surfaces and report math title rendering committed; two new tests authored. M03 height test failed in four cases despite successful analysis; header layout corrected without relaxing assertions, verification pending. Continue M06 and remaining M07/M08 after checking CI. No production release.
