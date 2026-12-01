@@ -54,7 +54,7 @@ class AtlasTopicCard extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: locked ? 156 : 0),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
