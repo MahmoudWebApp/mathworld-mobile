@@ -134,7 +134,7 @@ class StageCategoriesScreen extends ConsumerWidget {
       showSymbols: false,
       child: SafeArea(
         top: embedded,
-        bottom: false,
+        bottom: !embedded,
         child: accessState.when(
           loading: () => AppContentSkeleton(cards:true,count:4,title:stage.getName(localeCode),sectionTitle:localeCode=='ar'?'الفئات التعليمية':'Learning topics'),
           error: (error, __) => AppErrorView(
@@ -476,6 +476,8 @@ class _CategoryCard extends StatelessWidget {
         skillsLabel: localeCode == 'ar' ? 'عرض المهارات' : 'View skills',
         restartLabel: localeCode == 'ar' ? 'إعادة التدريب' : 'Restart practice',
         onOpen: noPublishedProblems || locked ? null : openQuestions,
+        onHeaderTap: noPublishedProblems && !locked ? () => showMathWorldNotice(context,
+          localeCode == 'ar' ? 'هذه الفئة لا تحتوي على مسائل منشورة بعد.' : 'This category has no published problems yet.', kind: MathWorldNoticeKind.info) : null,
         onSkills: onShowSkills, onRestart: onRestart,
       ),
     );
