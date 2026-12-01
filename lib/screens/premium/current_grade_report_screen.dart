@@ -17,6 +17,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 
 class CurrentGradeReportScreen extends ConsumerWidget {
@@ -77,7 +78,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
     final fraction=completion is num?(completion/100).clamp(0.0,1.0).toDouble():null;
     Widget tile(String label,Object? value,IconData icon,Color color)=>Container(
       padding:const EdgeInsets.all(12),
-      decoration:BoxDecoration(color:color.withValues(alpha:.07),borderRadius:BorderRadius.circular(12),border:Border.all(color:color.withValues(alpha:.2))),
+      decoration:BoxDecoration(color:colors.surface,border:Border(top:BorderSide(color:color,width:3),bottom:BorderSide(color:colors.outlineVariant))),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Icon(icon,color:color,size:20),const SizedBox(height:8),
         Text(value?.toString()??'—',style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:colors.onSurface)),
@@ -94,7 +95,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
     Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:24,bottom:12),child:MobileSectionTitle(title:title));
     return RefreshIndicator(onRefresh:onRefresh,child:ListView.builder(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),itemCount:categories.length+recent.length+6,itemBuilder:(context,i){
       if(i==0)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        MobilePanel(borderColor:accent.withValues(alpha:.3),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        AtlasHomePanel(accent:accent,index:'08 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(12)),child:Icon(Icons.school_outlined,color:accent)),const SizedBox(width:12),Expanded(child:Text(trackText(track,'Name',ar),style:theme.textTheme.titleLarge?.copyWith(color:accent,fontWeight:FontWeight.w800)))]),
           const SizedBox(height:20),
           Text(ar?'نسبة الإنجاز':'Completion',style:theme.textTheme.titleSmall),
@@ -128,7 +129,7 @@ class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
         final c=categories[i-2],mastery=c['MasteryPercent'];
         final attempts=trackNumber(c['Attempts']);
         final status=attempts==0?(ar?'لم تبدأ بعد':'Not started'):mastery is num&&mastery>=80?(ar?'نقطة قوة':'Strength'):(ar?'واصل التدريب':'Keep practicing');
-        return Padding(padding:const EdgeInsets.only(bottom:12),child:MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        return Padding(padding:const EdgeInsets.only(bottom:12),child:AtlasHomePanel(accent:accent,index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(trackText(c,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800))),const SizedBox(width:8),Icon(attempts==0?Icons.radio_button_unchecked:mastery is num&&mastery>=80?Icons.verified_outlined:Icons.auto_stories_outlined,color:attempts==0?colors.outline:mastery is num&&mastery>=80?AppColors.success:accent)]),
           const SizedBox(height:4),Text(status,style:theme.textTheme.bodySmall),
           if(mastery is num)...[const SizedBox(height:10),LearningProgressBar(value:(mastery/100).clamp(0.0,1.0).toDouble(),height:6),const SizedBox(height:4)],
