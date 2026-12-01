@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/premium_analytics_provider.dart';
+import '../../providers/premium_reports_provider.dart';
 import '../../providers/premium_gift_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../services/premium_gift_service.dart';
@@ -68,6 +69,7 @@ class _PremiumGiftRedeemScreenState
       // Refresh all subscription and inbox surfaces after server redemption.
       ref.invalidate(studentPremiumProvider);
       ref.invalidate(stageCategoryAccessProvider);
+      ref.invalidate(currentGradeReportProvider);
       ref.invalidate(premiumAnalyticsProvider);
       ref.invalidate(notificationInboxProvider);
       ref.invalidate(dashboardProvider);
