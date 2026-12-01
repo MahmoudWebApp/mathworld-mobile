@@ -57,3 +57,6 @@ Achievement state tiles, narrow-friendly leaderboard and red daily challenge pro
 
 ### M07-B progress (2026-12-01)
 Report, exam and certificate candidate refinements committed with report math and metric tests. Previous M06-A geometry, stage, navigation and main Android CI verified successful. Latest CI and physical acceptance pending; same-scope cross-platform report value comparison remains open. Next M08/M09, then final review; no production release.
+
+### M08-A progress (2026-12-01)
+Aligned mobile plan catalogue with web; corrected Excel copy, added existing PDF/Word and challenge benefits, preserved conditional exams and current routes. Five authored tests pending CI. Previous M07-B all five CI workflows passed. Continue M09/M10 and remaining B01 before acceptance; no release.
