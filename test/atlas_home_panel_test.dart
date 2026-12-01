@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
+import 'package:mathworld_mobile/widgets/atlas_auth_panel.dart';
 import 'package:mathworld_mobile/widgets/atlas_plan_comparison.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
 import 'package:mathworld_mobile/widgets/atlas_achievement_tile.dart';
@@ -418,6 +419,44 @@ void main() {
         expect(find.text(premiumPlanFeatures(examsEnabled:true).singleWhere((f)=>f.id=='exams').label(ar)),
           ar?findsOneWidget:findsNothing);
         expect(find.text(premiumPlanFeatures(examsEnabled:false).singleWhere((f)=>f.id=='documents').label(ar)),findsOneWidget);
+        expect(tester.takeException(),isNull);
+      });
+    }
+  }
+
+  for(final direction in TextDirection.values){
+    for(final brightness in Brightness.values){
+      testWidgets('Account panel keeps form reachable with narrow keyboard viewport $direction $brightness',(tester)async{
+        tester.view.physicalSize=const Size(320,480);
+        tester.view.devicePixelRatio=1;
+        tester.view.viewInsets=const FakeViewPadding(bottom:180);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetViewInsets);
+        final ar=direction==TextDirection.rtl;
+        var submitted=0;
+        await tester.pumpWidget(MaterialApp(
+          theme:ThemeData(brightness:brightness),
+          home:Builder(builder:(context)=>MediaQuery(
+            data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.3),disableAnimations:true),
+            child:Directionality(textDirection:direction,child:Scaffold(
+              body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:
+                AtlasAuthPanel(title:ar?'تسجيل الدخول':'Sign in',subtitle:ar?'أهلاً بك مجدداً':'Welcome back',
+                  child:Column(children:[
+                    const TextField(decoration:InputDecoration(labelText:'Email')),
+                    const TextField(obscureText:true,decoration:InputDecoration(labelText:'Password')),
+                    FilledButton(onPressed:()=>submitted++,child:Text(ar?'متابعة':'Continue')),
+                  ]))),
+              ),
+            )),
+          )),
+        ));
+        await tester.pumpAndSettle();
+        final action=find.text(ar?'متابعة':'Continue');
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        await tester.tap(action);
+        expect(submitted,1);
         expect(tester.takeException(),isNull);
       });
     }
