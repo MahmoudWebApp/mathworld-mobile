@@ -29,8 +29,8 @@ class AtlasMobileNavigation extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: IntrinsicHeight(child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var index = 0; index < destinations.length; index++)
                 Expanded(
@@ -54,10 +54,15 @@ class AtlasMobileNavigation extends StatelessWidget {
                               child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  gradient: index == selectedIndex ? AppGradients.primary : null,
+                              TweenAnimationBuilder<double>(
+                                tween: Tween<double>(end: index == selectedIndex ? 1 : 0),
+                                duration: duration,
+                                curve: Curves.easeOutCubic,
+                                builder: (context, value, _) => SizedBox(height: 3,
+                                  child: Align(alignment: AlignmentDirectional.centerStart,
+                                    child: FractionallySizedBox(widthFactor: value, heightFactor: 1,
+                                      child: const DecoratedBox(decoration: BoxDecoration(gradient: AppGradients.primary))),
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -89,7 +94,7 @@ class AtlasMobileNavigation extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
+          )),
         ),
       ),
     );
