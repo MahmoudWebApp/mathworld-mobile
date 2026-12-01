@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
+import 'package:mathworld_mobile/widgets/atlas_topic_card.dart';
+import 'package:mathworld_mobile/widgets/locked_category_overlay.dart';
 import 'package:mathworld_mobile/widgets/atlas_mobile_navigation.dart';
 import 'package:mathworld_mobile/widgets/atlas_learning_progress.dart';
 import 'package:mathworld_mobile/widgets/practice_collection_header.dart';
@@ -245,4 +247,54 @@ void main() {
     expect(find.text('0%'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final direction in TextDirection.values) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Compact topic actions at 320px $direction $brightness', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final ar = direction == TextDirection.rtl;
+        var opens = 0, skills = 0, resets = 0, upgrades = 0;
+        final name = ar ? 'المعادلات والمتباينات الخطية وتطبيقاتها' : 'Linear equations and inequalities with applications';
+        final open = ar ? 'عرض المسائل' : 'View questions';
+        final skill = ar ? 'عرض المهارات' : 'View skills';
+        final reset = ar ? 'إعادة التدريب' : 'Restart practice';
+        Widget card(bool locked) => AtlasTopicCard(
+          artwork: const Icon(Icons.calculate_outlined), accent: Colors.deepPurple,
+          title: name, count: ar ? '20 مسألة' : '20 problems',
+          progressLabel: '20/20', progress: 1, locked: locked,
+          openLabel: open, skillsLabel: skill, restartLabel: reset,
+          onOpen: () => opens++, onSkills: () => skills++, onRestart: () => resets++,
+        );
+        await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: Builder(builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: Directionality(textDirection: direction, child: Scaffold(
+              body: ListView(padding: const EdgeInsets.all(16), children: [
+                card(false),
+                const SizedBox(height: 12),
+                LockedCategoryCard(locked: true, arabic: ar, name: name,
+                  onUpgrade: () => upgrades++, child: card(true)),
+              ]),
+            )),
+          )),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(AtlasTopicCard).first).height, lessThan(325));
+        await tester.tap(find.text(open));
+        await tester.tap(find.byTooltip(skill));
+        await tester.tap(find.byTooltip(reset));
+        final upgrade = find.text(ar ? 'ترقية الحساب' : 'Upgrade account');
+        await tester.ensureVisible(upgrade);
+        await tester.tap(upgrade);
+        await tester.pumpAndSettle();
+        expect([opens, skills, resets, upgrades], [1, 1, 1, 1]);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
