@@ -14,7 +14,7 @@ class MobilePanel extends StatelessWidget {
     decoration:BoxDecoration(color:gradient==null?Theme.of(context).colorScheme.surface:null,gradient:gradient,
       border:Border.all(color:borderColor??(Theme.of(context).brightness==Brightness.dark?AppColors.darkBorder:AppColors.lightBorder)),
       borderRadius:AtlasGeometryTokens.surfaceRadius),
-    child:Padding(padding:padding,child:child),
+    child:Material(type:MaterialType.transparency,child:Padding(padding:padding,child:child)),
   );
 }
 /// Animated brand heading reserved for prominent page titles.
