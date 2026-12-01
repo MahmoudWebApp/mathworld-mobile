@@ -81,6 +81,17 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   );
 });
 
+/// Cache identity for private student reads. An incomplete/expired session
+/// must not reuse an earlier student's report or list data.
+typedef StudentReadScope = ({int? id,int? stage,String? plan,String? role});
+final studentReadScopeProvider = Provider<StudentReadScope>((ref) {
+  return ref.watch(authProvider.select((s) {
+    final user=s.isAuthenticated?s.user:null;
+    return (id:user?.id,stage:user?.currentStageId,
+        plan:user?.subscriptionType,role:user?.role.toLowerCase());
+  }));
+});
+
 /// Manages authentication and reacts to centralized 401 session events.
 class AuthNotifier extends StateNotifier<AuthState>
     with WidgetsBindingObserver {
@@ -291,6 +302,7 @@ class AuthNotifier extends StateNotifier<AuthState>
         _ref.invalidate(learningJourneyProvider);
         _ref.invalidate(problemsProvider);
         _ref.invalidate(problemDetailsProvider);
+        _ref.invalidate(currentGradeReportProvider);
         _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);
@@ -328,6 +340,7 @@ class AuthNotifier extends StateNotifier<AuthState>
       _ref.invalidate(errorNotebookProvider);
       _ref.invalidate(favoritesProvider);
       _ref.invalidate(solvedProvider);
+      _ref.invalidate(currentGradeReportProvider);
       _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);
@@ -414,6 +427,7 @@ class AuthNotifier extends StateNotifier<AuthState>
     _ref.invalidate(studentPremiumProvider);
     _ref.invalidate(stageCategoryAccessProvider);
     _ref.invalidate(notificationInboxProvider);
+    _ref.invalidate(currentGradeReportProvider);
     _ref.invalidate(premiumAnalyticsProvider);
         _ref.invalidate(filteredPremiumAnalyticsProvider);
         _ref.invalidate(premiumProgressReportProvider);

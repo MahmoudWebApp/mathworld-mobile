@@ -12,6 +12,7 @@ import 'daily_challenge_provider.dart';
 import 'leaderboard_provider.dart';
 import 'learning_journey_provider.dart';
 import 'premium_analytics_provider.dart';
+import 'premium_reports_provider.dart';
 import 'student_badges_provider.dart';
 import 'learning_provider.dart';
 import 'problems_provider.dart';
@@ -109,6 +110,7 @@ final problemDetailsProvider = StateNotifierProvider.autoDispose
         // Update stage progress and category completion immediately after
         // a successful submission, without a manual app restart.
         ref.invalidate(solvedProvider);
+        ref.invalidate(favoritesProvider);
         ref.invalidate(dashboardProvider);
         // A successful API submission changes the stage rankings, journey,
         // achievements and today's solved state. Refresh these even when the
@@ -117,6 +119,7 @@ final problemDetailsProvider = StateNotifierProvider.autoDispose
         ref.invalidate(learningJourneyProvider);
         ref.invalidate(dailyChallengeProvider);
         ref.invalidate(studentBadgesProvider);
+        ref.invalidate(currentGradeReportProvider);
         ref.invalidate(premiumAnalyticsProvider);
         ref.invalidate(problemsProvider);
         ref.invalidate(errorNotebookProvider);

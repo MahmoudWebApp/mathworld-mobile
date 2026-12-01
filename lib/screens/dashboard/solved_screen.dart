@@ -17,6 +17,7 @@ import '../../providers/daily_challenge_provider.dart';
 import '../../providers/student_badges_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../providers/premium_analytics_provider.dart';
+import '../../providers/premium_reports_provider.dart';
 import '../../core/network/api_envelope.dart';
 import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/app_states.dart';
@@ -68,6 +69,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
       ref.invalidate(learningJourneyProvider);ref.invalidate(dashboardProvider);
       ref.invalidate(errorNotebookProvider);ref.invalidate(problemsProvider);
       ref.invalidate(dailyChallengeProvider);ref.invalidate(studentBadgesProvider);
+      ref.invalidate(currentGradeReportProvider);
       ref.invalidate(premiumAnalyticsProvider);ref.invalidate(filteredPremiumAnalyticsProvider);ref.invalidate(leaderboardProvider);
       setState(()=>_page=1);
       showMathWorldNotice(context,ar?'تمت إعادة التدريب.':'Practice restarted.',kind:MathWorldNoticeKind.success);
@@ -93,7 +95,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
             loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem),
             error: (error, __) => AppErrorView(
               message: localizedErrorMessage(error),
-              onRetry: () => ref.invalidate(solvedProvider),
+              onRetry: () => ref.invalidate(solvedProvider(_page)),
             ),
             data: (result) {
             final items=result.problems;

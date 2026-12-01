@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/constants.dart';
 import 'auth_provider.dart';
@@ -53,12 +55,28 @@ final errorNotebookProvider = StateNotifierProvider.autoDispose<
     settingsProvider.select((settings) => settings.languageCode),
   );
 
-  final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,plan:s.user?.subscriptionType)));
-  return ErrorNotebookNotifier(
-    stageId:account.id==null?null:account.stage,
+  final account=ref.watch(studentReadScopeProvider);
+  final notifier = ErrorNotebookNotifier(
+    stageId:account.id==null||account.role!='student'?null:account.stage,
     repository: ref.watch(problemsRepositoryProvider),
     languageCode: languageCode,
   );
+  // Retain successful private data only for its remaining short freshness
+  // window. Account/plan/language changes and explicit invalidation dispose it.
+  final lease = ref.keepAlive();
+  Timer? expiry;
+  ref.onCancel(() {
+    expiry?.cancel();
+    final remaining = notifier.remainingReuseTime;
+    if (remaining <= Duration.zero) {
+      lease.close();
+    } else {
+      expiry = Timer(remaining, lease.close);
+    }
+  });
+  ref.onResume(() => expiry?.cancel());
+  ref.onDispose(() => expiry?.cancel());
+  return notifier;
 });
 
 /// Coordinates loading, filtering, archiving, and restoring notebook items.
@@ -67,9 +85,23 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
   final String _languageCode;
   final int? stageId;
   int _loadRevision = 0;
+  Future<void>? _pendingLoad;
+  ({bool archived,bool due,int page})? _pendingKey;
   // Cache only within this authenticated, stage/language-scoped notifier.
   final Map<({bool archived,bool due,int page}),({List<ErrorNotebookProblem> items,int total,int dueCount,DateTime at})> _pages = {};
   ({bool archived,bool due,int page}) get _key => (archived:state.includeArchived,due:state.dueOnly,page:state.page);
+
+  static const _cacheLifetime = Duration(seconds: 30);
+
+  Duration get remainingReuseTime {
+    if (!mounted || _pendingLoad != null || !state.problems.hasValue) {
+      return Duration.zero;
+    }
+    final page = _pages[_key];
+    if (page == null) return Duration.zero;
+    final remaining = _cacheLifetime - DateTime.now().difference(page.at);
+    return remaining > Duration.zero ? remaining : Duration.zero;
+  }
 
   ErrorNotebookNotifier({
     required ProblemsRepository repository,
@@ -81,11 +113,28 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
     load();
   }
 
-  Future<void> load({bool retainVisible = false,bool allowCached = false}) async {
-    final revision = ++_loadRevision;
+  Future<void> load({bool retainVisible = false, bool allowCached = false,
+      bool force = false}) {
+    if (!mounted) return Future<void>.value();
     final key = _key;
+    final active = _pendingLoad;
+    if (!force && active != null && _pendingKey == key) return active;
+    final future = _load(key, retainVisible: retainVisible, allowCached: allowCached);
+    _pendingKey = key;
+    _pendingLoad = future;
+    return future.whenComplete(() {
+      if (identical(_pendingLoad, future)) {
+        _pendingLoad = null;
+        _pendingKey = null;
+      }
+    });
+  }
+
+  Future<void> _load(({bool archived,bool due,int page}) key,
+      {required bool retainVisible, required bool allowCached}) async {
+    final revision = ++_loadRevision;
     final cached = _pages[key];
-    if(allowCached && cached!=null && DateTime.now().difference(cached.at)<const Duration(seconds:30)){
+    if(allowCached && cached!=null && DateTime.now().difference(cached.at)<_cacheLifetime){
       state=state.copyWith(problems:AsyncValue.data(cached.items),total:cached.total,dueCount:cached.dueCount);
       return;
     }
@@ -171,7 +220,7 @@ class ErrorNotebookNotifier extends StateNotifier<ErrorNotebookState> {
           dueCount:wasDue?(state.dueCount-1).clamp(0,state.dueCount).toInt():state.dueCount,
         );
       }
-      await load(retainVisible: true);
+      await load(retainVisible: true, force: true);
     } finally {
       if (mounted) {
         final nextBusy = {...state.busyProblemIds}..remove(problemId);

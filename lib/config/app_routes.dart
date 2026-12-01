@@ -6,7 +6,6 @@ import '../screens/auth/register_screen.dart';
 import '../screens/dashboard/error_notebook_screen.dart';
 import '../screens/dashboard/solved_screen.dart';
 import '../screens/dashboard/leaderboard_screen.dart';
-import '../screens/dashboard/premium_analytics_screen.dart';
 import '../screens/main/main_shell.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../screens/problems/problem_details_screen.dart';
@@ -41,6 +40,8 @@ class AppRoutes {
   static const String premiumCheckout = '/premium-checkout';
 
   static Map<String, WidgetBuilder> getRoutes() {
+    Widget currentGradeReport(BuildContext _) =>
+        StudentOnboardingGate(child: const CurrentGradeReportScreen());
     return {
       splash: (_) => const SplashScreen(),
       login: (_) => const LoginScreen(),
@@ -55,9 +56,10 @@ class AppRoutes {
       problemDetails: (_) => StudentOnboardingGate(child: const ProblemDetailsScreen()),
       privacy: (_) => const PrivacyScreen(),
       notifications: (_) => StudentOnboardingGate(child: const NotificationsScreen()),
-      premiumAnalytics: (_) => StudentOnboardingGate(child: const PremiumAnalyticsScreen()),
+      // Keep old deep links, but never open the obsolete personal report.
+      premiumAnalytics: currentGradeReport,
       premiumBenefits: (_) => StudentOnboardingGate(child: const PremiumBenefitsScreen()),
-      premiumReport: (_) => StudentOnboardingGate(child: const CurrentGradeReportScreen()),
+      premiumReport: currentGradeReport,
       premiumGiftRedeem: (_) => StudentOnboardingGate(child: const PremiumGiftRedeemScreen()),
       // Preserve old deep links but never expose unavailable checkout pricing.
       premiumCheckout: (_) => StudentOnboardingGate(child: const PremiumBenefitsScreen()),

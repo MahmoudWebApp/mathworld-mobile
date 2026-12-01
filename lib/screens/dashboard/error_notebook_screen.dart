@@ -108,7 +108,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
   ) {
     if (problems.isEmpty) {
       return RefreshIndicator(
-                        onRefresh: notifier.load,
+                        onRefresh: () => notifier.load(retainVisible: true),
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -129,7 +129,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
     }
 
                     return RefreshIndicator(
-                      onRefresh: notifier.load,
+                      onRefresh: () => notifier.load(retainVisible: true),
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(
@@ -154,7 +154,9 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                                   'problemId': problem.id,
                                   'retry': true,
                                 },
-                              ).then((_) => notifier.load());
+                              );
+                              // Confirmed answers already invalidate the notebook.
+                              // A simple return must not reload a disposed notifier.
                             },
                           );
                         },

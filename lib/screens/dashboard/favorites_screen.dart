@@ -41,7 +41,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           loading: () => AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem,title:embedded?'favorites'.tr():null),
           error: (error, __) => AppErrorView(
             message: localizedErrorMessage(error),
-            onRetry: () => ref.invalidate(favoritesProvider),
+            onRetry: () => ref.invalidate(favoritesProvider(_page)),
           ),
           data: (result) {
             final items=result.problems;

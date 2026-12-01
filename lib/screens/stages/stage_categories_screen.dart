@@ -25,6 +25,7 @@ import '../../providers/learning_provider.dart';
 import '../../providers/daily_challenge_provider.dart';
 import '../../providers/student_badges_provider.dart';
 import '../../providers/premium_analytics_provider.dart';
+import '../../providers/premium_reports_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../utils/category_grid_layout.dart';
 import '../../utils/layout_utils.dart';
@@ -112,6 +113,7 @@ class StageCategoriesScreen extends ConsumerWidget {
         ref.invalidate(problemsProvider);
         ref.invalidate(dailyChallengeProvider);
         ref.invalidate(studentBadgesProvider);
+        ref.invalidate(currentGradeReportProvider);
         ref.invalidate(premiumAnalyticsProvider);
         ref.invalidate(filteredPremiumAnalyticsProvider);
         ref.invalidate(leaderboardProvider);

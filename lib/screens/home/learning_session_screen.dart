@@ -4,6 +4,12 @@ import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors/app_exception.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/premium_reports_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../../providers/user_lists_provider.dart';
+import '../../providers/learning_tracks_provider.dart';
+import '../../providers/dashboard_provider.dart';
+import '../../providers/learning_journey_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../services/learning_session_api.dart';
 import '../../widgets/rich_math_text.dart';
@@ -61,7 +67,15 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
     setState((){_busy=true;_error=false;});
     _pending??={'RequestId':sessionRequestId(),'Position':s['Completed'],'ProblemId':q['Id'],'SelectedOptionId':_selected};
     try{final value=await _api.answer(sessionText(s,'Id'),_pending!);
-      if(!mounted||!_sameUser)return;setState((){_result=value;_pending=null;});}
+      if(!mounted||!_sameUser)return;setState((){_result=value;_pending=null;});
+      ref.invalidate(currentGradeReportProvider);
+      ref.invalidate(errorNotebookProvider);
+      ref.invalidate(solvedProvider);
+      ref.invalidate(favoritesProvider);
+      ref.invalidate(trackProgressProvider);
+      ref.invalidate(trackPracticeProvider);
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(learningJourneyProvider);}
     on AppException catch(e){if(mounted&&_sameUser)setState((){_error=true;if([400,403,409].contains(e.statusCode))_pending=null;});}
     catch(_){if(mounted&&_sameUser)setState(()=>_error=true);}
     finally{if(mounted)setState(()=>_busy=false);}
