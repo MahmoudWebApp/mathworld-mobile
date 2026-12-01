@@ -66,3 +66,5 @@ Shared account panel, compact settings and activation screen refinements committ
 
 ### M10-A progress (2026-12-01)
 Native finite press/indicator and settled wordmark implemented, four motion/state tests authored. No measured frame-performance or latest CI claim. Next complete B01 and comprehensive M11 acceptance; M12 remains approval-gated.
+
+M11-C: candidate CI verified, signed app job skipped (release remains gated), separate Android test build passed. Offline report scope audit identifies differing endpoint contracts; physical-device and same-scope report evidence remains pending. See device-acceptance.md. No release.
