@@ -2,7 +2,7 @@ import 'dart:async';
 import 'app_states.dart';
 import 'locked_category_overlay.dart';
 import 'mobile_section.dart';
-import 'atlas_home_panel.dart';
+import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
 import 'problem_card.dart';
@@ -114,8 +114,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
     if(selected&&!widget.selectionOnly)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar));
     return ListView(padding:const EdgeInsets.all(16),children:[
       Text(ar?'اختر الصف أو المستوى':'Choose grade or level',style:Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height:8),
-      const SizedBox(height:4),
+      const SizedBox(height:12),
       for(final track in widget.catalog.items) Card(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkSurface : AppColors.lightSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.stageForOrder(widget.stageId).withValues(alpha: .4))), child:ListTile(
         title:Text(trackText(track,'Name',ar)),
         subtitle:Text('${trackNumber(track['ProblemsCount'])} ${ar?'مسألة':'problems'}${track['FreeProblemsCount']!=null&&trackNumber(track['FreeProblemsCount'])==0?'\n${ar?'التدريب لمشتركي Premium':'Premium practice only'}':''}'),
@@ -232,44 +231,56 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
             else const AppLoadingView(mode:AppLoadingMode.section)
-          else AtlasHomePanel(accent:accent,index:'02 / ∞',child:Column(children:[
+          else MobilePanel(borderColor:accent,child:Column(children:[
             Row(children:[Expanded(child:Text(ar?'التقدم':'Progress')),Text('${trackNumber(p['Solved'])}/${trackNumber(p['ProblemsCount'])} · ${percent.toStringAsFixed(1)}%',style:TextStyle(color:accent,fontWeight:FontWeight.w700))]),
             const SizedBox(height:8),LearningProgressBar(value:percent/100,height:6),
           ])),
           if(!detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id))
             Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(track,'Name',ar)),icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب الصف':'Restart grade practice'))),
-          const SizedBox(height:16),MobileSectionTitle(title:ar?'الفئات التعليمية':'Learning topics'),
+          const SizedBox(height:4),
         ]))),
         if(ordered.isEmpty)SliverToBoxAdapter(child:AppEmptyView(icon:Icons.category_outlined,title:ar?'لا توجد فئات منشورة':'No published categories',action:TextButton(onPressed:reload,child:Text(ar?'تحديث':'Refresh'))))
         else SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverLayoutBuilder(builder:(context,constraints){
-          final scale=MediaQuery.textScalerOf(context).scale(14)/14;
-          final columns=constraints.crossAxisExtent<340||scale>1.2?1:constraints.crossAxisExtent>=700?3:2;
-          return SliverGrid(delegate:SliverChildBuilderDelegate((context,i){
-            final c=ordered[i],s=stats[trackNumber(ordered[i]['Id'])];
-            final locked=s?['IsLocked'];final count=trackNumber(c['ProblemsCount']);final solved=trackNumber(s?['Solved']);
-            return LockedCategoryCard(locked:locked==true,accent:accent,arabic:ar,name:trackText(c,'Name',ar),onUpgrade:()=>open(c),child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:locked==false?()=>open(c):null,child:DecoratedBox(decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,border:Border(top:BorderSide(color:accent,width:3),bottom:BorderSide(color:Theme.of(context).colorScheme.outlineVariant))),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Row(children:[_TrackTopicIcon(categoryId:trackNumber(c['Id']),value:c['Icon']?.toString()??'',accent:accent),const Spacer(),
-                if(locked==true)Icon(Icons.lock_outline,color:AppColors.pointsGold(context),size:18)
-                else if(showFreeLabels && locked==false && c['IsFree']==true)Text(ar?'مجاني':'Free',style:const TextStyle(color:AppColors.success,fontSize:11,fontWeight:FontWeight.w700)),
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final width = constraints.crossAxisExtent;
+          final columns = scale > 1.3 ? 1 : width >= 980 ? 3 : width >= 600 ? 2 : 1;
+          Widget topic(int i) {
+            final c = ordered[i], s = stats[trackNumber(ordered[i]['Id'])];
+            final locked = s?['IsLocked'];
+            final count = trackNumber(c['ProblemsCount']);
+            final solved = trackNumber(s?['Solved']);
+            return LockedCategoryCard(
+              locked: locked == true, accent: accent, arabic: ar,
+              name: trackText(c,'Name',ar), onUpgrade: () => open(c),
+              child: AtlasTopicCard(
+                artwork: _TrackTopicIcon(categoryId:trackNumber(c['Id']),value:c['Icon']?.toString()??'',accent:accent),
+                accent: accent, title: trackText(c,'Name',ar), count: '$count ${ar?'مسألة':'problems'}',
+                locked: locked == true,
+                status: showFreeLabels && locked == false && c['IsFree'] == true ? (ar?'مجاني':'Free') : null,
+                progressLabel: s == null ? null : '$solved/$count',
+                progress: s == null ? null : count > 0 ? solved/count : 0.0,
+                openLabel: ar?'عرض المسائل':'View questions',
+                skillsLabel: ar?'عرض المهارات':'View skills',
+                restartLabel: ar?'إعادة تدريب الفئة':'Restart topic',
+                onOpen: locked == false ? () => open(c) : null,
+                onSkills: () => skills(c),
+                onRestart: !detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id,categoryId:trackNumber(c['Id']))&&!_resetting
+                  ? () => _reset(trackNumber(p?['StageId']),trackText(c,'Name',ar),categoryId:trackNumber(c['Id'])) : null,
+              ),
+            );
+          }
+          return SliverList(delegate: SliverChildBuilderDelegate((context, row) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (var col = 0; col < columns; col++) ...[
+                  if (col > 0) const SizedBox(width: 12),
+                  Expanded(child: row * columns + col < ordered.length
+                    ? topic(row * columns + col) : const SizedBox.shrink()),
+                ],
               ]),
-              const SizedBox(height:8),
-              Text(trackText(c,'Name',ar),maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleSmall?.copyWith(color:accent,fontWeight:FontWeight.w800)),
-              const SizedBox(height:5),
-              Text('${count} ${ar?'مسألة':'problems'}',style:Theme.of(context).textTheme.bodySmall),
-              const Spacer(),
-              if(s!=null)...[
-                Text('$solved/$count',style:Theme.of(context).textTheme.labelSmall),
-                const SizedBox(height:4),LearningProgressBar(value:count>0?solved/count:0.0),
-              ]else const SizedBox(height:18),
-              const SizedBox(height:6),
-              Row(children:[
-                Expanded(child:TextButton(style:TextButton.styleFrom(foregroundColor:accent,padding:EdgeInsets.zero),onPressed:locked==null?null:()=>open(c),child:Text(locked==true?(ar?'ترقية':'Upgrade'):(ar?'المسائل':'Problems'),maxLines:1,overflow:TextOverflow.ellipsis))),
-                IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'عرض المهارات':'View skills',onPressed:()=>skills(c),icon:Icon(Icons.list_alt_outlined,color:accent,size:20)),
-                if(!detail.isLoading&&!detail.hasError&&!progress.isLoading&&!progress.hasError&&canRestartTrackPractice(d,p,id,categoryId:trackNumber(c['Id'])))
-                  IconButton(visualDensity:VisualDensity.compact,tooltip:ar?'إعادة تدريب الفئة':'Restart topic',onPressed:_resetting?null:()=>_reset(trackNumber(p?['StageId']),trackText(c,'Name',ar),categoryId:trackNumber(c['Id'])),icon:Icon(Icons.restart_alt,color:accent,size:20)),
-              ]),
-            ])))));
-          },childCount:ordered.length),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:columns,crossAxisSpacing:12,mainAxisSpacing:12,mainAxisExtent:250*scale.clamp(1.0,1.8).toDouble()));
+            );
+          }, childCount: (ordered.length + columns - 1) ~/ columns));
         })),
       ],
     ));
