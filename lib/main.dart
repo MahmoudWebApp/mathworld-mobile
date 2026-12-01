@@ -11,6 +11,7 @@ import 'config/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
 import 'services/hive_service.dart';
+import 'widgets/mobile_release_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,14 +76,12 @@ class MyApp extends ConsumerWidget {
       locale: context.locale,
       // An unmistakable in-app marker for dedicated staging APKs.
       // Standard Android, iOS and release builds remain unchanged.
-      builder: const bool.fromEnvironment('MATHWORLD_QA_BUILD', defaultValue: false)
-          ? (context, child) => Banner(
-                message: 'QA',
-                location: BannerLocation.topEnd,
-                color: Colors.deepOrange,
-                child: child ?? const SizedBox.shrink(),
-              )
-          : null,
+      builder: (context, child) {
+        final gated=MobileReleaseGate(child:child??const SizedBox.shrink());
+        return const bool.fromEnvironment('MATHWORLD_QA_BUILD',defaultValue:false)
+          ? Banner(message:'QA',location:BannerLocation.topEnd,color:Colors.deepOrange,child:gated)
+          : gated;
+      },
       debugShowCheckedModeBanner: false,
     );
   }
