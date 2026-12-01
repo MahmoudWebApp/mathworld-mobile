@@ -18,6 +18,7 @@ import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/math_background.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
@@ -184,7 +185,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
-          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'12 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
             if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble(),height:8)],
@@ -206,7 +207,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ]else...[
 
             if(q!=null)...[
-              MobilePanel(child:RichMathText(text:name(q,'QuestionText'))),
+              AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'',showConstruction:false,child:RichMathText(text:name(q,'QuestionText'))),
               const SizedBox(height:16),
               for(final o in rows(q['Options']))Card(child:ListTile(selected:chosen==o['Id'],leading:Icon(chosen==o['Id']?Icons.radio_button_checked:Icons.radio_button_unchecked),title:RichMathText(text:o['LatexCode'].toString(),assumeMath:true),onTap:busy?null:()=>setState(()=>chosen=(o['Id'] as num).toInt()))),
               const SizedBox(height:16),
@@ -220,7 +221,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             TextButton(onPressed:busy?null:()=>abandon(e['Id'].toString()),child:Text(tr('إلغاء الامتحان','Abandon exam'))),
           ],
         ]else if(!showHistory&&premium&&s!=null)...[
-          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'12 / ∞',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleLarge),
           const SizedBox(height:16),
           DropdownButtonFormField<int>(initialValue:category,isExpanded:true,decoration:InputDecoration(labelText:tr('نطاق الامتحان','Exam scope')),items:[
