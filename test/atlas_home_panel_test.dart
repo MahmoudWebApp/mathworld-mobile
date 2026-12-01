@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/atlas_home_panel.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
+import 'package:mathworld_mobile/widgets/atlas_mobile_navigation.dart';
+import 'package:mathworld_mobile/widgets/atlas_learning_progress.dart';
 import 'package:mathworld_mobile/widgets/practice_collection_header.dart';
 
 void main() {
@@ -170,4 +172,77 @@ void main() {
       }
     }
   }
+
+  for (final direction in TextDirection.values) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Atlas home progress and navigation at 320px $direction $brightness', (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(bottom: 32);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPadding);
+        final ar = direction == TextDirection.rtl;
+        final labels = ar
+            ? ['الرئيسية', 'فئات المرحلة', 'المفضلة', 'الإعدادات']
+            : ['Home', 'Stage categories', 'Favorites', 'Settings'];
+        var selected = 0;
+        await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: Builder(builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3), disableAnimations: true),
+            child: Directionality(
+              textDirection: direction,
+              child: StatefulBuilder(builder: (context, setState) => Scaffold(
+                body: SingleChildScrollView(child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: AtlasLearningProgress(
+                    title: ar ? 'تقدمك الدراسي' : 'Your progress',
+                    pointsLabel: ar ? 'النقاط' : 'Points',
+                    points: '70',
+                    solvedLabel: ar ? 'المحلولة' : 'Solved',
+                    solved: '7/142',
+                    progressLabel: ar ? 'الإنجاز' : 'Progress',
+                    progressValue: '5%',
+                    fraction: .05,
+                    accent: Colors.deepPurple,
+                  ),
+                )),
+                bottomNavigationBar: AtlasMobileNavigation(
+                  selectedIndex: selected,
+                  onSelected: (index) => setState(() => selected = index),
+                  destinations: [
+                    for (var i = 0; i < labels.length; i++)
+                      NavigationDestination(icon: const Icon(Icons.circle_outlined), selectedIcon: const Icon(Icons.circle), label: labels[i]),
+                  ],
+                ),
+              )),
+            ),
+          )),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text('70'), findsOneWidget);
+        expect(find.text('7/142'), findsOneWidget);
+        expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value, .05);
+        for (var i = 0; i < labels.length; i++) {
+          final destination = find.text(labels[i]);
+          expect(tester.getRect(destination).bottom, lessThanOrEqualTo(608));
+          await tester.tap(destination);
+          await tester.pumpAndSettle();
+          expect(selected, i);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('Unknown grade completion is not labeled as zero percent', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AtlasLearningProgress(
+      title: 'Your progress', pointsLabel: 'Points', points: '70', solvedLabel: 'Solved',
+      solved: '7', progressLabel: 'Progress', progressValue: null, fraction: null, accent: Colors.deepPurple,
+    ))));
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('0%'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
