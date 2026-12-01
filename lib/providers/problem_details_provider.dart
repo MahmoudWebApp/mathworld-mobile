@@ -110,6 +110,7 @@ final problemDetailsProvider = StateNotifierProvider.autoDispose
         // Update stage progress and category completion immediately after
         // a successful submission, without a manual app restart.
         ref.invalidate(solvedProvider);
+        ref.invalidate(favoritesProvider);
         ref.invalidate(dashboardProvider);
         // A successful API submission changes the stage rankings, journey,
         // achievements and today's solved state. Refresh these even when the
