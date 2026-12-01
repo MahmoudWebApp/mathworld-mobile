@@ -10,7 +10,7 @@ import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/mobile_section.dart';
+import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
@@ -90,20 +90,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: MobilePanel(
-                  gradient: Theme.of(context).brightness == Brightness.dark
-                      ? AppGradients.darkHero : AppGradients.lightHero,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                child: AtlasHomePanel(
+                  accent: Theme.of(context).colorScheme.primary,
+                  index: '01 / ∞',
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Center(child: BrandMark(size: 82)),
+                        const Align(alignment: AlignmentDirectional.centerStart,child: BrandMark(size: 82)),
                         const SizedBox(height: AppSpacing.xl),
                         Text(
                           'login_title'.tr(),
-                          textAlign: TextAlign.center,
+                          textAlign: TextAlign.start,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: AppSpacing.sm),
