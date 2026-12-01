@@ -7,8 +7,7 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/atlas_home_panel.dart';
-import '../../widgets/brand_logo.dart';
+import '../../widgets/atlas_auth_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/social_sign_in_buttons.dart';
@@ -77,34 +76,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: MathBackground(
-        showSymbols: true,
+        showSymbols: false,
         child: SafeArea(
           top: false,
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: AtlasHomePanel(
-                  accent: Theme.of(context).colorScheme.primary,
-                  index: '02 / ∞',
+                child: AtlasAuthPanel(
+                  title: 'register_title'.tr(),
+                  subtitle: 'register_subtitle'.tr(),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Align(alignment: AlignmentDirectional.centerStart,child: BrandMark(size: 72)),
-                        const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          'register_title'.tr(),
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'register_subtitle'.tr(),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
                         TextFormField(
                           controller: _nameController,
                           textInputAction: TextInputAction.next,
