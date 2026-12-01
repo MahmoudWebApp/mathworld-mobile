@@ -48,7 +48,7 @@ class AtlasHomePanel extends StatelessWidget {
                       color: colors.onSurfaceVariant, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                 ],
-                child,
+                Material(type: MaterialType.transparency, child: child),
               ],
             ),
           ),
