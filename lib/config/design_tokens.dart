@@ -28,12 +28,18 @@ class AppColors {
   static const Color cyan = brandPink;
   static const Color success = Color(0xFF27866B);
   static const Color warning = Color(0xFFF59E0B);
-  static const Color rewardGold = Color(0xFFFFD700);
+  static const Color rewardGold = Color(0xFFF5C518);
   static const Color rewardGoldBright = Color(0xFFFFD700);
   static const Color pointsSurface = Color(0xFF3B3000);
   static const Color rewardGoldInk = Color(0xFF806000);
+  static const List<Shadow> rewardKeyline = [
+    Shadow(color:Color(0xFF594500),offset:Offset(-.65,0)),
+    Shadow(color:Color(0xFF594500),offset:Offset(.65,0)),
+    Shadow(color:Color(0xFF594500),offset:Offset(0,-.65)),
+    Shadow(color:Color(0xFF594500),offset:Offset(0,.65)),
+  ];
   // Use the same yellow-gold in both themes; points chips provide contrast.
-  static Color pointsGold(BuildContext context) => rewardGold;
+  static Color pointsGold(BuildContext context) => Theme.of(context).brightness==Brightness.dark?rewardGoldBright:rewardGold;
   static const Color error = Color(0xFFEF476F);
 
   static const Color lightBackground = Color(0xFFFAF8FF);

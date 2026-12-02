@@ -26,7 +26,7 @@ class _Api implements ApiClient {
     final Map<String,dynamic> data;
     if(path=='/users/current-grade-report'){
       reports++;
-      expect(queryParameters, {'allowSharedPractice':true});
+      expect(queryParameters, {'allowSharedPractice':true,'includeRecent':false});
       data={'TrackId':track,'StageId':stage,'MetricsScope':'CurrentTrack',
         'ProgressScope':progressScope,
         'HistoryScope':historyScope,'Points':owner*10};

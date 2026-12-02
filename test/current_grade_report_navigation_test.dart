@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/config/app_routes.dart';
 import 'package:mathworld_mobile/screens/auth/student_onboarding_gate.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
-import 'package:mathworld_mobile/widgets/rich_math_text.dart';
 import 'package:mathworld_mobile/widgets/atlas_report_metrics.dart';
 
 void main() {
@@ -59,13 +58,12 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('30.0%'), findsOneWidget);
+      expect(find.textContaining('6 / 20'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('80.0%'), 180);
       expect(find.text('80.0%'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byType(RichMathText), 180);
-      final math = tester.widget<RichMathText>(find.byType(RichMathText));
-      expect(math.text, ar ? r'احسب $x^2$' : r'Calculate $x^2$');
-      expect(find.text(math.text), findsNothing);
+      await tester.scrollUntilVisible(find.text(ar?'محطات رحلتك':'Your discovery stations'), 180);
+      expect(find.text(ar?'محطات رحلتك':'Your discovery stations'),findsOneWidget);
+      expect(find.text(ar?'المحاولات الأخيرة':'Recent attempts'),findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

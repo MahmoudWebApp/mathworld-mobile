@@ -907,6 +907,7 @@ class _InfoPill extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: effectiveColor,
+                  shadows:icon==Icons.star_rounded&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null,
                 ),
           )),
         ],
@@ -1011,7 +1012,7 @@ class _AnswerResultCard extends StatelessWidget {
                   if(result.pointsEarned>0)Row(mainAxisSize:MainAxisSize.min,children:[
                     Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
                     const SizedBox(width:4),
-                    Flexible(child:Text('points_earned_value'.tr(namedArgs:{'count':number.format(result.pointsEarned)}),style:TextStyle(fontWeight:FontWeight.w800,color:AppColors.pointsGold(context)))),
+                    Flexible(child:Text('points_earned_value'.tr(namedArgs:{'count':number.format(result.pointsEarned)}),style:TextStyle(fontWeight:FontWeight.w800,color:AppColors.pointsGold(context),shadows:Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null))),
                   ]),
                 ]),
               ],

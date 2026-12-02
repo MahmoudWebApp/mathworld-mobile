@@ -74,7 +74,7 @@ class _PremiumBenefitsScreenState
                     context, AppRoutes.premiumReport,
                   ),
                   icon: const Icon(Icons.analytics_outlined),
-                  label: Text(ar ? 'افتح تقريري' : 'Open my report'),
+                  label: Text(ar ? 'تقدم رحلتك' : 'Your journey progress'),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(

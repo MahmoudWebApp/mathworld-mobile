@@ -18,6 +18,7 @@ import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/journey_mission_banner.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
   final uid=ref.watch(authProvider.select((s)=>s.user?.id));
@@ -165,6 +166,10 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
     return Scaffold(appBar:AppBar(title:Text(widget.certificatesOnly?tr('شهادات الامتحانات','Exam certificates'):tr('الامتحانات المخصصة','Custom exams')),actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(top:false,child:ListView(padding:const EdgeInsets.all(16),children:[
+        if(!widget.certificatesOnly&&!showHistory)...[
+          JourneyMissionBanner(title:tr('رحلة اكتشاف قدراتك','Discover your abilities'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
+          const SizedBox(height:12),
+        ],
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
         if(e==null&&!widget.certificatesOnly)...[
@@ -181,6 +186,13 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           SizedBox(height:400,child:AppContentSkeleton(count:5,layout:widget.certificatesOnly||showHistory?AppSkeletonLayout.exam:AppSkeletonLayout.generic)),
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
+        if(!widget.certificatesOnly&&premium&&(!showHistory||e!=null))...[
+          Wrap(spacing:8,runSpacing:8,children:[
+            for(final item in [(0,tr('اختيار الامتحان','Choose')),(1,tr('حل المسائل','Solve')),(2,tr('النتيجة','Results'))])
+              Chip(avatar:CircleAvatar(child:Text('${item.$1+1}')),label:Text(item.$2),backgroundColor:item.$1==(e?['FinishedAtUtc']!=null?2:e!=null?1:0)?Theme.of(context).colorScheme.primaryContainer:null),
+          ]),
+          const SizedBox(height:12),
+        ],
         if(e!=null&&e['AbandonedAtUtc']==null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),

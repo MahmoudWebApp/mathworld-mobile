@@ -67,7 +67,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(topicGeometryKind(solved.categoryId), 'algebra');
         expect(find.byType(TopicGeometryGlyph), findsNWidgets(2));
-        final expectedGold = dark ? AppColors.rewardGold : AppColors.rewardGoldInk;
+        final expectedGold = dark ? AppColors.rewardGoldBright : AppColors.rewardGold;
         final points = tester.widgetList<Text>(find.text('10')).toList();
         expect(points, hasLength(2));
         expect(points.every((text) => text.style?.color == expectedGold), isTrue);

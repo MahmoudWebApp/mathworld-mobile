@@ -37,8 +37,7 @@ class ProblemCard extends StatelessWidget {
     final rose = isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C);
     final titleColor = isDark ? AppColors.darkText : AppColors.lightText;
     final stageAccent = AppColors.stageForIdentity(problem.stageId, problem.stageName);
-    // Keep the gold hue, but use the existing darker gold ink on white cards.
-    final pointsColor = isDark ? AppColors.rewardGold : AppColors.rewardGoldInk;
+    final pointsColor = AppColors.pointsGold(context);
 
     final glyph = topicGeometryPaths(problem.categoryId);
     return GlassCard(
@@ -76,7 +75,7 @@ class ProblemCard extends StatelessWidget {
           Row(children:[
             Icon(Icons.star_rounded,size:18,color:pointsColor),
             const SizedBox(width:4),
-            Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:pointsColor,fontWeight:FontWeight.w800)),
+            Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:pointsColor,fontWeight:FontWeight.w800,shadows:isDark?null:AppColors.rewardKeyline)),
             if(problem.isFavorite && onRemoveFavorite == null && !favoriteRemovalBusy)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
             const Spacer(),
             Flexible(child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),

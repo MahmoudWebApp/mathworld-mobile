@@ -44,26 +44,27 @@ class AtlasPlanComparison extends StatelessWidget {
   Widget _tier(BuildContext context,{required String title,required bool selected,required List<PlanFeature> features}){
     final theme=Theme.of(context), scheme=theme.colorScheme;
     final accent=title=='Premium'
-      ? (theme.brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk)
+      ? (theme.brightness==Brightness.dark?AppColors.rewardGoldBright:AppColors.rewardGoldInk)
       : scheme.primary;
+    final iconAccent=title=='Premium'?AppColors.pointsGold(context):scheme.primary;
     return MobilePanel(padding:EdgeInsets.zero,borderColor:selected?accent:scheme.outlineVariant,
       child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[
-            Icon(title=='Premium'?Icons.workspace_premium_rounded:Icons.school_outlined,color:accent,size:26),
+            Icon(title=='Premium'?Icons.workspace_premium_rounded:Icons.school_outlined,color:iconAccent,size:26),
             const SizedBox(width:8),
             Expanded(child:Text(title,style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900))),
           ]),
           if(selected)...[
             const SizedBox(height:6),
-            Row(children:[Icon(Icons.check_circle_outline,color:accent,size:18),const SizedBox(width:6),
+            Row(children:[Icon(Icons.check_circle_outline,color:iconAccent,size:18),const SizedBox(width:6),
               Expanded(child:Text(arabic?'خطتك الحالية':'Current plan',style:theme.textTheme.labelLarge?.copyWith(color:accent,fontWeight:FontWeight.w700)))]),
           ],
         ])),
         for(final feature in features)...[
           Divider(height:1,color:scheme.outlineVariant),
           Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Icon(feature.icon,size:20,color:feature.id=='challenge'?scheme.error:accent),
+            Icon(feature.icon,size:20,color:feature.id=='challenge'?scheme.error:iconAccent),
             const SizedBox(width:10),
             Expanded(child:Text(feature.label(arabic),style:theme.textTheme.bodyMedium)),
           ])),
