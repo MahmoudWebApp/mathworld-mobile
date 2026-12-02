@@ -341,7 +341,9 @@ class _ProblemContent extends ConsumerWidget {
       onResultOpened();
       final freshSuccess = celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect == true;
       if (freshSuccess) {
-        unawaited(CelebrationSound.play(enabled: ref.read(settingsProvider).celebrationSound));
+        final feedback = ref.read(settingsProvider);
+        unawaited(CelebrationSound.play(enabled: feedback.celebrationSound));
+        unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics));
       }
       if(freshSuccess && !MediaQuery.of(context).disableAnimations){
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>const _CorrectAnswerCelebration());
