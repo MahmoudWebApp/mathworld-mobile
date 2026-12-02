@@ -30,6 +30,7 @@ import '../../providers/leaderboard_provider.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/student_grid_header.dart';
 import '../../widgets/atlas_topic_card.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
@@ -242,46 +243,9 @@ class StageCategoriesScreen extends ConsumerWidget {
                   },
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.lg,
-                      AppSpacing.xl,
-                    ),
+                    padding: AppSpacing.studentPage,
                     children: [
-                      MobilePanel(borderColor:AppColors.stageForOrder(stage.order),child:Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 48, height: 48, alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.stageForOrder(stage.order).withValues(alpha: .12),
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                            child: StageMathGlyph(
-                              stageOrder: stage.order,
-                              color: AppColors.stageForOrder(stage.order),
-                              size: 36,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AnimatedBrandHeading(title:ar?'الفئات':'Topics',style:Theme.of(context).textTheme.headlineSmall),
-                                Text(
-                                  stage.getName(localeCode),
-                                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                    color: AppColors.stageForOrder(stage.order),
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )),
+                      StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:stage.getName(localeCode),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),art:StageMathGlyph(stageOrder:stage.order,color:const Color(0xFFC4B5FD),size:72)),
                       const SizedBox(height: AppSpacing.md),
                       if (canRestartLegacy())
                         Padding(
