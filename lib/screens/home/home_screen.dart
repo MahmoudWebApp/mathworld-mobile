@@ -63,6 +63,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Future<void> resumeNextProblem() async {
       if(_resuming)return;
       final learner = ref.read(authProvider).user;
+      final owner = ref.read(studentReadScopeProvider);
+      if(owner.id==null||owner.role!='student')return;
+      bool sameOwner()=>mounted&&ref.read(studentReadScopeProvider)==owner;
       final stageId = learner?.currentStageId;
       // Free students start from their unlocked categories.
       if (learner?.subscriptionType.toLowerCase() != 'premium' ||
@@ -75,22 +78,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // Read the selected journey first; an active track never falls back
         // to the whole-stage search if resume is temporarily unavailable.
         final journey = await ref.read(learningJourneyProvider.future);
-        if (!context.mounted) return;
-        if (journey == null) { widget.onOpenStages(); return; }
+        if (!sameOwner()) return;
+        if (journey == null || journey.stageId != stageId) { widget.onOpenStages(); return; }
         if (journey.trackId != null) {
           final response = await ref.read(apiClientProvider).get('/users/learning-tracks/continue');
           final payload = ApiEnvelope.map(response.data);
-          if (!context.mounted) return;
+          if (!sameOwner()) return;
           if (payload['TrackId'] != journey.trackId || payload['Problem'] is! Map) {
             widget.onOpenStages(); return;
           }
           final id = (payload['Problem'] as Map)['Id'];
           if (id is! int || id <= 0) { widget.onOpenStages(); return; }
-          final submitted=await Navigator.pushNamed(context, AppRoutes.problemDetails, arguments: id);
-          if (context.mounted&&submitted==true) {
-            ref.invalidate(dashboardProvider);
-            ref.invalidate(learningJourneyProvider);
-          }
+          await Navigator.pushNamed(context, AppRoutes.problemDetails, arguments: id);
+          // Confirmed submissions already invalidate progress in ProblemDetailsNotifier.
           return;
         }
         // The server excludes solved work before pagination.
@@ -98,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ProblemSearchParams(stageId: stageId, hideSolved: true, pageSize: 1),
           context.locale.languageCode,
         );
-        if (!context.mounted) return;
+        if (!sameOwner()) return;
         if (result.problems.isEmpty) {
           showMathWorldNotice(context,context.locale.languageCode == 'ar'
                 ? 'أنجزت المسائل المتاحة في مرحلتك. يمكنك استكشاف الفئات.'
@@ -106,13 +106,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           widget.onOpenStages();
           return;
         }
-        final submitted=await Navigator.pushNamed(
+        await Navigator.pushNamed(
           context, AppRoutes.problemDetails,
           arguments: result.problems.first.id,
         );
-        if(context.mounted&&submitted==true){ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
       } catch (_) {
-        if (!context.mounted) return;
+        if (!sameOwner()) return;
         showMathWorldNotice(context,context.locale.languageCode == 'ar'
               ? 'تعذّر تحديد المسألة التالية. يمكنك المتابعة من الفئات.'
               : 'Could not load the next question. Browse your topics.',kind:MathWorldNoticeKind.error);
@@ -164,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr('تابع التعلم','Continue learning'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
             const SizedBox(height:4),
-            Text(j?.recommendedCategory?.getName(context.locale.languageCode)??tr('استكشف الفئات المتاحة لك','Explore your available topics'),
+            Text(user.premium?tr('تابع من المسألة المتاحة التالية','Resume with your next available problem'):tr('استكشف الفئات المتاحة لك','Explore your available topics'),
               style:Theme.of(context).textTheme.bodySmall),
           ])),
         ]),
@@ -227,18 +226,18 @@ class _DailyChallengeScreen extends ConsumerWidget {
   @override Widget build(BuildContext context,WidgetRef ref){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
-    return Scaffold(appBar:AppBar(title:Text(ar?'تحدي اليوم':'Daily challenge')),body:SafeArea(child:state.when(
+    return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true)),
+      Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
-        JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true),
-        const SizedBox(height:16),
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
           for(var step=0;step<5;step++){
             final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
             if(!context.mounted||submitted!=true)break;
-            ref.invalidate(dailyChallengeProvider);ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);ref.invalidate(studentBadgesProvider);
+            // The confirmed answer already refreshes these providers centrally.
             try{
               final latest=await ref.read(dailyChallengeProvider.future);
               if(!context.mounted||latest==null)break;
@@ -249,7 +248,8 @@ class _DailyChallengeScreen extends ConsumerWidget {
           }
         }),
       ]),
-    )));
+    )),
+    ])));
   }
 }
 class _DailyPracticeCard extends StatelessWidget {
