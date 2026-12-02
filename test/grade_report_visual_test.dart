@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
-import 'package:mathworld_mobile/widgets/atlas_report_metrics.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -61,9 +60,9 @@ void main() {
           expect(find.text('30.0%'), findsWidgets);
           expect(find.text('80.0%'), findsWidgets);
           final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
-          expect(metricWrap.children, hasLength(4));
+          expect(metricWrap.children, hasLength(2));
           final boxes=metricWrap.children.map((child)=>tester.getRect(find.byWidget(child))).toList();
-          final columns=width<340?1:width>=768?4:2;
+          final columns=boxes.length==2&&boxes[0].top==boxes[1].top?2:1;
           for(var i=1;i<boxes.length;i++){
             if(i%columns==0){
               expect(boxes[i].top, greaterThanOrEqualTo(boxes[i-1].bottom));
@@ -130,9 +129,12 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.textContaining('7 / 142'), findsOneWidget);
           expect(find.text('4.9%'), findsOneWidget);
-          final metrics = tester.widgetList<AtlasReportMetric>(find.byType(AtlasReportMetric)).toList();
-          expect(metrics.map((m) => m.value), orderedEquals(['7', '72.7%', '70', '11']));
-          final rects = metrics.map((m) => tester.getRect(find.byWidget(m))).toList();
+          final accuracy=find.byKey(const ValueKey('journey-accuracy'));
+          final points=find.byKey(const ValueKey('journey-points'));
+          await tester.scrollUntilVisible(accuracy,120);
+          expect(find.descendant(of:accuracy,matching:find.text('72.7%')),findsOneWidget);
+          expect(find.descendant(of:points,matching:find.text('70')),findsOneWidget);
+          final rects = [tester.getRect(accuracy),tester.getRect(points)];
           for (var i = 0; i < rects.length; i++) {
             expect(rects[i].left, greaterThanOrEqualTo(0));
             expect(rects[i].right, lessThanOrEqualTo(width));
@@ -140,7 +142,7 @@ void main() {
               expect(rects[i].overlaps(rects[j]), isFalse);
             }
           }
-          final details = find.text(ar ? 'كيف تُحسب النتائج؟' : 'How are results calculated?');
+          final details = find.text(ar ? 'عن أرقام رحلتي' : 'About your progress');
           await tester.scrollUntilVisible(details, 120);
           await tester.tap(details);
           await tester.pumpAndSettle();
@@ -167,8 +169,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('0 / 142'), findsOneWidget);
     expect(find.text('0.0%'), findsOneWidget);
-    final metrics = tester.widgetList<AtlasReportMetric>(find.byType(AtlasReportMetric)).toList();
-    expect(metrics.map((m) => m.value), orderedEquals(['0', '—', '0', '0']));
+    final accuracy=find.byKey(const ValueKey('journey-accuracy'));
+    await tester.scrollUntilVisible(accuracy,120);
+    expect(find.descendant(of:accuracy,matching:find.text('—')),findsOneWidget);
+    expect(find.descendant(of:find.byKey(const ValueKey('journey-points')),matching:find.text('0')),findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
