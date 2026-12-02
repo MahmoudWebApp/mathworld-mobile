@@ -29,7 +29,6 @@ import '../../providers/premium_reports_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
-import '../../widgets/mobile_section.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/atlas_topic_card.dart';
 import '../../widgets/math_background.dart';
