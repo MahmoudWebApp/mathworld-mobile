@@ -13,7 +13,9 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog),findsOneWidget);
     expect(find.byIcon(Icons.delete_outline),findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    expect(find.text('Cancel'),findsNothing);
+    expect(find.byTooltip('Cancel'),findsOneWidget);
+    await tester.tap(find.byTooltip('Cancel'));
     await tester.pumpAndSettle();
     expect(answer,false);
     await tester.tap(find.text('Open'));
