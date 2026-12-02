@@ -1,5 +1,5 @@
 name: MathSuper Android (tests and signed APK)
-run-name: MathSuper Android · build #${{ github.run_number }} · ${{ github.ref_name }}
+run-name: "MathSuper Android · build #${{ github.run_number }} · ${{ github.ref_name }}"
 
 on:
   pull_request:
