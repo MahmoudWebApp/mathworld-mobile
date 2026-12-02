@@ -6,6 +6,19 @@ import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dar
 import 'package:mathworld_mobile/widgets/atlas_report_metrics.dart';
 
 void main() {
+  testWidgets('Basic journey hides protected accuracy and exports', (tester) async {
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:CurrentGradeReportBody(
+      ar:false,basic:true,onRefresh:() async {},exportActions:const Text('Protected export'),
+      report:const {'Track':{'NameEn':'Grade seven'},'Solved':9,'ProblemsCount':142,'Points':90,'AccuracyPercent':71.4,'Categories':[]},
+    ))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('9 / 142'),findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
+    expect(find.text('Protected export'),findsNothing);
+    await tester.scrollUntilVisible(find.text('Advanced analytics and progress downloads are Premium features'),180);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('canonical and legacy report routes open the same gated screen',
       (tester) async {
     final routes = AppRoutes.getRoutes();
