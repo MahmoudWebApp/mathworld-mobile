@@ -25,15 +25,24 @@ class StudentGridPainter extends CustomPainter {
 }
 
 class StudentGridHeader extends StatelessWidget {
-  const StudentGridHeader({super.key,required this.title,required this.color,required this.accent,this.subtitle,this.kicker,this.icon,this.art,this.meta});
+  const StudentGridHeader({super.key,required this.title,required this.color,required this.accent,this.subtitle,this.kicker,this.icon,this.art,this.meta,this.compact=false});
   final String title;
   final Color color,accent;
   final String? subtitle,kicker;
   final IconData? icon;
   final Widget? art,meta;
+  final bool compact;
   @override
   Widget build(BuildContext context){
     final theme=Theme.of(context);
+    if(compact)return StudentGridSurface(color:color,padding:const EdgeInsets.all(14),child:Row(children:[
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Semantics(header:true,child:Text(title,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.w800))),
+        if(subtitle!=null)Text(subtitle!,style:theme.textTheme.bodySmall?.copyWith(color:Colors.white)),
+      ])),
+      const SizedBox(width:12),
+      ExcludeSemantics(child:Icon(icon??Icons.calculate_outlined,color:accent,size:32)),
+    ]));
     return StudentGridSurface(color:color,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Center(child:ExcludeSemantics(child:art??SizedBox.square(dimension:82,child:CustomPaint(painter:_HeaderOrbit(accent),child:Center(child:Icon(icon??Icons.auto_awesome_outlined,color:accent,size:31)))))),
       const SizedBox(height:10),
