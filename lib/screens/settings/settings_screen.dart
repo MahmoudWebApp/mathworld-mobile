@@ -198,7 +198,7 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height:16),
       ],
     ));
-    return embedded?content:Scaffold(appBar:AppBar(title:Text('settings'.tr())),body:content);
+    return embedded?content:Scaffold(appBar:AppBar(title:student?null:Text('settings'.tr())),body:content);
   }
 }
 
