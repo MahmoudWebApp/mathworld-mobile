@@ -35,6 +35,18 @@ void main(){
     expect(repo.requests,1);
     expect(await cache.take(9),isNull);
   });
+  test('scope invalidation revokes a successor already being consumed',()async{
+    final repo=_Repository()..response=fixture();
+    final cache=ProblemPrefetch(repo,stageId:2,trackId:4,language:'en',enabled:true);
+    addTearDown(cache.clear);
+    cache.warm(9,5,4);
+    final pending=cache.take(9);
+    cache.clear();
+    repo.gate.complete();
+    expect(await pending,isNull);
+    expect(repo.requests,1);
+    expect(await cache.take(9),isNull);
+  });
   test('reject wrong scope, solved content and disabled accounts',()async{
     for(final p in [fixture(scope:7),fixture(solved:true)]){
       final repo=_Repository()..response=p;

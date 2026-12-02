@@ -14,6 +14,8 @@ class ProblemCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool showCategory;
   final bool showReset;
+  /// Dense review collections omit redundant stage context without altering routing.
+  final bool compactCollection;
   final VoidCallback? onReset;
   final VoidCallback? onRemoveFavorite;
   final bool favoriteRemovalBusy;
@@ -24,6 +26,7 @@ class ProblemCard extends StatelessWidget {
     required this.onTap,
     this.showCategory = true,
     this.showReset = false,
+    this.compactCollection = false,
     this.onReset,
     this.onRemoveFavorite,
     this.favoriteRemovalBusy = false,
@@ -44,12 +47,12 @@ class ProblemCard extends StatelessWidget {
       atlasAccent: stageAccent,
       onTap: onTap,
       color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: compactCollection ? 8 : 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Container(width:34,height:34,alignment:Alignment.center,
+            Container(width:compactCollection?28:34,height:compactCollection?28:34,alignment:Alignment.center,
               decoration:BoxDecoration(color:stageAccent.withValues(alpha:.10),borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context))),
               child:glyph==null?Icon(Icons.functions_rounded,color:stageAccent,size:20):TopicGeometryGlyph(paths:glyph,color:stageAccent,size:26)),
             const SizedBox(width:AppSpacing.sm),
@@ -58,7 +61,7 @@ class ProblemCard extends StatelessWidget {
           ]),
           const SizedBox(height:6),
           Wrap(spacing:5,runSpacing:4,children:[
-            if(showCategory&&(problem.stageName?.trim().isNotEmpty??false))
+            if(!compactCollection&&showCategory&&(problem.stageName?.trim().isNotEmpty??false))
               _MetaPill(icon:Icons.school_outlined,label:problem.stageName!,color:stageAccent),
             if(showCategory&&problem.categoryName.trim().isNotEmpty)
               _MetaPill(icon:Icons.category_outlined,label:problem.categoryName,color:stageAccent),
@@ -69,6 +72,52 @@ class ProblemCard extends StatelessWidget {
             if (problem.progressKnown && !problem.isSolved && !problem.hasAttempted)
               _MetaPill(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
           ]),
+          if (compactCollection)
+            SizedBox(width: double.infinity, child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 0,
+              children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.star_rounded, size: 18, color: pointsColor),
+                  const SizedBox(width: 4),
+                  Text('${problem.points}', style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: pointsColor, fontWeight: FontWeight.w800,
+                    shadows: isDark ? null : AppColors.rewardKeyline,
+                  )),
+                  if(problem.isFavorite && onRemoveFavorite == null && !favoriteRemovalBusy) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.favorite_rounded, color: AppColors.error, size: 16),
+                  ],
+                ]),
+                TextButton.icon(
+                  onPressed: onTap,
+                  icon: LayoutUtils.forwardIcon(context, size: 18, color: needsReview ? rose : stageAccent),
+                  label: Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View')),
+                  style: TextButton.styleFrom(foregroundColor: needsReview ? rose : stageAccent,
+                    minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                ),
+                if (showReset && problem.isSolved)
+                  IconButton(
+                    tooltip: isArabic ? 'إعادة التدريب' : 'Restart practice',
+                    onPressed: onReset,
+                    icon: const Icon(Icons.restart_alt, size: 20),
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  ),
+                if (onRemoveFavorite != null || favoriteRemovalBusy)
+                  IconButton(
+                    tooltip: isArabic ? 'إزالة من المفضلة' : 'Remove favorite',
+                    onPressed: favoriteRemovalBusy ? null : onRemoveFavorite,
+                    color: rose,
+                    icon: favoriteRemovalBusy
+                        ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.heart_broken_outlined, size: 20),
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  ),
+              ],
+            ))
+          else ...[
           const SizedBox(height:5),
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
           const SizedBox(height:5),
@@ -101,6 +150,7 @@ class ProblemCard extends StatelessWidget {
                   style: TextButton.styleFrom(foregroundColor: rose, minimumSize: const Size(44,44)),
                 ),
           ]),
+          ],
         ],
       ),
     );

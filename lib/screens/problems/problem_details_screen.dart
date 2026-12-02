@@ -1,3 +1,6 @@
+import '../../widgets/geometric_celebration_painter.dart';
+import '../../services/celebration_sound.dart';
+import '../../providers/settings_provider.dart';
 import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:typed_data';
@@ -12,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../config/atlas_geometry_tokens.dart';
 import '../../utils/layout_utils.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
@@ -47,6 +51,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
   bool _autoRetryTriggered = false;
   bool _challengeAdvancePaused = false;
   Timer? _challengeAdvanceTimer;
+  (ProblemPrefetch,int,int,int,bool)? _lastWarm;
 
   @override
   void dispose() {
@@ -146,9 +151,15 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     final candidate=nextTrack?.hasError==false&&!nextTrack!.isLoading?nextTrack.valueOrNull:null;
     if(validScope&&candidate!=null&&!candidate.retry){
       final cache=ref.watch(problemPrefetchProvider);
-      WidgetsBinding.instance.addPostFrameCallback((_){
-        if(mounted)cache.warm(candidate.id,categoryId,trackId);
-      });
+      final warmKey=(cache,candidate.id,categoryId,trackId,state.answerResult!=null);
+      if(_lastWarm!=warmKey){
+        _lastWarm=warmKey;
+        WidgetsBinding.instance.addPostFrameCallback((_){
+          if(mounted&&_lastWarm==warmKey)cache.warm(candidate.id,categoryId,trackId);
+        });
+      }
+    }else if(!validScope||nextTrack?.hasError==true){
+      _lastWarm=null;
     }
     final nextId=validScope?candidate?.id:
         selection?.isLoading==true||selection?.hasError==true||explicitScope?null:routeArguments.nextProblemId;
@@ -235,9 +246,14 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
             nextTrackExhausted: nextTrack?.hasValue==true&&nextTrack?.isLoading==false&&nextTrack?.hasError==false&&candidate==null,
             onRetryNext: selection?.hasError==true?()=>ref.invalidate(trackSelectionProvider):validScope?()=>ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null,
             onSubmit: () => _runAction(context, () async {
+              final owner=ref.read(studentReadScopeProvider);
+              final previous=ref.read(problemDetailsProvider(problemId)).answerResult;
               await notifier.submitAnswer();
-              if (!mounted) return;
-              if(validScope)ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId)));
+              if (!mounted||ref.read(studentReadScopeProvider)!=owner) return;
+              final confirmed=ref.read(problemDetailsProvider(problemId)).answerResult;
+              // Revalidate after an actual confirmed attempt, not a no-op submit.
+              // Keep the server authoritative for retry/next ordering.
+              if(validScope&&confirmed!=null&&!identical(previous,confirmed))ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId)));
             }),
             onResultClosed: () {
               if (!routeArguments.dailyChallenge || !mounted || _challengeAdvancePaused) return;
@@ -323,8 +339,15 @@ class _ProblemContent extends ConsumerWidget {
     Future<void> openResult({bool celebrate=false}) async {
       if(!context.mounted)return;
       onResultOpened();
-      if(celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect==true && !MediaQuery.of(context).disableAnimations){
-        await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>const _CorrectAnswerCelebration());
+      final confirmedResult = ref.read(problemDetailsProvider(problem.id)).answerResult;
+      final freshSuccess = celebrate && confirmedResult?.isCorrect == true;
+      if (freshSuccess) {
+        final feedback = ref.read(settingsProvider);
+        unawaited(CelebrationSound.play(enabled: feedback.celebrationSound));
+        unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics));
+      }
+      if(freshSuccess && !MediaQuery.of(context).disableAnimations){
+        await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
         if(!context.mounted)return;
       }
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
@@ -347,6 +370,7 @@ class _ProblemContent extends ConsumerWidget {
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
           return MobileStudyDialog(
+            stackActions: true,
             title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
             accent: solved ? AppColors.success : AppColors.error,
             content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -357,8 +381,8 @@ class _ProblemContent extends ConsumerWidget {
                 Text(isArabic?'السؤال':'Question',style:Theme.of(dialogContext).textTheme.titleMedium),
                 RichMathText(text:activeProblem.questionText,isArabic:isArabic),
         if (solution.isNotEmpty || structure != null) ...[
-          const SizedBox(height: AppSpacing.xxl),
-          Card(child:ExpansionTile(
+          const SizedBox(height: AppSpacing.lg),
+          Card(shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(dialogContext))),child:ExpansionTile(
             key:ValueKey(('solution',activeProblem.id,solved)),
             initiallyExpanded:true,
             leading:Icon(Icons.menu_book_outlined,color:Theme.of(context).colorScheme.primary),
@@ -410,10 +434,10 @@ class _ProblemContent extends ConsumerWidget {
               if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
             ]),
             actions:[
-              if(!isDailyChallenge)OutlinedButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr())),
+              if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(solved&&isDailyChallenge)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(solved&&!isDailyChallenge&&hasNext)FilledButton.icon(onPressed:()=>Navigator.pop(dialogContext,'next'),icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+              if(solved&&!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
@@ -643,8 +667,8 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
       Text(ar?'تحميل السؤال والحل':'Download question and solution',style:Theme.of(context).textTheme.titleSmall),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:const Text('PDF')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined,size:18),label:const Text('Word')),
       ]),
       if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
     ]));
@@ -912,41 +936,31 @@ class _InfoPill extends StatelessWidget {
 }
 
 class _CorrectAnswerCelebration extends StatelessWidget {
-  const _CorrectAnswerCelebration();
+  const _CorrectAnswerCelebration({required this.points});
+  final int points;
   @override
   Widget build(BuildContext context) {
+    final ar=context.locale.languageCode=='ar';
+    final earned=NumberFormat.decimalPattern(context.locale.languageCode).format(points);
     return Center(child:Material(type:MaterialType.transparency,child:Semantics(
-      label:context.locale.languageCode=='ar'?'إجابة صحيحة':'Correct answer',
+      label:ar?'إجابة صحيحة':'Correct answer',
       child:TweenAnimationBuilder<double>(
-        tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:850),
+        tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:1400),
         onEnd:(){if(context.mounted&&ModalRoute.of(context)?.isCurrent==true)Navigator.pop(context);},
-        builder:(context,value,child)=>SizedBox(width:280,height:280,child:Stack(alignment:Alignment.center,children:[
-          Positioned.fill(child:CustomPaint(painter:_CelebrationPainter(value))),
-          Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_circle_rounded,color:AppColors.success,size:86)),
-        ])),
+        builder:(context,value,child)=>Column(mainAxisSize:MainAxisSize.min,children:[
+          SizedBox(width:240,height:240,child:Stack(alignment:Alignment.center,children:[
+            Positioned.fill(child:CustomPaint(painter:GeometricCelebrationPainter(value))),
+            Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_rounded,color:Colors.white,size:40)),
+          ])),
+          Text(ar?'أحسنت!':'Well done!',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          if(points>0)...[
+            const SizedBox(height:8),
+            Text('points_earned_value'.tr(namedArgs:{'count':earned}),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:const Color(0xFFFFE5A3),fontWeight:FontWeight.w800)),
+          ],
+        ]),
       ),
     )));
   }
-}
-
-class _CelebrationPainter extends CustomPainter {
-  final double progress;
-  const _CelebrationPainter(this.progress);
-  @override
-  void paint(Canvas canvas,Size size) {
-    const colors=[AppColors.brandPurple,AppColors.brandPink,AppColors.rewardGold,AppColors.success];
-    final center=size.center(Offset.zero);
-    for(var i=0;i<32;i++){
-      final vx=((i*37)%101-50)*2.4;
-      final vy=-70.0-(i*19)%100;
-      final position=center+Offset(vx*progress,vy*progress+155*progress*progress);
-      final paint=Paint()..color=colors[i%colors.length].withValues(alpha:(1-progress*.7).clamp(0.0,1.0).toDouble());
-      canvas.save();canvas.translate(position.dx,position.dy);canvas.rotate(progress*(i%5-2));
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4,-2,8,4),const Radius.circular(1)),paint);canvas.restore();
-    }
-  }
-  @override
-  bool shouldRepaint(covariant _CelebrationPainter oldDelegate)=>oldDelegate.progress!=progress;
 }
 
 class _AnswerResultCard extends StatelessWidget {

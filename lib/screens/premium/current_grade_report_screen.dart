@@ -27,8 +27,10 @@ class CurrentGradeReportScreen extends ConsumerWidget {
   @override Widget build(BuildContext context,WidgetRef ref){
     final ar=context.locale.languageCode=='ar';
     final entitlement=ref.watch(studentPremiumProvider);
-    return Scaffold(appBar:AppBar(title:Text(ar?'تقدم رحلتك':'Your journey progress')),
-      body:SafeArea(top:false,child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
+    return Scaffold(appBar:AppBar(),
+      body:SafeArea(top:false,child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'تقدم رحلتك':'Your journey progress',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.insights_outlined)),
+        Expanded(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
         data:(premium)=>!premium?const _BasicJourney():ref.watch(currentGradeReportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
@@ -44,7 +46,8 @@ class CurrentGradeReportScreen extends ConsumerWidget {
           },
           data:(p)=>CurrentGradeReportBody(report:p,ar:ar,exportActions:_GradeExportActions(key:ValueKey(p['TrackId']),trackId:trackNumber(p['TrackId']),stageId:trackNumber(p['StageId'])),onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}}),
         ),
-      )));
+      )),
+      ])));
   }
 }
 

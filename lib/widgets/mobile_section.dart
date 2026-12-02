@@ -151,12 +151,14 @@ class MobileStudyDialog extends StatelessWidget {
   final Color accent;
   final Widget content;
   final List<Widget> actions;
+  final bool stackActions;
   const MobileStudyDialog({
     super.key,
     required this.title,
     required this.accent,
     required this.content,
     required this.actions,
+    this.stackActions = false,
   });
 
   @override
@@ -187,7 +189,14 @@ class MobileStudyDialog extends StatelessWidget {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: OverflowBar(
+              child: stackActions
+                ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (var index = 0; index < actions.length; index++) ...[
+                      if (index > 0) const SizedBox(height: 6),
+                      actions[index],
+                    ],
+                  ])
+                : OverflowBar(
                 spacing: 8,
                 overflowSpacing: 8,
                 alignment: MainAxisAlignment.end,

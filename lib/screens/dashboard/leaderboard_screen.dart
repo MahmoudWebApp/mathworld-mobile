@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/student_grid_header.dart';
@@ -33,10 +34,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final language = context.locale.languageCode;
     final isArabic = language == 'ar';
 
+    final header = StudentGridHeader(title:'leaderboard_title'.tr(),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.emoji_events_outlined);
     if (stageId == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('leaderboard_title'.tr())),
-        body: Center(
+        appBar: AppBar(),
+        body: SafeArea(top:false,child:Column(children:[
+          Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:header),
+          Expanded(child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -48,7 +52,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               ),
             ],
           ),
-        ),
+        )),
+        ])),
       );
     }
 
@@ -56,9 +61,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final result = ref.watch(leaderboardProvider(filter));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('leaderboard_title'.tr()),
-      ),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
           child: RefreshIndicator(
@@ -68,7 +71,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: AppSpacing.studentPage,
               children: [
-                StudentGridHeader(title:'leaderboard_title'.tr(),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.emoji_events_outlined),
+                header,
                 const SizedBox(height:16),
                 Wrap(
                   spacing: 8,
@@ -181,7 +184,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                             child: Text(
-                              '${'leaderboard_my_rank'.tr()}: #${leaderboard.myRank}',
+                              '${'leaderboard_my_rank'.tr()}: \u2066#${leaderboard.myRank}\u2069',
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
@@ -196,7 +199,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   StudentAvatar(avatarKey:entry.avatarKey,size:rank==1?62:54),
                                   PositionedDirectional(bottom:-3,end:-3,child:Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,shape:BoxShape.circle,border:Border.all(color:color)),child:Icon(rank==1?Icons.emoji_events_rounded:Icons.workspace_premium_rounded,color:color,size:19))),
                                 ]),
-                                const SizedBox(height:8),Text('#$rank',style:const TextStyle(fontWeight:FontWeight.w800)),
+                                const SizedBox(height:8),Text('#$rank',textDirection:ui.TextDirection.ltr,style:const TextStyle(fontWeight:FontWeight.w800)),
                                 Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium),
                                 Text('${entry.points}',style:TextStyle(color:Theme.of(context).brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk,fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),

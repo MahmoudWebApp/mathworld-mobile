@@ -26,17 +26,19 @@ void showMathWorldNotice(BuildContext context,String message,{MathWorldNoticeKin
   ));
 }
 
-/// Keeps a scrollable message and fixed Cancel/Confirm controls.
+/// A scrollable confirmation with an explicit close affordance and one confirm action.
 Future<bool?> showMathWorldConfirmation(BuildContext context,{required String title,required String message,required String cancel,required String confirm,bool destructive=false}){
   final scheme=Theme.of(context).colorScheme;
   return showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
     scrollable:true,
     icon:Icon(destructive?Icons.delete_outline:Icons.warning_amber_rounded,color:destructive?scheme.error:AppColors.warning),
-    title:Text(title),
+    title:Row(children:[
+      Expanded(child:Text(title)),
+      IconButton(tooltip:cancel,onPressed:()=>Navigator.pop(dialog,false),icon:const Icon(Icons.close_rounded)),
+    ]),
     content:Text(message),
     actions:[
-      OutlinedButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(cancel)),
-      FilledButton(style:FilledButton.styleFrom(minimumSize:const Size(90,44),backgroundColor:destructive?scheme.error:null,foregroundColor:destructive?scheme.onError:null),
+      FilledButton(style:FilledButton.styleFrom(minimumSize:const Size(90,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialog))),backgroundColor:destructive?scheme.error:null,foregroundColor:destructive?scheme.onError:null),
         onPressed:()=>Navigator.pop(dialog,true),child:Text(confirm)),
     ],
   ));

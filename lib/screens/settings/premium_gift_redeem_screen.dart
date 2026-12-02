@@ -1,5 +1,8 @@
+import 'dart:async';
+import '../../services/celebration_sound.dart';
+import '../../providers/settings_provider.dart';
 import 'dart:ui' as ui;
-import 'dart:math' as math;
+import '../../widgets/geometric_celebration_painter.dart';
 import '../../widgets/premium_crown.dart';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -97,6 +100,9 @@ class _PremiumGiftRedeemScreenState
   }
 
   Future<void> _showCelebration(bool ar) async {
+    final feedback = ref.read(settingsProvider);
+    unawaited(CelebrationSound.play(enabled: feedback.celebrationSound, premium: true));
+    unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics, premium: true));
     final examsEnabled=ref.read(customExamAvailabilityProvider).valueOrNull==true;
     await showDialog<void>(
       context: context,
@@ -105,7 +111,18 @@ class _PremiumGiftRedeemScreenState
         accent: AppColors.rewardGoldInk,
         content: Stack(children: [
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Center(child: PremiumCrown(size:48)),
+            Center(child: SizedBox.square(dimension: 124, child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (!MediaQuery.of(dialogContext).disableAnimations)
+                  Positioned.fill(child: IgnorePointer(child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 3200),
+                    builder: (_, progress, __) => CustomPaint(painter: GeometricCelebrationPainter(progress, premium: true)),
+                  ))),
+                const PremiumCrown(size:64),
+              ],
+            ))),
             const SizedBox(height:12),
             Text(ar ? 'استمتع الآن بمزايا Premium.' : 'Enjoy your Premium benefits.', textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -116,11 +133,7 @@ class _PremiumGiftRedeemScreenState
                 Expanded(child: Text(feature.label(ar))),
               ])),
           ]),
-          if (!MediaQuery.of(dialogContext).disableAnimations)
-            Positioned.fill(child: IgnorePointer(child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0), duration: const Duration(milliseconds: 2200),
-              builder: (_, progress, __) => CustomPaint(painter: _CelebrationPainter(progress)),
-            ))),
+
         ]),
         actions: [
           FilledButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'ابدأ الاستكشاف الآن' : 'Start exploring')),
@@ -219,25 +232,3 @@ class _PremiumGiftRedeemScreenState
   }
 }
 
-class _CelebrationPainter extends CustomPainter {
-  final double progress;
-  _CelebrationPainter(this.progress);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final random = math.Random(7);
-    final colors = [AppColors.primary, const Color(0xFFFF2399), const Color(0xFFEAB308)];
-    for (var i = 0; i < 32; i++) {
-      final x = random.nextDouble() * size.width;
-      final speed = .65 + random.nextDouble() * .7;
-      final y = (progress * speed * 1.5 - .25) * size.height;
-      final paint = Paint()..color = colors[i % colors.length].withValues(alpha: (1 - progress).clamp(0.0, 1.0).toDouble());
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(progress * 7 + i);
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-2, -4, 4, 8), const Radius.circular(1)), paint);
-      canvas.restore();
-    }
-  }
-  @override
-  bool shouldRepaint(covariant _CelebrationPainter oldDelegate) => oldDelegate.progress != progress;
-}

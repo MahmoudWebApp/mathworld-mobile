@@ -63,6 +63,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Future<void> resumeNextProblem() async {
       if(_resuming)return;
       final learner = ref.read(authProvider).user;
+      final owner = ref.read(studentReadScopeProvider);
+      if(owner.id==null||owner.role!='student')return;
+      bool sameOwner()=>mounted&&ref.read(studentReadScopeProvider)==owner;
       final stageId = learner?.currentStageId;
       // Free students start from their unlocked categories.
       if (learner?.subscriptionType.toLowerCase() != 'premium' ||
@@ -75,22 +78,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // Read the selected journey first; an active track never falls back
         // to the whole-stage search if resume is temporarily unavailable.
         final journey = await ref.read(learningJourneyProvider.future);
-        if (!context.mounted) return;
-        if (journey == null) { widget.onOpenStages(); return; }
+        if (!context.mounted || !sameOwner()) return;
+        if (journey == null || journey.stageId != stageId) { widget.onOpenStages(); return; }
         if (journey.trackId != null) {
           final response = await ref.read(apiClientProvider).get('/users/learning-tracks/continue');
           final payload = ApiEnvelope.map(response.data);
-          if (!context.mounted) return;
+          if (!context.mounted || !sameOwner()) return;
           if (payload['TrackId'] != journey.trackId || payload['Problem'] is! Map) {
             widget.onOpenStages(); return;
           }
           final id = (payload['Problem'] as Map)['Id'];
           if (id is! int || id <= 0) { widget.onOpenStages(); return; }
-          final submitted=await Navigator.pushNamed(context, AppRoutes.problemDetails, arguments: id);
-          if (context.mounted&&submitted==true) {
-            ref.invalidate(dashboardProvider);
-            ref.invalidate(learningJourneyProvider);
-          }
+          await Navigator.pushNamed(context, AppRoutes.problemDetails, arguments: id);
+          // Confirmed submissions already invalidate progress in ProblemDetailsNotifier.
           return;
         }
         // The server excludes solved work before pagination.
@@ -98,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ProblemSearchParams(stageId: stageId, hideSolved: true, pageSize: 1),
           context.locale.languageCode,
         );
-        if (!context.mounted) return;
+        if (!context.mounted || !sameOwner()) return;
         if (result.problems.isEmpty) {
           showMathWorldNotice(context,context.locale.languageCode == 'ar'
                 ? 'أنجزت المسائل المتاحة في مرحلتك. يمكنك استكشاف الفئات.'
@@ -106,13 +106,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           widget.onOpenStages();
           return;
         }
-        final submitted=await Navigator.pushNamed(
+        await Navigator.pushNamed(
           context, AppRoutes.problemDetails,
           arguments: result.problems.first.id,
         );
-        if(context.mounted&&submitted==true){ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
       } catch (_) {
-        if (!context.mounted) return;
+        if (!context.mounted || !sameOwner()) return;
         showMathWorldNotice(context,context.locale.languageCode == 'ar'
               ? 'تعذّر تحديد المسألة التالية. يمكنك المتابعة من الفئات.'
               : 'Could not load the next question. Browse your topics.',kind:MathWorldNoticeKind.error);
@@ -164,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(tr('تابع التعلم','Continue learning'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
             const SizedBox(height:4),
-            Text(j?.recommendedCategory?.getName(context.locale.languageCode)??tr('استكشف الفئات المتاحة لك','Explore your available topics'),
+            Text(user.premium?tr('تابع من المسألة المتاحة التالية','Resume with your next available problem'):tr('استكشف الفئات المتاحة لك','Explore your available topics'),
               style:Theme.of(context).textTheme.bodySmall),
           ])),
         ]),
@@ -176,13 +175,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(height:8),
         MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
           MobileActionRow(icon:Icons.insights_rounded,color:const Color(0xFF0F766E),title:tr('تقدم رحلتك','Your journey progress'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
-          if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:AppColors.brandPurple,title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
-          if(j?.learningSessionsEnabled==true)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.calculate_outlined,color:const Color(0xFF2563EB),title:tr('التدريب والتحديات','Practice & challenges'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_TrainingScreen(journey:j!))))],
-          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:const Color(0xFFB91C1C),title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const _DailyChallengeScreen())))],
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.auto_stories_outlined,color:const Color(0xFFC2410C),title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.emoji_events_outlined,color:gold,showGoldBackground:true,title:tr('المتفوقون','Leaderboard'),onTap:()=>Navigator.pushNamed(context,AppRoutes.leaderboard)),
+          if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:AppColors.brandPurple,title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
+          if(j?.learningSessionsEnabled==true)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.calculate_outlined,color:const Color(0xFF2563EB),title:tr('التدريب والتحديات','Practice & challenges'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_TrainingScreen(journey:j!))))],
+          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:const Color(0xFFB91C1C),title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const _DailyChallengeScreen())))],
         ])),
       ]),
       if(!user.premium)MobilePanel(padding:EdgeInsets.zero,child:MobileActionRow(icon:Icons.workspace_premium_rounded,color:gold,title:tr('مميزات Premium','Premium benefits'),subtitle:tr('افتح جميع الفئات والتقارير والحلول','Unlock topics, reports and solutions'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
@@ -227,18 +226,18 @@ class _DailyChallengeScreen extends ConsumerWidget {
   @override Widget build(BuildContext context,WidgetRef ref){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
-    return Scaffold(appBar:AppBar(title:Text(ar?'تحدي اليوم':'Daily challenge')),body:SafeArea(child:state.when(
+    return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true)),
+      Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
-        JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true),
-        const SizedBox(height:16),
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
           for(var step=0;step<5;step++){
             final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
             if(!context.mounted||submitted!=true)break;
-            ref.invalidate(dailyChallengeProvider);ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);ref.invalidate(studentBadgesProvider);
+            // The confirmed answer already refreshes these providers centrally.
             try{
               final latest=await ref.read(dailyChallengeProvider.future);
               if(!context.mounted||latest==null)break;
@@ -249,7 +248,8 @@ class _DailyChallengeScreen extends ConsumerWidget {
           }
         }),
       ]),
-    )));
+    )),
+    ])));
   }
 }
 class _DailyPracticeCard extends StatelessWidget {

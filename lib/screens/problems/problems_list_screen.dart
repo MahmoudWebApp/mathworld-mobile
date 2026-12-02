@@ -105,16 +105,11 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
     final searching = _searchController.text.trim() != (_query ?? '');
 
     return Scaffold(
-      appBar: AppBar(title: Text(
-        _title ?? 'problems'.tr(),
-        style: _stageId == null ? null : TextStyle(
-          color: AppColors.stageForOrder(_stageId!),
-          fontWeight: FontWeight.w800,
-        ),
-      )),
+      appBar: AppBar(),
       body: MathBackground(
         child: SafeArea(top:false,child: Column(
           children: [
+            Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.sm),child:StudentGridHeader(compact:true,title:_title??'problems'.tr(),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -219,7 +214,6 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
-                          Padding(padding:const EdgeInsets.fromLTRB(16,16,16,0),child:StudentGridHeader(compact:true,title:_title??'problems'.tr(),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
                           Padding(
                             padding: const EdgeInsets.all(AppSpacing.lg),
                             child: AppEmptyView(
@@ -278,25 +272,24 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                     ),
                     child: ListView.separated(
                       padding: AppSpacing.studentPage,
-                      itemCount: result.problems.length + 2,
+                      itemCount: result.problems.length + 1,
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: 12),
                       itemBuilder: (context, index) {
-                        if(index==0)return StudentGridHeader(compact:true,title:_title??'problems'.tr(),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined);
-                        if (index == result.problems.length+1) {
+                        if (index == result.problems.length) {
                           return Padding(padding:const EdgeInsets.symmetric(vertical:AppSpacing.lg),child:MathWorldPagination(
                             page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',
                             onChanged:(page)=>setState(()=>_page=page),
                           ));
                         }
 
-                        final problem = result.problems[index-1];
+                        final problem = result.problems[index];
                         return ProblemCard(
                           showCategory: _categoryId == null,
                           problem: problem,
                           onTap: () async {
                             final items=result.problems;
-                            var current=index-1;
+                            var current=index;
                             final owner=ref.read(authProvider).user?.id;
                             if(owner==null)return;
                             // For active grades, use the server continuation even

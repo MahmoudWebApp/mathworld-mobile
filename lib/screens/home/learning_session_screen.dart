@@ -118,7 +118,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
     final completed=sessionInt(r?['Completed']??s?['Completed']),total=sessionInt(s?['Total']);
     final revealed=sessionInt(_hints?['RevealedCount']??s?['HintsRevealed']);
     final practice=widget.scope.kind=='practice';
-    return Scaffold(appBar:AppBar(title:Text(practice?tr('جلسة تدريب','Practice session'):tr('تحدي اليوم','Daily challenge'))),
+    return Scaffold(appBar:AppBar(),
       body:MathBackground(child:SafeArea(child:ListView(padding:AppSpacing.studentPage,children:[
         StudentGridHeader(title:practice?tr('جلسة تدريب','Practice session'):tr('تحدي اليوم','Daily challenge'),color:practice?const Color(0xFF302060):const Color(0xFF991B1B),accent:practice?const Color(0xFFC4B5FD):const Color(0xFFFECACA),icon:practice?Icons.calculate_outlined:Icons.track_changes),
         const SizedBox(height:16),

@@ -67,9 +67,11 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     final body = SafeArea(
         top: false,
         bottom: !embedded,
-        child: favoritesState.when(
+        child: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md), child: PracticeCollectionHeader(title:'favorites'.tr(),kicker:'04 / ∞',accent:AppColors.error,icon:Icons.favorite_rounded)),
+          Expanded(child: favoritesState.when(
             skipLoadingOnRefresh:true,skipLoadingOnReload:false,
-          loading: () => AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem,title:embedded?'favorites'.tr():null),
+          loading: () => AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem,title:null),
           error: (error, __) => AppErrorView(
             message: localizedErrorMessage(error),
             onRetry: () => ref.invalidate(favoritesProvider(_page)),
@@ -84,8 +86,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.studentPage,
                 children: [
-                  PracticeCollectionHeader(title:'favorites'.tr(),kicker:'04 / ∞',accent:AppColors.error,icon:Icons.favorite_rounded,count:result.total),
-                  const SizedBox(height: AppSpacing.lg),
+                  Text('${result.total} ${context.locale.languageCode=='ar'?'مسائل مفضلة':'saved problems'}'),
                   AppEmptyView(
                     icon: Icons.favorite_border,
                     iconColor: AppColors.error,
@@ -120,12 +121,13 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     final ar=context.locale.languageCode=='ar';
-                    return PracticeCollectionHeader(title:'favorites'.tr(),kicker:'04 / ∞',accent:AppColors.error,icon:Icons.favorite_rounded,count:result.total,countLabel:ar?'إجمالي المفضلة':'Saved problems');
+                    return Text('${ar?'إجمالي المفضلة':'Saved problems'}: ${result.total}',style:Theme.of(context).textTheme.titleSmall);
                   }
                   if(index==items.length+headerOffset&&result.totalPages<=1)return const SizedBox.shrink();
                   if(index==items.length+headerOffset)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                   final problem = items[index - headerOffset];
                   return ProblemCard(
+                    compactCollection: true,
                     problem: problem,
                     favoriteRemovalBusy: _removing.contains(problem.id),
                     onRemoveFavorite: () => _removeFavorite(problem.id),
@@ -141,7 +143,8 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               ),
             );
           },
-        ),
+        )),
+        ]),
     );
 
     if (embedded) {
@@ -149,7 +152,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text('favorites'.tr())),
+      appBar: AppBar(),
       body: body,
     );
   }

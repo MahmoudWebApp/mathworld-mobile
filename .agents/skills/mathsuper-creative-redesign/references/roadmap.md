@@ -71,3 +71,7 @@ M11-C: candidate CI verified, signed app job skipped (release remains gated), se
 
 
 M11-H: added isolated Flutter shared-report metric/large-text fixtures and scope request/cache regression; no production code changes. Web code-identical repeat smoke passed. New Flutter CI and real Android checks pending; Web canonical current-grade report integration remains a separately reviewed scope decision. No release.
+
+
+## XP01–XP10 — single cross-platform closeout (2026-12-02)
+Use [student-cross-platform-closeout-20261202.md](student-cross-platform-closeout-20261202.md) as the authoritative execution matrix for the recording and follow-up screenshots, with dated handoff evidence. Continue on Flutter PR #140; no repeated redesign. Web edits require owner notice and approval; this documentation does not authorize release or Web code changes. Next: latest CI, then XP02 compact collection cards.

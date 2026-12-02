@@ -86,10 +86,12 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
     final ar=context.locale.languageCode=='ar';
 
     return Scaffold(
-      appBar: AppBar(title: Text('solved_problems'.tr())),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
-          child: solvedState.when(
+          child: Column(children: [
+            Padding(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md), child: PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',accent:AppColors.success,icon:Icons.check_circle_outline_rounded)),
+            Expanded(child: solvedState.when(
             skipLoadingOnRefresh:true,skipLoadingOnReload:false,
             loading: () => const AppContentSkeleton(count:5,layout:AppSkeletonLayout.problem),
             error: (error, __) => AppErrorView(
@@ -106,8 +108,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: AppSpacing.studentPage,
                   children: [
-                    PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',accent:AppColors.success,icon:Icons.check_circle_outline,count:result.total),
-                    const SizedBox(height: AppSpacing.lg),
+                    Text('${ar?'إجمالي المحلولة':'Solved questions'}: ${result.total}'),
                     AppEmptyView(
                       icon: Icons.check_circle_outline,
                       title: 'no_solved_yet'.tr(),
@@ -134,12 +135,13 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                       const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',count:result.total,countLabel:ar?'إجمالي المحلولة':'Solved questions',icon:Icons.check_circle_outline_rounded,accent:AppColors.success), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
+                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('${ar?'إجمالي المحلولة':'Solved questions'}: ${result.total}',style:Theme.of(context).textTheme.titleSmall), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
                     }
                     if(index==items.length+1&&result.totalPages<=1)return const SizedBox.shrink();
                     if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];
                     return ProblemCard(
+                      compactCollection: true,
                       problem: problem,
                       onReset:ready&&!_resetting&&!solvedState.isLoading?()=>_restart(problemId:problem.id):null,
                       showReset:true,
@@ -155,7 +157,8 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                 ),
               );
             },
-          ),
+          )),
+          ]),
       ),
     );
   }
