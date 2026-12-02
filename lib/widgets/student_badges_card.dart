@@ -8,6 +8,7 @@ import '../config/app_routes.dart';
 import '../config/design_tokens.dart';
 import '../providers/student_badges_provider.dart';
 import 'mobile_section.dart';
+import 'student_grid_header.dart';
 import 'atlas_achievement_tile.dart';
 import 'app_states.dart';
 import '../services/student_badges_service.dart';
@@ -156,7 +157,8 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     final ar=context.locale.languageCode=='ar';
     final state=loadSummary||showAll?ref.watch(studentBadgesProvider):null;
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      MobileSectionTitle(title:ar?'الشارات والإنجازات':'Badges & achievements',actionLabel:showAll?(ar?'تحديث':'Refresh'):(ar?'عرض الكل':'View all'),onAction:showAll?()=>ref.invalidate(studentBadgesProvider):()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'جميع الشارات':'All badges')),body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:const StudentBadgesCard(showAll:true))))))),
+      if(showAll)StudentGridHeader(title:ar?'الشارات والإنجازات':'Badges & achievements',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.military_tech_outlined),
+      if(showAll)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تحديث':'Refresh'))) else MobileSectionTitle(title:ar?'الشارات والإنجازات':'Badges & achievements',actionLabel:showAll?(ar?'تحديث':'Refresh'):(ar?'عرض الكل':'View all'),onAction:showAll?()=>ref.invalidate(studentBadgesProvider):()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'جميع الشارات':'All badges')),body:SafeArea(child:SingleChildScrollView(padding:AppSpacing.studentPage,child:const StudentBadgesCard(showAll:true))))))),
       const SizedBox(height:8),
       if(state==null)Text(ar?'عرض الشارات والإنجازات':'View badges and achievements',style:Theme.of(context).textTheme.bodySmall)
       else state.when(loading:()=>_placeholder(context),error:(_,__)=>TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل الشارات':'Could not load badges')),data:(result){
