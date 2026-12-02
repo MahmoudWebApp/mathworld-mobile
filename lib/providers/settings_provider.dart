@@ -7,22 +7,26 @@ class AppSettings {
   final ThemeMode themeMode;
   final String languageCode;
   final bool celebrationSound;
+  final bool celebrationHaptics;
 
   const AppSettings({
     required this.themeMode,
     required this.languageCode,
     this.celebrationSound = true,
+    this.celebrationHaptics = false,
   });
 
   AppSettings copyWith({
     ThemeMode? themeMode,
     String? languageCode,
     bool? celebrationSound,
+    bool? celebrationHaptics,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       languageCode: languageCode ?? this.languageCode,
       celebrationSound: celebrationSound ?? this.celebrationSound,
+      celebrationHaptics: celebrationHaptics ?? this.celebrationHaptics,
     );
   }
 }
@@ -39,6 +43,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
             themeMode: _themeModeFromStorage(HiveService.getThemeMode()),
             languageCode: _languageFromStorage(HiveService.getLanguage()),
             celebrationSound: HiveService.getCelebrationSound(),
+            celebrationHaptics: HiveService.getCelebrationHaptics(),
           ),
         );
 
@@ -76,6 +81,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> setCelebrationSound(bool enabled) async {
     state = state.copyWith(celebrationSound: enabled);
     await HiveService.saveCelebrationSound(enabled);
+  }
+
+  Future<void> setCelebrationHaptics(bool enabled) async {
+    state = state.copyWith(celebrationHaptics: enabled);
+    await HiveService.saveCelebrationHaptics(enabled);
   }
 
   Future<void> setLanguage(String code) async {
