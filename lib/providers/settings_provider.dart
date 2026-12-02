@@ -6,19 +6,23 @@ import '../services/hive_service.dart';
 class AppSettings {
   final ThemeMode themeMode;
   final String languageCode;
+  final bool celebrationSound;
 
   const AppSettings({
     required this.themeMode,
     required this.languageCode,
+    this.celebrationSound = true,
   });
 
   AppSettings copyWith({
     ThemeMode? themeMode,
     String? languageCode,
+    bool? celebrationSound,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       languageCode: languageCode ?? this.languageCode,
+      celebrationSound: celebrationSound ?? this.celebrationSound,
     );
   }
 }
@@ -34,6 +38,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           AppSettings(
             themeMode: _themeModeFromStorage(HiveService.getThemeMode()),
             languageCode: _languageFromStorage(HiveService.getLanguage()),
+            celebrationSound: HiveService.getCelebrationSound(),
           ),
         );
 
@@ -66,6 +71,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> setThemeMode(ThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
     await HiveService.saveThemeMode(_themeModeToStorage(mode));
+  }
+
+  Future<void> setCelebrationSound(bool enabled) async {
+    state = state.copyWith(celebrationSound: enabled);
+    await HiveService.saveCelebrationSound(enabled);
   }
 
   Future<void> setLanguage(String code) async {
