@@ -40,12 +40,14 @@ class StudentGridHeader extends StatelessWidget {
       color: color,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 10 : 12),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (kicker != null) ...[
