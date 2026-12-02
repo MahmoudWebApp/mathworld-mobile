@@ -1,3 +1,4 @@
+import '../../widgets/geometric_celebration_painter.dart';
 import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:typed_data';
@@ -918,35 +919,15 @@ class _CorrectAnswerCelebration extends StatelessWidget {
     return Center(child:Material(type:MaterialType.transparency,child:Semantics(
       label:context.locale.languageCode=='ar'?'إجابة صحيحة':'Correct answer',
       child:TweenAnimationBuilder<double>(
-        tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:850),
+        tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:1400),
         onEnd:(){if(context.mounted&&ModalRoute.of(context)?.isCurrent==true)Navigator.pop(context);},
         builder:(context,value,child)=>SizedBox(width:280,height:280,child:Stack(alignment:Alignment.center,children:[
-          Positioned.fill(child:CustomPaint(painter:_CelebrationPainter(value))),
-          Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_circle_rounded,color:AppColors.success,size:86)),
+          Positioned.fill(child:CustomPaint(painter:GeometricCelebrationPainter(value))),
+          Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_rounded,color:Colors.white,size:46)),
         ])),
       ),
     )));
   }
-}
-
-class _CelebrationPainter extends CustomPainter {
-  final double progress;
-  const _CelebrationPainter(this.progress);
-  @override
-  void paint(Canvas canvas,Size size) {
-    const colors=[AppColors.brandPurple,AppColors.brandPink,AppColors.rewardGold,AppColors.success];
-    final center=size.center(Offset.zero);
-    for(var i=0;i<32;i++){
-      final vx=((i*37)%101-50)*2.4;
-      final vy=-70.0-(i*19)%100;
-      final position=center+Offset(vx*progress,vy*progress+155*progress*progress);
-      final paint=Paint()..color=colors[i%colors.length].withValues(alpha:(1-progress*.7).clamp(0.0,1.0).toDouble());
-      canvas.save();canvas.translate(position.dx,position.dy);canvas.rotate(progress*(i%5-2));
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4,-2,8,4),const Radius.circular(1)),paint);canvas.restore();
-    }
-  }
-  @override
-  bool shouldRepaint(covariant _CelebrationPainter oldDelegate)=>oldDelegate.progress!=progress;
 }
 
 class _AnswerResultCard extends StatelessWidget {
