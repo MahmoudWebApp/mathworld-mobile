@@ -135,8 +135,10 @@ class StageCategoriesScreen extends ConsumerWidget {
       child: SafeArea(
         top: embedded,
         bottom: !embedded,
-        child: accessState.when(
-          loading: () => AppContentSkeleton(cards:true,count:4,title:stage.getName(localeCode),sectionTitle:localeCode=='ar'?'الفئات التعليمية':'Learning topics'),
+        child: Column(children:[
+          Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:localeCode=='ar'?'الفئات':'Topics',subtitle:stage.getName(localeCode),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),art:StageMathGlyph(stageOrder:stage.order,color:const Color(0xFFC4B5FD),size:72))),
+          Expanded(child:accessState.when(
+          loading: () => const AppContentSkeleton(cards:true,count:4),
           error: (error, __) => AppErrorView(
             message: localizedErrorMessage(error),
             onRetry: () => ref.invalidate(
@@ -244,8 +246,6 @@ class StageCategoriesScreen extends ConsumerWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: AppSpacing.studentPage,
                     children: [
-                      StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:stage.getName(localeCode),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),art:StageMathGlyph(stageOrder:stage.order,color:const Color(0xFFC4B5FD),size:72)),
-                      const SizedBox(height: AppSpacing.md),
                       if (canRestartLegacy())
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -277,19 +277,14 @@ class StageCategoriesScreen extends ConsumerWidget {
               },
             );
           },
-        ),
+        )),
+        ]),
       ),
       );
     return embedded
         ? content
         : Scaffold(
-            appBar: AppBar(title: Text(
-        stage.getName(localeCode),
-        style: TextStyle(
-          color: AppColors.stageForOrder(stage.order),
-          fontWeight: FontWeight.w900,
-        ),
-      )),
+            appBar: AppBar(),
             body: content,
           );
   }
