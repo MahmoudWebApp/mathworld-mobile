@@ -339,14 +339,15 @@ class _ProblemContent extends ConsumerWidget {
     Future<void> openResult({bool celebrate=false}) async {
       if(!context.mounted)return;
       onResultOpened();
-      final freshSuccess = celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect == true;
+      final confirmedResult = ref.read(problemDetailsProvider(problem.id)).answerResult;
+      final freshSuccess = celebrate && confirmedResult?.isCorrect == true;
       if (freshSuccess) {
         final feedback = ref.read(settingsProvider);
         unawaited(CelebrationSound.play(enabled: feedback.celebrationSound));
         unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics));
       }
       if(freshSuccess && !MediaQuery.of(context).disableAnimations){
-        await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>const _CorrectAnswerCelebration());
+        await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
         if(!context.mounted)return;
       }
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
@@ -935,18 +936,28 @@ class _InfoPill extends StatelessWidget {
 }
 
 class _CorrectAnswerCelebration extends StatelessWidget {
-  const _CorrectAnswerCelebration();
+  const _CorrectAnswerCelebration({required this.points});
+  final int points;
   @override
   Widget build(BuildContext context) {
+    final ar=context.locale.languageCode=='ar';
+    final earned=NumberFormat.decimalPattern(context.locale.languageCode).format(points);
     return Center(child:Material(type:MaterialType.transparency,child:Semantics(
-      label:context.locale.languageCode=='ar'?'إجابة صحيحة':'Correct answer',
+      label:ar?'إجابة صحيحة':'Correct answer',
       child:TweenAnimationBuilder<double>(
         tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:1400),
         onEnd:(){if(context.mounted&&ModalRoute.of(context)?.isCurrent==true)Navigator.pop(context);},
-        builder:(context,value,child)=>SizedBox(width:280,height:280,child:Stack(alignment:Alignment.center,children:[
-          Positioned.fill(child:CustomPaint(painter:GeometricCelebrationPainter(value))),
-          Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_rounded,color:Colors.white,size:46)),
-        ])),
+        builder:(context,value,child)=>Column(mainAxisSize:MainAxisSize.min,children:[
+          SizedBox(width:240,height:240,child:Stack(alignment:Alignment.center,children:[
+            Positioned.fill(child:CustomPaint(painter:GeometricCelebrationPainter(value))),
+            Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_rounded,color:Colors.white,size:40)),
+          ])),
+          Text(ar?'أحسنت!':'Well done!',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          if(points>0)...[
+            const SizedBox(height:8),
+            Text('points_earned_value'.tr(namedArgs:{'count':earned}),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:const Color(0xFFFFE5A3),fontWeight:FontWeight.w800)),
+          ],
+        ]),
       ),
     )));
   }
