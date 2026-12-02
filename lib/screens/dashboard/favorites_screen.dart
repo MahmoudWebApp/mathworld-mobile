@@ -127,6 +127,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   if(index==items.length+headerOffset)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                   final problem = items[index - headerOffset];
                   return ProblemCard(
+                    compactCollection: true,
                     problem: problem,
                     favoriteRemovalBusy: _removing.contains(problem.id),
                     onRemoveFavorite: () => _removeFavorite(problem.id),
