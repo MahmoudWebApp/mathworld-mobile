@@ -37,8 +37,7 @@ class ProblemCard extends StatelessWidget {
     final rose = isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C);
     final titleColor = isDark ? AppColors.darkText : AppColors.lightText;
     final stageAccent = AppColors.stageForIdentity(problem.stageId, problem.stageName);
-    // Keep the gold hue, but use the existing darker gold ink on white cards.
-    final pointsColor = isDark ? AppColors.rewardGold : AppColors.rewardGoldInk;
+    final pointsColor = AppColors.pointsGold(context);
 
     final glyph = topicGeometryPaths(problem.categoryId);
     return GlassCard(
