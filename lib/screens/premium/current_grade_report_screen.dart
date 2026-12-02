@@ -80,7 +80,7 @@ class CurrentGradeReportBody extends StatelessWidget {
         const SizedBox(height:12),
         Wrap(spacing:16,runSpacing:12,children:[
           _JourneyMetric(icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
-          _JourneyMetric(icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.rewardGold),
+          _JourneyMetric(icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
         ]),
         const SizedBox(height:24),
         MobileSectionTitle(title:ar?'محطات رحلتك':'Your discovery stations'),
@@ -107,14 +107,18 @@ class CurrentGradeReportBody extends StatelessWidget {
 }
 
 class _JourneyMetric extends StatelessWidget {
-  const _JourneyMetric({required this.icon,required this.label,required this.value,required this.accent});
+  const _JourneyMetric({required this.icon,required this.label,required this.value,required this.accent,this.isReward=false});
   final IconData icon;
   final String label,value;
   final Color accent;
+  final bool isReward;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Icon(icon,color:accent,size:28),const SizedBox(width:8),
     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      if(isReward) Stack(children:[
+        Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,foreground:Paint()..style=PaintingStyle.stroke..strokeWidth=1.3..color=const Color(0xFF594500))),
+        Text(value,semanticsLabel:'',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:accent)),
+      ]) else Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
       Text(label,style:Theme.of(context).textTheme.bodySmall),
     ]),
   ]);
