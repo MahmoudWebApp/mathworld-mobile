@@ -51,6 +51,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
   bool _autoRetryTriggered = false;
   bool _challengeAdvancePaused = false;
   Timer? _challengeAdvanceTimer;
+  (ProblemPrefetch,int,int,int,bool)? _lastWarm;
 
   @override
   void dispose() {
@@ -150,9 +151,15 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     final candidate=nextTrack?.hasError==false&&!nextTrack!.isLoading?nextTrack.valueOrNull:null;
     if(validScope&&candidate!=null&&!candidate.retry){
       final cache=ref.watch(problemPrefetchProvider);
-      WidgetsBinding.instance.addPostFrameCallback((_){
-        if(mounted)cache.warm(candidate.id,categoryId,trackId);
-      });
+      final warmKey=(cache,candidate.id,categoryId,trackId,state.answerResult!=null);
+      if(_lastWarm!=warmKey){
+        _lastWarm=warmKey;
+        WidgetsBinding.instance.addPostFrameCallback((_){
+          if(mounted&&_lastWarm==warmKey)cache.warm(candidate.id,categoryId,trackId);
+        });
+      }
+    }else if(!validScope||nextTrack?.hasError==true){
+      _lastWarm=null;
     }
     final nextId=validScope?candidate?.id:
         selection?.isLoading==true||selection?.hasError==true||explicitScope?null:routeArguments.nextProblemId;
@@ -239,9 +246,14 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
             nextTrackExhausted: nextTrack?.hasValue==true&&nextTrack?.isLoading==false&&nextTrack?.hasError==false&&candidate==null,
             onRetryNext: selection?.hasError==true?()=>ref.invalidate(trackSelectionProvider):validScope?()=>ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null,
             onSubmit: () => _runAction(context, () async {
+              final owner=ref.read(studentReadScopeProvider);
+              final previous=ref.read(problemDetailsProvider(problemId)).answerResult;
               await notifier.submitAnswer();
-              if (!mounted) return;
-              if(validScope)ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId)));
+              if (!mounted||ref.read(studentReadScopeProvider)!=owner) return;
+              final confirmed=ref.read(problemDetailsProvider(problemId)).answerResult;
+              // Revalidate after an actual confirmed attempt, not a no-op submit.
+              // Keep the server authoritative for retry/next ordering.
+              if(validScope&&confirmed!=null&&!identical(previous,confirmed))ref.invalidate(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId)));
             }),
             onResultClosed: () {
               if (!routeArguments.dailyChallenge || !mounted || _challengeAdvancePaused) return;
