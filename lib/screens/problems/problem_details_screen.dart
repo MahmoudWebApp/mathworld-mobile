@@ -413,7 +413,7 @@ class _ProblemContent extends ConsumerWidget {
               if(!isDailyChallenge)OutlinedButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr())),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(solved&&isDailyChallenge)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(solved&&!isDailyChallenge&&hasNext)FilledButton.icon(onPressed:()=>Navigator.pop(dialogContext,'next'),icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+              if(solved&&!isDailyChallenge)FilledButton.icon(onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
