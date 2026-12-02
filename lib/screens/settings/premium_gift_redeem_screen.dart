@@ -4,6 +4,7 @@ import '../../widgets/premium_crown.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/student_grid_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/design_tokens.dart';
@@ -136,31 +137,14 @@ class _PremiumGiftRedeemScreenState
       body: SafeArea(
         top:false,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: AppSpacing.studentPage,
           children: [
+            StudentGridHeader(title:ar?'تفعيل كود Premium':'Redeem Premium code',subtitle:ar?'أدخل كود الخصم 100% الصادر من الإدارة لتفعيل Premium دون دفع.':'Redeem your 100% access code for Premium benefits without payment.',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.card_giftcard_rounded),
+            const SizedBox(height:16),
             MobilePanel(borderColor:AppColors.rewardGoldInk.withValues(alpha:.4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(
-                    child: Icon(Icons.card_giftcard_rounded,
-                        color: AppColors.primary, size: 50),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    ar ? 'عندك كود خصم 100%؟' : 'Have a 100% discount code?',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    ar
-                        ? 'أدخل كود الخصم 100% الصادر من الإدارة لتفعيل خطة Premium كاملة دون دفع.'
-                        : 'Enter your 100% Premium access code issued by MathSuper to activate the full plan without payment.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
                   TextField(
                     controller: _controller,
                     enabled: !_submitting,
