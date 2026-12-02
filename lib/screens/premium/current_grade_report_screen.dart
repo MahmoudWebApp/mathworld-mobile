@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import '../../providers/premium_analytics_provider.dart';
+import '../../providers/learning_journey_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../utils/math_ratio.dart';
@@ -30,10 +31,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
       body:SafeArea(top:false,child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
-        data:(premium)=>!premium?Center(child:Padding(padding:const EdgeInsets.all(16),child:AppEmptyView(
-          icon:Icons.workspace_premium_outlined,title:ar?'التقارير لحساب Premium':'Reports are for Premium accounts',
-          action:FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account')),
-        ))):ref.watch(currentGradeReportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
+        data:(premium)=>!premium?const _BasicJourney():ref.watch(currentGradeReportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
           loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
           error:(e,_){
             final code=e is AppException?e.serverMessage?.trim():null;
@@ -50,10 +48,32 @@ class CurrentGradeReportScreen extends ConsumerWidget {
   }
 }
 
+class _BasicJourney extends ConsumerWidget {
+  const _BasicJourney();
+  @override Widget build(BuildContext context,WidgetRef ref){
+    final ar=context.locale.languageCode=='ar';
+    return ref.watch(learningJourneyProvider).when(skipLoadingOnReload:false,skipLoadingOnRefresh:false,
+      loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
+      error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(learningJourneyProvider)),
+      data:(j)=>j==null?Center(child:Text(ar?'اختر مرحلتك لعرض تقدمك.':'Select your stage to see progress.')):CurrentGradeReportBody(
+        ar:ar,basic:true,onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future);}catch(_){}},
+        report:{
+          'Track':{'NameAr':j.nameAr,'NameEn':j.nameEn},
+          'Solved':j.solvedProblems,'ProblemsCount':j.totalProblems,'Points':j.totalPoints,
+          'Categories':[for(final c in j.categories){
+            'NameAr':c.nameAr,'NameEn':c.nameEn,'Solved':c.solvedProblems,'ProblemsCount':c.totalProblems,
+            'Attempts':c.attemptedProblems,'IsLocked':c.isLocked,'AccessVerified':c.accessVerified,
+          }],
+        },
+      ),
+    );
+  }
+}
+
 class CurrentGradeReportBody extends StatelessWidget {
-  const CurrentGradeReportBody({super.key,required this.report,required this.ar,required this.onRefresh,this.exportActions});
+  const CurrentGradeReportBody({super.key,required this.report,required this.ar,required this.onRefresh,this.exportActions,this.basic=false});
   final Map<String,dynamic> report;
-  final bool ar;
+  final bool ar,basic;
   final Future<void> Function() onRefresh;
   final Widget? exportActions;
   String percent(Object? v)=>v is num?'${v.toStringAsFixed(1)}%':'—';
@@ -67,7 +87,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
       physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,children:[
-        if(exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
+        if(!basic&&exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
         StudentGridSurface(color:const Color(0xFF251747),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           const Center(child:SizedBox(width:126,height:126,child:CustomPaint(painter:_JourneyOrbit()))),
           const SizedBox(height:12),
@@ -81,7 +101,7 @@ class CurrentGradeReportBody extends StatelessWidget {
         ])),
         const SizedBox(height:12),
         Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
-          _JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
+          if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
           _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
         ]),
         const SizedBox(height:24),
@@ -100,8 +120,9 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:12),
           FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.learningStage),child:Text(ar?'تابع رحلتك':'Continue journey')),
         ])),
+        if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(ar?'التحليلات المتقدمة وتحميل التقدم من مزايا Premium':'Advanced analytics and progress downloads are Premium features'),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account'))])),
         ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
-          Text(shared?(ar?'الإنجاز يعكس التدريب المشترك للمرحلة ضمن مسائل صفك؛ المحاولات المشتركة لا تُنسب حصراً إلى الصف. الدقة والنقاط من سجل المحاولات.':'Completion reflects shared stage practice filtered to your grade; shared attempts are not exclusively grade-attributed. Accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
+          Text(basic?(ar?'تقدمك الأساسي حسب الفئات في مرحلتك.':'Your basic progress across topics in your stage.'):shared?(ar?'الإنجاز يعكس التدريب المشترك للمرحلة ضمن مسائل صفك؛ المحاولات المشتركة لا تُنسب حصراً إلى الصف. الدقة والنقاط من سجل المحاولات.':'Completion reflects shared stage practice filtered to your grade; shared attempts are not exclusively grade-attributed. Accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
         ]),
       ],
     ));
@@ -133,17 +154,19 @@ class _JourneyStation extends StatelessWidget {
     final solved=trackNumber(category['Solved']),total=trackNumber(category['ProblemsCount']);
     final started=solved>0||trackNumber(category['Attempts'])>0;
     final done=total>0&&solved>=total;
-    final accent=done?AppColors.rewardGold:theme.colorScheme.primary;
+    final locked=category['IsLocked']==true;
+    final unknown=category['AccessVerified']==false;
+    final accent=locked?theme.colorScheme.onSurfaceVariant:done?AppColors.rewardGold:theme.colorScheme.primary;
     final symbols=['π','ƒ','%','△','∑','±','≤','∞'];
     return MobilePanel(child:Row(children:[
       SizedBox(width:54,height:54,child:Stack(alignment:Alignment.center,children:[
         SizedBox.expand(child:CircularProgressIndicator(value:total>0?(solved/total).clamp(0.0,1.0).toDouble():0,strokeWidth:3,color:accent,backgroundColor:accent.withValues(alpha:.13))),
-        if(done)Icon(Icons.star_rounded,color:accent)else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:23,fontWeight:FontWeight.bold)),
+        if(locked)Icon(Icons.lock_outline,color:accent)else if(done)Icon(Icons.star_rounded,color:accent)else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:23,fontWeight:FontWeight.bold)),
       ])),
       const SizedBox(width:12),
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(trackText(category,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-        Text(done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
+        Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
         const SizedBox(height:4),
         Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
       ])),
