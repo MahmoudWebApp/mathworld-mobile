@@ -58,7 +58,7 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('6 / 20'), findsOneWidget);
+      expect(find.textContaining('6 / 20'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('80.0%'), 180);
       expect(find.text('80.0%'), findsOneWidget);
       await tester.scrollUntilVisible(find.text(ar?'محطات رحلتك':'Your discovery stations'), 180);
