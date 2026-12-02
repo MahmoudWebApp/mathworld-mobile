@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import '../../widgets/premium_crown.dart';
 import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
@@ -208,7 +209,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(customExamAvailabilityProvider);
         }
       },
-      child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(16,16,16,24),
+      child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,
         itemCount:sections.length,itemBuilder:(_,i)=>sections[i],separatorBuilder:(_,__)=>const SizedBox(height:16)),
     ));
   }
@@ -226,8 +227,8 @@ class _DailyChallengeScreen extends ConsumerWidget {
     return Scaffold(appBar:AppBar(title:Text(ar?'تحدي اليوم':'Daily challenge')),body:SafeArea(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
-      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:const EdgeInsets.all(16),children:[
-        JourneyMissionBanner(title:ar?'مغامرة جديدة كل يوم':'A new adventure every day',subtitle:ar?'خطوة واحدة في كل مرة. اكتشف الحل بعد كل إجابة.':'One step at a time. Discover the solution after each answer.',challenge:true),
+      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
+        JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true),
         const SizedBox(height:16),
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
@@ -272,7 +273,7 @@ class _DailyPracticeCard extends StatelessWidget {
               ar ? 'محطات تحديك' : 'Your challenge stations',
               style: Theme.of(context).textTheme.titleLarge,
             )),
-            Text('${challenge.completed}/${challenge.total}',
+            Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
               style: TextStyle(color: color, fontWeight: FontWeight.bold)),
           ]),
           const SizedBox(height: AppSpacing.sm),
@@ -305,7 +306,7 @@ class _DailyPracticeCard extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     label: ar
-                        ? 'المسألة ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'صحيحة' : 'تحتاج مراجعة') : (index == challenge.completed ? 'الحالية' : 'قادمة')}'
+                        ? 'المسألة ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'صحيحة' : 'تحتاج مراجعة') : (index == challenge.problems.indexWhere((p)=>!p.isAnswered) ? 'الحالية' : 'قادمة')}'
                         : 'Question ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'Correct' : 'Needs review') : (index == challenge.completed ? 'Current' : 'Upcoming')}',
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 52),
@@ -327,7 +328,7 @@ class _DailyPracticeCard extends StatelessWidget {
                                   ? color
                                   : Theme.of(context).colorScheme.outlineVariant,
                         ),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        borderRadius: BorderRadius.circular(99),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
