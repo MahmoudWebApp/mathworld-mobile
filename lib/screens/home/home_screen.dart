@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import '../../widgets/student_grid_header.dart';
+import '../../widgets/challenge_station_path.dart';
 import '../../widgets/premium_crown.dart';
 import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
@@ -300,58 +301,11 @@ class _DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            // Five stable progress indicators: correct, wrong, current or
-            // upcoming. These are statuses, not links to skip questions.
-            Row(children: [
-              for (var index = 0; index < challenge.problems.length; index++) ...[
-                if (index > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: Semantics(
-                    label: ar
-                        ? 'المسألة ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'صحيحة' : 'تحتاج مراجعة') : (index == challenge.problems.indexWhere((p)=>!p.isAnswered) ? 'الحالية' : 'قادمة')}'
-                        : 'Question ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'Correct' : 'Needs review') : (index == challenge.completed ? 'Current' : 'Upcoming')}',
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      padding: const EdgeInsets.symmetric(vertical:6),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: challenge.problems[index].isAnswered
-                            ? (challenge.problems[index].isSolved
-                                ? AppColors.success.withValues(alpha: 0.12)
-                                : AppColors.warning.withValues(alpha: 0.12))
-                            : index == challenge.completed
-                                ? color.withValues(alpha: 0.13)
-                                : Theme.of(context).colorScheme.surfaceContainerHighest,
-                        border: Border.all(
-                          color: challenge.problems[index].isAnswered
-                              ? (challenge.problems[index].isSolved
-                                  ? AppColors.success : AppColors.warning)
-                              : index == challenge.completed
-                                  ? color
-                                  : Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('${index + 1}',
-                            style: Theme.of(context).textTheme.labelSmall),
-                          if (challenge.problems[index].isAnswered)
-                            Icon(
-                              challenge.problems[index].isSolved
-                                  ? Icons.check_circle_outline_rounded
-                                  : Icons.error_outline_rounded,
-                              size: 16,
-                              color: challenge.problems[index].isSolved
-                                  ? AppColors.success : AppColors.warning,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            ChallengeStationPath(arabic:ar,states:[
+              for(var i=0;i<challenge.problems.length;i++)
+                challenge.problems[i].isAnswered
+                  ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
+                  :i==challenge.problems.indexWhere((p)=>!p.isAnswered)?ChallengeStationState.current:ChallengeStationState.upcoming,
             ]),
           ],
           const SizedBox(height: AppSpacing.md),
