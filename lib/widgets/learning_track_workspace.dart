@@ -107,14 +107,19 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
   Widget build(BuildContext context){
     final ar=context.locale.languageCode=='ar';
     final selection=ref.watch(trackSelectionProvider);
-    if(selection.isLoading&&!selection.hasValue)return AppContentSkeleton(cards:true,title:ar?'اختر الصف أو المستوى':'Choose grade or level',sectionTitle:ar?'الفئات التعليمية':'Learning topics');
-    if(selection.hasError&&!selection.hasValue)return AppErrorView(message:localizedErrorMessage(selection.error!),onRetry:()=>ref.invalidate(trackSelectionProvider));
+    final selectionHeader=StudentGridHeader(title:ar?'اختر الصف أو المستوى':'Choose grade or level',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined);
+    Widget selectionPending(Widget body)=>Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),child:selectionHeader),
+      Expanded(child:body),
+    ]);
+    if(selection.isLoading&&!selection.hasValue)return selectionPending(const AppContentSkeleton(cards:true));
+    if(selection.hasError&&!selection.hasValue)return selectionPending(AppErrorView(message:localizedErrorMessage(selection.error!),onRetry:()=>ref.invalidate(trackSelectionProvider)));
     final current=selection.valueOrNull;
     final id=trackNumber(current?['TrackId']);
     final selected=trackNumber(current?['StageId'])==widget.stageId && widget.catalog.items.any((t)=>trackNumber(t['Id'])==id);
     if(selected&&!widget.selectionOnly)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar));
     return ListView(padding:const EdgeInsets.all(16),children:[
-      Text(ar?'اختر الصف أو المستوى':'Choose grade or level',style:Theme.of(context).textTheme.headlineSmall),
+      selectionHeader,
       const SizedBox(height:12),
       for(final track in widget.catalog.items) Card(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkSurface : AppColors.lightSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.stageForOrder(widget.stageId).withValues(alpha: .4))), child:ListTile(
         title:Text(trackText(track,'Name',ar)),
@@ -182,12 +187,17 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     final ar=context.locale.languageCode=='ar';
     final detail=ref.watch(trackDetailsProvider(id));final progress=ref.watch(trackProgressProvider(id));
     void reload(){ref.invalidate(trackDetailsProvider(id));ref.invalidate(trackProgressProvider(id));}
-    if(detail.hasError&&!detail.hasValue)return AppErrorView(message:localizedErrorMessage(detail.error!),onRetry:reload);
+    final header=StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:widget.title,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined);
+    Widget pending(Widget body)=>Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:header),
+      Expanded(child:body),
+    ]);
+    if(detail.hasError&&!detail.hasValue)return pending(AppErrorView(message:localizedErrorMessage(detail.error!),onRetry:reload));
     final d=detail.valueOrNull;
-    if(d==null)return AppContentSkeleton(cards:true,title:widget.title,sectionTitle:ar?'الفئات التعليمية':'Learning topics');
+    if(d==null)return pending(const AppContentSkeleton(cards:true));
     final p=progress.valueOrNull;
     final rawTrack=d['Track'];
-    if(rawTrack is! Map)return AppErrorView(onRetry:reload,message:ar?'تعذّر قراءة بيانات الصف أو المستوى':'Could not read grade or level data');
+    if(rawTrack is! Map)return pending(AppErrorView(onRetry:reload,message:ar?'تعذّر قراءة بيانات الصف أو المستوى':'Could not read grade or level data'));
     final track=Map<String,dynamic>.from(rawTrack);
     final stats={for(final c in trackRows(p?['Categories']))trackNumber(c['CategoryId']):c};
     final percent=double.tryParse(p?['CompletionPercent']?.toString()??'')??0;
@@ -223,7 +233,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     return RefreshIndicator(onRefresh:()async{reload();try{await Future.wait([ref.read(trackDetailsProvider(id).future),ref.read(trackProgressProvider(id).future)]);}catch(_){}},child:CustomScrollView(
       physics:const AlwaysScrollableScrollPhysics(),slivers:[
         SliverPadding(padding:AppSpacing.studentPage,sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:trackText(track,'Name',ar),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined),
+          header,
           const SizedBox(height:8),
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
