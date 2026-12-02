@@ -32,6 +32,12 @@ class AppColors {
   static const Color rewardGoldBright = Color(0xFFFFD700);
   static const Color pointsSurface = Color(0xFF3B3000);
   static const Color rewardGoldInk = Color(0xFF806000);
+  static const List<Shadow> rewardKeyline = [
+    Shadow(color:Color(0xFF594500),offset:Offset(-.65,0)),
+    Shadow(color:Color(0xFF594500),offset:Offset(.65,0)),
+    Shadow(color:Color(0xFF594500),offset:Offset(0,-.65)),
+    Shadow(color:Color(0xFF594500),offset:Offset(0,.65)),
+  ];
   // Use the same yellow-gold in both themes; points chips provide contrast.
   static Color pointsGold(BuildContext context) => Theme.of(context).brightness==Brightness.dark?rewardGoldBright:rewardGold;
   static const Color error = Color(0xFFEF476F);
