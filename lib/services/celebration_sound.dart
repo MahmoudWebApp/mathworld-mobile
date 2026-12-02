@@ -4,6 +4,22 @@ class CelebrationSound {
   const CelebrationSound._();
   static const _channel = MethodChannel('mathsuper/celebration');
 
+  /// Optional native feedback, independent of sound and never blocking success.
+  static Future<void> haptic({required bool enabled, bool premium = false}) async {
+    if (!enabled) return;
+    try {
+      if (premium) {
+        await HapticFeedback.mediumImpact();
+      } else {
+        await HapticFeedback.lightImpact();
+      }
+    } on MissingPluginException {
+      // No haptics on unsupported platforms.
+    } on PlatformException {
+      // Feedback is optional.
+    }
+  }
+
   static Future<void> play({required bool enabled, bool premium = false}) async {
     if (!enabled) return;
     try {
