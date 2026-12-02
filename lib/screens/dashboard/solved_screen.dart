@@ -141,6 +141,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                     if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];
                     return ProblemCard(
+                      compactCollection: true,
                       problem: problem,
                       onReset:ready&&!_resetting&&!solvedState.isLoading?()=>_restart(problemId:problem.id):null,
                       showReset:true,
