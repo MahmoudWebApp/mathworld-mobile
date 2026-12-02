@@ -1,4 +1,6 @@
 import '../../widgets/geometric_celebration_painter.dart';
+import '../../services/celebration_sound.dart';
+import '../../providers/settings_provider.dart';
 import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:typed_data';
@@ -324,7 +326,11 @@ class _ProblemContent extends ConsumerWidget {
     Future<void> openResult({bool celebrate=false}) async {
       if(!context.mounted)return;
       onResultOpened();
-      if(celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect==true && !MediaQuery.of(context).disableAnimations){
+      final freshSuccess = celebrate && ref.read(problemDetailsProvider(problem.id)).answerResult?.isCorrect == true;
+      if (freshSuccess) {
+        unawaited(CelebrationSound.play(enabled: ref.read(settingsProvider).celebrationSound));
+      }
+      if(freshSuccess && !MediaQuery.of(context).disableAnimations){
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>const _CorrectAnswerCelebration());
         if(!context.mounted)return;
       }
