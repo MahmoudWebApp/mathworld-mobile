@@ -10,6 +10,7 @@ import '../../providers/learning_provider.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mobile_section.dart';
+import '../../widgets/student_grid_header.dart';
 import '../../widgets/rich_math_text.dart';
 
 /// Displays active problems from the student's error notebook.
@@ -104,8 +105,10 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                         onRefresh: () => notifier.load(retainVisible: true),
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          padding: AppSpacing.studentPage,
                           children: [
+                            StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined),
+                            const SizedBox(height:16),
                             AppEmptyView(
                               icon: Icons.auto_stories_outlined,
                               title: 'error_notebook_empty'.tr(),
@@ -129,15 +132,16 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           AppSpacing.lg,
                           0,
                           AppSpacing.lg,
-                          AppSpacing.xxxl,
+                          AppSpacing.xl,
                         ),
-                        itemCount: problems.length+1,
+                        itemCount: problems.length+2,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.md),
                         itemBuilder: (context, index) {
-                          if(index==problems.length&&totalPages<=1)return const SizedBox.shrink();
-                          if(index==problems.length)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
-                          final problem = problems[index];
+                          if(index==0)return StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined);
+                          if(index==problems.length+1&&totalPages<=1)return const SizedBox.shrink();
+                          if(index==problems.length+1)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
+                          final problem = problems[index-1];
                           return _ErrorNotebookCard(
                             problem: problem,
                             onOpen: () {

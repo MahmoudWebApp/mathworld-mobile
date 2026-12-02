@@ -2,6 +2,7 @@ import 'dart:async';
 import 'app_states.dart';
 import 'locked_category_overlay.dart';
 import 'mobile_section.dart';
+import 'student_grid_header.dart';
 import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
@@ -221,12 +222,8 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     }
     return RefreshIndicator(onRefresh:()async{reload();try{await Future.wait([ref.read(trackDetailsProvider(id).future),ref.read(trackProgressProvider(id).future)]);}catch(_){}},child:CustomScrollView(
       physics:const AlwaysScrollableScrollPhysics(),slivers:[
-        SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,20),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          const SizedBox(height:2),
-          Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:12,runSpacing:8,children:[
-            AnimatedBrandHeading(title:ar?'الفئات':'Topics'),
-          ]),
-          Text(trackText(track,'Name',ar),style:Theme.of(context).textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
+        SliverPadding(padding:AppSpacing.studentPage,sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:trackText(track,'Name',ar),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined),
           const SizedBox(height:8),
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
@@ -344,12 +341,13 @@ class _TrackPracticeState extends ConsumerState<_TrackPractice>{
       )),
       Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(label:Text(ar?'إخفاء المحلولة':'Hide solved'),selected:_hideSolved,onSelected:(value)=>setState((){_hideSolved=value;_page=1;})))),
       Expanded(child:_searchPending?const AppContentSkeleton(count:5):state.hasError&&!state.hasValue?AppErrorView(message:localizedErrorMessage(state.error!),onRetry:()=>ref.invalidate(trackPracticeProvider(key))):data==null?const AppContentSkeleton(count:5):RefreshIndicator(onRefresh:()async{ref.invalidate(trackPracticeProvider(key));try{await ref.read(trackPracticeProvider(key).future);}catch(_){}},child:ListView.separated(
-        physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(16,0,16,20),
-        itemCount:visible.isEmpty?1:visible.length+1,separatorBuilder:(_,__)=>const SizedBox(height:12),
+        physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,
+        itemCount:visible.isEmpty?2:visible.length+2,separatorBuilder:(_,__)=>const SizedBox(height:12),
         itemBuilder:(context,i){
+          if(i==0)return StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined);
           if(visible.isEmpty)return AppEmptyView(icon:Icons.calculate_outlined,title:ar?'لا توجد مسائل مطابقة':'No matching problems');
-          if(i==visible.length)return MathWorldPagination(page:_page,pageCount:trackNumber(data['PageSize'])<=0?1:(trackNumber(data['Total'])+trackNumber(data['PageSize'])-1)~/trackNumber(data['PageSize']),arabic:ar,onChanged:(p)=>setState(()=>_page=p));
-          final problem=visible[i];
+          if(i==visible.length+1)return MathWorldPagination(page:_page,pageCount:trackNumber(data['PageSize'])<=0?1:(trackNumber(data['Total'])+trackNumber(data['PageSize'])-1)~/trackNumber(data['PageSize']),arabic:ar,onChanged:(p)=>setState(()=>_page=p));
+          final problem=visible[i-1];
           return ProblemCard(
             showCategory: false,
             problem:ProblemPreview.fromJson(problem,languageCode:context.locale.languageCode),

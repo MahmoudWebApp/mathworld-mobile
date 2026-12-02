@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+import '../../widgets/student_grid_header.dart';
+import '../../widgets/challenge_station_path.dart';
 import '../../widgets/premium_crown.dart';
 import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
@@ -118,6 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     final sections=<Widget>[
+      StudentGridHeader(title:tr('الرئيسية','Dashboard'),color:const Color(0xFF251747),accent:const Color(0xFFBC9AFF),icon:Icons.home_outlined),
       Row(children:[
         StudentAvatar(avatarKey:customization?.avatarKey),
         const SizedBox(width:12),
@@ -208,7 +212,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(customExamAvailabilityProvider);
         }
       },
-      child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(16,16,16,24),
+      child:ListView.separated(physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,
         itemCount:sections.length,itemBuilder:(_,i)=>sections[i],separatorBuilder:(_,__)=>const SizedBox(height:16)),
     ));
   }
@@ -226,8 +230,8 @@ class _DailyChallengeScreen extends ConsumerWidget {
     return Scaffold(appBar:AppBar(title:Text(ar?'تحدي اليوم':'Daily challenge')),body:SafeArea(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
-      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:const EdgeInsets.all(16),children:[
-        JourneyMissionBanner(title:ar?'مغامرة جديدة كل يوم':'A new adventure every day',subtitle:ar?'خطوة واحدة في كل مرة. اكتشف الحل بعد كل إجابة.':'One step at a time. Discover the solution after each answer.',challenge:true),
+      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
+        JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true),
         const SizedBox(height:16),
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
@@ -272,7 +276,7 @@ class _DailyPracticeCard extends StatelessWidget {
               ar ? 'محطات تحديك' : 'Your challenge stations',
               style: Theme.of(context).textTheme.titleLarge,
             )),
-            Text('${challenge.completed}/${challenge.total}',
+            Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
               style: TextStyle(color: color, fontWeight: FontWeight.bold)),
           ]),
           const SizedBox(height: AppSpacing.sm),
@@ -297,58 +301,11 @@ class _DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            // Five stable progress indicators: correct, wrong, current or
-            // upcoming. These are statuses, not links to skip questions.
-            Row(children: [
-              for (var index = 0; index < challenge.problems.length; index++) ...[
-                if (index > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: Semantics(
-                    label: ar
-                        ? 'المسألة ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'صحيحة' : 'تحتاج مراجعة') : (index == challenge.completed ? 'الحالية' : 'قادمة')}'
-                        : 'Question ${index + 1}: ${challenge.problems[index].isAnswered ? (challenge.problems[index].isSolved ? 'Correct' : 'Needs review') : (index == challenge.completed ? 'Current' : 'Upcoming')}',
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 52),
-                      padding: const EdgeInsets.symmetric(vertical:6),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: challenge.problems[index].isAnswered
-                            ? (challenge.problems[index].isSolved
-                                ? AppColors.success.withValues(alpha: 0.12)
-                                : AppColors.warning.withValues(alpha: 0.12))
-                            : index == challenge.completed
-                                ? color.withValues(alpha: 0.13)
-                                : Theme.of(context).colorScheme.surfaceContainerHighest,
-                        border: Border.all(
-                          color: challenge.problems[index].isAnswered
-                              ? (challenge.problems[index].isSolved
-                                  ? AppColors.success : AppColors.warning)
-                              : index == challenge.completed
-                                  ? color
-                                  : Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('${index + 1}',
-                            style: Theme.of(context).textTheme.labelSmall),
-                          if (challenge.problems[index].isAnswered)
-                            Icon(
-                              challenge.problems[index].isSolved
-                                  ? Icons.check_circle_outline_rounded
-                                  : Icons.error_outline_rounded,
-                              size: 16,
-                              color: challenge.problems[index].isSolved
-                                  ? AppColors.success : AppColors.warning,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            ChallengeStationPath(arabic:ar,states:[
+              for(var i=0;i<challenge.problems.length;i++)
+                challenge.problems[i].isAnswered
+                  ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
+                  :i==challenge.problems.indexWhere((p)=>!p.isAnswered)?ChallengeStationState.current:ChallengeStationState.upcoming,
             ]),
           ],
           const SizedBox(height: AppSpacing.md),

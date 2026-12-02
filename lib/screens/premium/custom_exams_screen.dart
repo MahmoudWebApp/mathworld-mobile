@@ -165,9 +165,9 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final review=rows(e?['Review']);
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
     return Scaffold(appBar:AppBar(title:Text(widget.certificatesOnly?tr('شهادات الامتحانات','Exam certificates'):tr('الامتحانات المخصصة','Custom exams')),actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
-      body:SafeArea(top:false,child:ListView(padding:const EdgeInsets.all(16),children:[
+      body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
         if(!widget.certificatesOnly&&!showHistory)...[
-          JourneyMissionBanner(title:tr('رحلة اكتشاف قدراتك','Discover your abilities'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
+          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
           const SizedBox(height:12),
         ],
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),

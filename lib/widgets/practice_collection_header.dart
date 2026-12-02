@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'mobile_section.dart';
+import 'student_grid_header.dart';
 
 /// Shared native heading for saved, solved and review collections.
 class PracticeCollectionHeader extends StatelessWidget {
@@ -22,36 +22,12 @@ class PracticeCollectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MobilePanel(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 28, color: accent),
-              const SizedBox(width: 12),
-              Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
-            ],
-          ),
-          if (count != null) ...[
-            const SizedBox(height: 6),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 4,
-              children: [
-                Text('$count', style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900, color: accent)),
-                if (countLabel != null)
-                  Text(countLabel!, style: theme.textTheme.bodySmall),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
+    final background=icon==Icons.favorite_rounded?const Color(0xFF831843):Color.lerp(const Color(0xFF21172F),accent,.30)!;
+    return StudentGridHeader(title:title,kicker:kicker,color:background,accent:Colors.white,icon:icon,
+      meta:count==null?null:Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
+        Text('$count',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900,color:Colors.white)),
+        if(countLabel!=null)Text(countLabel!,style:const TextStyle(color:Colors.white)),
+      ]));
   }
 }
+

@@ -10,6 +10,7 @@ import '../../providers/notifications_provider.dart';
 import '../../services/notification_api_service.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/atlas_home_panel.dart';
+import '../../widgets/student_grid_header.dart';
 import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
 
@@ -136,7 +137,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
         IconButton(onPressed:_busy?null:_refresh,tooltip:tr('تحديث','Refresh'),icon:const Icon(Icons.refresh)),
       ]),
       body:MathBackground(showSymbols:false,child:SafeArea(child:Column(children:[
-        Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.md),child:AtlasHomePanel(accent:scheme.primary,index:'15 / ∞',showConstruction:false,child:Wrap(
+        Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.lg),child:AtlasHomePanel(accent:scheme.primary,index:'15 / ∞',showConstruction:false,child:Wrap(
           spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
             Row(mainAxisSize:MainAxisSize.min,children:[
               Checkbox(value:_all,onChanged:_busy||(_page?.totalCount??0)==0?null:(v)=>setState((){_all=v==true;_selected.clear();})),
@@ -151,11 +152,12 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
         Expanded(child:_page==null&&(_busy||_error==null)?const AppContentSkeleton(count:5):_page==null?AppErrorView(message:_error,onRetry:_refresh):
           RefreshIndicator(onRefresh:_refresh,child:ListView.separated(
             controller:_scroll,physics:const AlwaysScrollableScrollPhysics(),
-            padding:const EdgeInsets.all(AppSpacing.md),
-            itemCount:visible.length+1,
+            padding:AppSpacing.studentPage,
+            itemCount:visible.length+2,
             separatorBuilder:(_,__)=>const Divider(height:1,indent:16,endIndent:16),
             itemBuilder:(context,index){
-              if(index==visible.length){
+              if(index==0)return StudentGridHeader(title:tr('الإشعارات','Notifications'),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.notifications_outlined);
+              if(index==visible.length+1){
                 if(_items.isEmpty)return Padding(padding:const EdgeInsets.all(16),child:Center(child:Text(tr('لا توجد إشعارات','No notifications'))));
                 final pages=((_page?.totalCount??0)+_pageSize-1)~/_pageSize;
                 return Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
@@ -166,7 +168,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
                   OutlinedButton(onPressed:_busy||!canNext?null:_more,child:Tooltip(message:tr('التالي','Next'),child:LayoutUtils.nextPageIcon(context,size:18))),
                 ]));
               }
-              final n=visible[index],unread=n.isUnread&&!_read.contains(n.id);
+              final n=visible[index-1],unread=n.isUnread&&!_read.contains(n.id);
               return Material(key:ValueKey(n.id),color:unread?scheme.primaryContainer.withValues(alpha:.25):scheme.surface,child:ListTile(
                 leading:Checkbox(value:_all||_selected.contains(n.id),onChanged:_busy||_all?null:(v)=>setState((){if(v==true){_selected.add(n.id);}else{_selected.remove(n.id);}})),
                 title:Text(_ar?n.titleAr:n.titleEn,style:TextStyle(fontWeight:unread?FontWeight.w800:FontWeight.w600)),

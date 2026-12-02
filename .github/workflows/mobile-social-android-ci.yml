@@ -1,4 +1,4 @@
-name: Mobile social auth Android build
+name: MathSuper Android compatibility build (debug, social sign-in off)
 
 on:
   pull_request:
@@ -36,7 +36,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: mathworld-android-social-ci-debug
+          name: MathSuper-debug-ci-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7

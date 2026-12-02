@@ -16,6 +16,7 @@ import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
+import '../../widgets/student_grid_header.dart';
 
 /// Displays localized problems with search and pagination.
 class ProblemsListScreen extends ConsumerStatefulWidget {
@@ -218,6 +219,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
+                          Padding(padding:const EdgeInsets.fromLTRB(16,16,16,0),child:StudentGridHeader(compact:true,title:_title??'problems'.tr(),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
                           Padding(
                             padding: const EdgeInsets.all(AppSpacing.lg),
                             child: AppEmptyView(
@@ -275,30 +277,26 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                       problemsProvider(parameters).future,
                     ),
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                        AppSpacing.lg,
-                        AppSpacing.xxl,
-                      ),
-                      itemCount: result.problems.length + 1,
+                      padding: AppSpacing.studentPage,
+                      itemCount: result.problems.length + 2,
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: 12),
                       itemBuilder: (context, index) {
-                        if (index == result.problems.length) {
+                        if(index==0)return StudentGridHeader(compact:true,title:_title??'problems'.tr(),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined);
+                        if (index == result.problems.length+1) {
                           return Padding(padding:const EdgeInsets.symmetric(vertical:AppSpacing.lg),child:MathWorldPagination(
                             page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',
                             onChanged:(page)=>setState(()=>_page=page),
                           ));
                         }
 
-                        final problem = result.problems[index];
+                        final problem = result.problems[index-1];
                         return ProblemCard(
                           showCategory: _categoryId == null,
                           problem: problem,
                           onTap: () async {
                             final items=result.problems;
-                            var current=index;
+                            var current=index-1;
                             final owner=ref.read(authProvider).user?.id;
                             if(owner==null)return;
                             // For active grades, use the server continuation even

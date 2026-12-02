@@ -104,6 +104,8 @@ class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 40;
+  /// Student pages share the home screen inset and scroll-safe bottom gap.
+  static const EdgeInsets studentPage = EdgeInsets.fromLTRB(lg,lg,lg,xl);
 }
 
 class AppRadius {
