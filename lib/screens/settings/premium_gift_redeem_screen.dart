@@ -1,3 +1,6 @@
+import 'dart:async';
+import '../../services/celebration_sound.dart';
+import '../../providers/settings_provider.dart';
 import 'dart:ui' as ui;
 import '../../widgets/geometric_celebration_painter.dart';
 import '../../widgets/premium_crown.dart';
@@ -97,6 +100,7 @@ class _PremiumGiftRedeemScreenState
   }
 
   Future<void> _showCelebration(bool ar) async {
+    unawaited(CelebrationSound.play(enabled: ref.read(settingsProvider).celebrationSound, premium: true));
     final examsEnabled=ref.read(customExamAvailabilityProvider).valueOrNull==true;
     await showDialog<void>(
       context: context,
