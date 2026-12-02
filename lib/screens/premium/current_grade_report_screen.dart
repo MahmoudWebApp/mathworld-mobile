@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
+import 'dart:typed_data';
 import '../../providers/premium_analytics_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
@@ -15,17 +17,14 @@ import '../../providers/learning_tracks_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
-import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
-import '../../widgets/rich_math_text.dart';
-import '../../widgets/atlas_report_metrics.dart';
 
 class CurrentGradeReportScreen extends ConsumerWidget {
   const CurrentGradeReportScreen({super.key});
   @override Widget build(BuildContext context,WidgetRef ref){
     final ar=context.locale.languageCode=='ar';
     final entitlement=ref.watch(studentPremiumProvider);
-    return Scaffold(appBar:AppBar(title:Text(ar?'تقرير الصف الحالي':'Current grade report')),
+    return Scaffold(appBar:AppBar(title:Text(ar?'تقدم رحلتك':'Your journey progress')),
       body:SafeArea(top:false,child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
@@ -49,99 +48,122 @@ class CurrentGradeReportScreen extends ConsumerWidget {
   }
 }
 
-class CurrentGradeReportBody extends StatefulWidget {
+class CurrentGradeReportBody extends StatelessWidget {
   const CurrentGradeReportBody({super.key,required this.report,required this.ar,required this.onRefresh,this.exportActions});
   final Map<String,dynamic> report;
   final bool ar;
   final Future<void> Function() onRefresh;
   final Widget? exportActions;
-  @override State<CurrentGradeReportBody> createState()=>_CurrentGradeReportBodyState();
-}
-class _CurrentGradeReportBodyState extends State<CurrentGradeReportBody>{
-  int _categoryPage=1,_attemptPage=1;
-  Map<String,dynamic> get report=>widget.report;
-  bool get ar=>widget.ar;
-  Future<void> Function() get onRefresh=>widget.onRefresh;
   String percent(Object? v)=>v is num?'${v.toStringAsFixed(1)}%':'—';
   @override Widget build(BuildContext context){
-    final p=report,theme=Theme.of(context);
-    final shared=p['ProgressScope']=='SharedStagePracticeCycle';
-    final track=p['Track'] is Map?Map<String,dynamic>.from(p['Track'] as Map):<String,dynamic>{};
-    final allCategories=trackRows(p['Categories']),allRecent=trackRows(p['RecentAttempts']);
-    final categoryPages=(allCategories.length+4)~/5,attemptPages=(allRecent.length+4)~/5;
-    final cp=_categoryPage.clamp(1,categoryPages<1?1:categoryPages).toInt(),ap=_attemptPage.clamp(1,attemptPages<1?1:attemptPages).toInt();
-    final categories=allCategories.skip((cp-1)*5).take(5).toList(),recent=allRecent.skip((ap-1)*5).take(5).toList();
-    final gold=theme.brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk;
-    final accent=AppColors.stageForOrder(trackNumber(p['StageId']??track['StageId']));
-    final colors=theme.colorScheme;
-    final completion=p['CompletionPercent'];
-    final fraction=completion is num?(completion/100).clamp(0.0,1.0).toDouble():null;
-    Widget tile(String label,Object? value,IconData icon,Color color,{required bool compact}) =>
-      AtlasReportMetric(label:label,value:value?.toString()??'—',icon:icon,accent:color,compact:compact);
-    Widget metrics(List<Widget Function(bool)> children)=>LayoutBuilder(builder:(context,box){
-      final width=box.maxWidth;
-      final normalText=MediaQuery.textScalerOf(context).scale(14)<=18;
-      final columns=!normalText||width<300?1:width>=640?4:2;
-      final extent=(width-(columns-1)*10)/columns;
-      return Wrap(key:const ValueKey('grade-report-metrics'),spacing:10,runSpacing:columns==1?4:10,
-        children:[for(final build in children) SizedBox(width:extent,child:build(columns==1))]);
-    });
-    Widget metric(String label,Object? value,{Color? tint})=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[Expanded(child:Text(label)),const SizedBox(width:12),Flexible(child:Text(value?.toString()??'—',textAlign:TextAlign.end,style:TextStyle(fontWeight:FontWeight.bold,color:tint)))]));
-    Widget section(String title)=>Padding(padding:const EdgeInsets.only(top:24,bottom:12),child:MobileSectionTitle(title:title));
-    return RefreshIndicator(onRefresh:onRefresh,child:ListView.builder(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),itemCount:categories.length+recent.length+6,itemBuilder:(context,i){
-      if(i==0)return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        MobilePanel(borderColor:accent.withValues(alpha:.5),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:accent.withValues(alpha:.12),borderRadius:BorderRadius.circular(12)),child:Icon(Icons.school_outlined,color:accent)),const SizedBox(width:12),Expanded(child:Text(trackText(track,'Name',ar),style:theme.textTheme.titleLarge?.copyWith(color:accent,fontWeight:FontWeight.w800)))]),
+    final theme=Theme.of(context), colors=theme.colorScheme;
+    final track=report['Track'] is Map?Map<String,dynamic>.from(report['Track'] as Map):<String,dynamic>{};
+    final categories=trackRows(report['Categories']);
+    final solved=trackNumber(report['Solved']),total=trackNumber(report['ProblemsCount']);
+    final progress=total>0?(solved/total).clamp(0.0,1.0).toDouble():null;
+    final done=total>0&&solved>=total;
+    final shared=report['ProgressScope']=='SharedStagePracticeCycle';
+    return RefreshIndicator(onRefresh:onRefresh,child:ListView(
+      physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),children:[
+        if(exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
+        Container(color:const Color(0xFF20113D),padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          const Center(child:SizedBox(width:126,height:126,child:CustomPaint(painter:_JourneyOrbit()))),
           const SizedBox(height:12),
-          Text(ar?'نسبة الإنجاز':'Completion',style:theme.textTheme.titleSmall),
-          const SizedBox(height:6),
-          Text(percent(completion),style:theme.textTheme.headlineMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
-          if(fraction!=null)...[const SizedBox(height:8),LearningProgressBar(value:fraction,height:9)],
+          Text(trackText(track,'Name',ar),style:const TextStyle(color:Color(0xFFE6D9FF),fontWeight:FontWeight.w600)),
           const SizedBox(height:8),
-          Text('${mathRatio(p['Solved'], p['ProblemsCount'])} ${ar?'مسألة محلولة':'problems solved'}',style:theme.textTheme.bodyMedium),
+          Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):solved>0?(ar?'كل مسألة تفتح لك أفقاً جديداً':'Every problem opens a new horizon'):(ar?'عالم الرياضيات بانتظارك':'Your math adventure awaits'),style:theme.textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          const SizedBox(height:12),
+          Text(mathRatio(solved,total),textDirection:TextDirection.ltr,style:theme.textTheme.headlineMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
+          Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
+          if(progress!=null)...[const SizedBox(height:12),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
         const SizedBox(height:12),
-        metrics([
-          (compact)=>tile(ar?'المسائل المحلولة':'Solved',p['Solved'],Icons.check_circle_outline,AppColors.success,compact:compact),
-          (compact)=>tile(ar?'دقة المحاولات المسجلة':'Recorded accuracy',percent(p['AccuracyPercent']),Icons.track_changes,accent,compact:compact),
-          (compact)=>tile(ar?'النقاط المكتسبة':'Earned points',p['Points'],Icons.star_rounded,gold,compact:compact),
-          (compact)=>tile(ar?'المحاولات المسجلة':'Recorded attempts',p['Attempts'],Icons.history,colors.primary,compact:compact),
+        Wrap(spacing:16,runSpacing:12,children:[
+          _JourneyMetric(icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
+          _JourneyMetric(icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.rewardGold),
         ]),
-        if(widget.exportActions!=null)...[const SizedBox(height:12),widget.exportActions!],
+        const SizedBox(height:24),
+        MobileSectionTitle(title:ar?'محطات رحلتك':'Your discovery stations'),
+        const SizedBox(height:6),
+        Text(ar?'استكشف المواضيع بالترتيب الذي تحبه.':'Explore topics in any order you like.',style:theme.textTheme.bodySmall),
         const SizedBox(height:12),
-        MobilePanel(padding:EdgeInsets.zero,child:ExpansionTile(
-          initiallyExpanded:false,
-          leading:Icon(Icons.info_outline,color:accent),
-          title:Text(ar?'كيف تُحسب النتائج؟':'How are results calculated?',style:theme.textTheme.titleSmall),
-          childrenPadding:const EdgeInsets.fromLTRB(16,0,16,16),
-          children:[Text(shared
-            ?(ar?'الإنجاز والإتقان من التدريب المشترك للمرحلة، مفلتران على مسائل الصف الحالي. الدقة والنقاط والمحاولات تشمل التدريب المشترك والجلسات المسجلة لهذا الصف، ولا تُنسب حصراً إلى الصف.':'Completion and mastery use shared stage practice filtered to current-grade problems. Accuracy, points and attempts include shared practice and recorded grade sessions, not exclusively grade-attributed history.')
-            :(ar?'الإنجاز والإتقان للدورة الحالية؛ الدقة والنقاط وسجل المحاولات للتاريخ المسجل في هذا الصف.':'Completion and mastery reflect the current cycle; accuracy, points and attempts reflect recorded history in this grade.'),style:theme.textTheme.bodySmall)],
-        )),
-      ]);
-      if(i==1)return section(ar?'الأداء حسب الفئة':'Performance by category');
-      if(i<categories.length+2){
-        final c=categories[i-2],mastery=c['MasteryPercent'];
-        final attempts=trackNumber(c['Attempts']);
-        final status=attempts==0?(ar?'لم تبدأ بعد':'Not started'):mastery is num&&mastery>=80?(ar?'نقطة قوة':'Strength'):(ar?'واصل التدريب':'Keep practicing');
-        return Padding(padding:const EdgeInsets.only(bottom:12),child:MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(trackText(c,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800))),const SizedBox(width:8),Icon(attempts==0?Icons.radio_button_unchecked:mastery is num&&mastery>=80?Icons.verified_outlined:Icons.auto_stories_outlined,color:attempts==0?colors.outline:mastery is num&&mastery>=80?AppColors.success:accent)]),
-          const SizedBox(height:4),Text(status,style:theme.textTheme.bodySmall),
-          if(mastery is num)...[const SizedBox(height:10),LearningProgressBar(value:(mastery/100).clamp(0.0,1.0).toDouble(),height:6),const SizedBox(height:4)],
-          metric(ar?'المسائل المحلولة':'Solved',mathRatio(c['Solved'], c['ProblemsCount'])),
-          metric(ar?'المحاولات':'Attempts',c['Attempts']),metric(ar?'الإتقان':'Mastery',percent(mastery)),metric(ar?'الدقة':'Accuracy',percent(c['AccuracyPercent'])),
-        ])));
-      }
-      if(i==categories.length+2)return categoryPages>1?MathWorldPagination(page:cp,pageCount:categoryPages,arabic:ar,onChanged:(p)=>setState(()=>_categoryPage=p)):const SizedBox.shrink();
-      if(i==categories.length+3)return section(ar?'المحاولات الأخيرة':'Recent attempts');
-      final index=i-categories.length-4;
-      if(index==recent.length+1)return attemptPages>1?MathWorldPagination(page:ap,pageCount:attemptPages,arabic:ar,onChanged:(p)=>setState(()=>_attemptPage=p)):const SizedBox.shrink();
-      if(index==recent.length)return Padding(padding:const EdgeInsets.only(top:12),child:Text(recent.isEmpty?(ar?'لا توجد محاولات مسجلة لهذا الصف.':'No recorded attempts for this grade.'):(ar?'آخر 10 محاولات مسجلة كحد أقصى.':'Up to 10 most recent recorded attempts.')));
-      final a=recent[index],correct=a['IsCorrect']==true;
-      final date=DateTime.tryParse(a['SubmittedAtUtc']?.toString()??'')?.toLocal();
-      return Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(padding:EdgeInsets.zero,child:ListTile(leading:Icon(correct?Icons.check_circle_outline:Icons.cancel_outlined,color:correct?AppColors.success:theme.colorScheme.error),title:RichMathText(text:trackText(a,'Title',ar),isArabic:ar,inline:true,maxLines:2,overflow:TextOverflow.ellipsis),subtitle:Text(date==null?'—':DateFormat.yMMMd(Localizations.localeOf(context).languageCode).add_jm().format(date)),trailing:Text('+${a['PointsEarned']??0}',style:TextStyle(color:gold,fontWeight:FontWeight.bold)))));
-    }));
+        if(categories.isEmpty)Text(ar?'ستظهر المحطات عندما تتوفر المواضيع.':'Stations will appear when topics are available.'),
+        for(final entry in categories.asMap().entries)
+          Padding(padding:const EdgeInsets.only(bottom:10),child:_JourneyStation(category:entry.value,ar:ar,index:entry.key)),
+        const SizedBox(height:12),
+        MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text(ar?'مستعد لمغامرة جديدة؟':'Ready for your next discovery?',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
+          const SizedBox(height:6),
+          Text(ar?'اختر موضوعك المفضل وأكمل رحلتك.':'Choose a topic and continue your journey.'),
+          const SizedBox(height:12),
+          FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.learningStage),child:Text(ar?'تابع رحلتك':'Continue journey')),
+        ])),
+        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
+          Text(shared?(ar?'الإنجاز يعكس دورة التدريب المشتركة ضمن مسائل صفك؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects shared practice filtered to your grade; accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
+        ]),
+      ],
+    ));
   }
+}
+
+class _JourneyMetric extends StatelessWidget {
+  const _JourneyMetric({required this.icon,required this.label,required this.value,required this.accent});
+  final IconData icon;
+  final String label,value;
+  final Color accent;
+  @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
+    Icon(icon,color:accent,size:28),const SizedBox(width:8),
+    Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      Text(label,style:Theme.of(context).textTheme.bodySmall),
+    ]),
+  ]);
+}
+
+class _JourneyStation extends StatelessWidget {
+  const _JourneyStation({required this.category,required this.ar,required this.index});
+  final Map<String,dynamic> category;
+  final bool ar;
+  final int index;
+  @override Widget build(BuildContext context){
+    final theme=Theme.of(context);
+    final solved=trackNumber(category['Solved']),total=trackNumber(category['ProblemsCount']);
+    final started=solved>0||trackNumber(category['Attempts'])>0;
+    final done=total>0&&solved>=total;
+    final accent=done?AppColors.rewardGold:theme.colorScheme.primary;
+    final symbols=['π','ƒ','%','△','∑','±','≤','∞'];
+    return MobilePanel(child:Row(children:[
+      SizedBox(width:54,height:54,child:Stack(alignment:Alignment.center,children:[
+        SizedBox.expand(child:CircularProgressIndicator(value:total>0?(solved/total).clamp(0.0,1.0).toDouble():0,strokeWidth:3,color:accent,backgroundColor:accent.withValues(alpha:.13))),
+        if(done)Icon(Icons.star_rounded,color:accent)else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:23,fontWeight:FontWeight.bold)),
+      ])),
+      const SizedBox(width:12),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(trackText(category,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+        Text(done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
+        const SizedBox(height:4),
+        Text(mathRatio(solved,total),textDirection:TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
+      ])),
+    ]));
+  }
+}
+
+class _JourneyOrbit extends CustomPainter {
+  const _JourneyOrbit();
+  @override void paint(Canvas canvas,Size size){
+    final center=size.center(Offset.zero),r=size.width/2;
+    final line=Paint()..color=const Color(0xFF9D82DF)..style=PaintingStyle.stroke..strokeWidth=1.2;
+    canvas.drawCircle(center,r*.82,line);
+    canvas.save();canvas.translate(center.dx,center.dy);canvas.rotate(-.5);
+    canvas.drawOval(Rect.fromCenter(center:Offset.zero,width:r*1.95,height:r*.75),line);canvas.restore();
+    final hex=Path()..moveTo(center.dx,center.dy-r*.58)..lineTo(center.dx+r*.52,center.dy-r*.3)..lineTo(center.dx+r*.52,center.dy+r*.3)..lineTo(center.dx,center.dy+r*.58)..lineTo(center.dx-r*.52,center.dy+r*.3)..lineTo(center.dx-r*.52,center.dy-r*.3)..close();
+    canvas.drawPath(hex,Paint()..shader=const LinearGradient(colors:[Color(0xFF5C24FF),Color(0xFFFF2399)]).createShader(Rect.fromCircle(center:center,radius:r)));
+    final white=Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=1.2;
+    canvas.drawPath(hex,white);
+    canvas.drawPath(Path()..moveTo(center.dx-r*.52,center.dy-r*.3)..lineTo(center.dx,center.dy)..lineTo(center.dx+r*.52,center.dy-r*.3)..moveTo(center.dx,center.dy)..lineTo(center.dx,center.dy+r*.58),white);
+    canvas.drawCircle(Offset(center.dx+r*.8,center.dy-r*.48),4,Paint()..color=const Color(0xFFFF2399));
+  }
+  @override bool shouldRepaint(covariant _JourneyOrbit oldDelegate)=>false;
 }
 
 class _GradeExportActions extends ConsumerStatefulWidget {
@@ -152,7 +174,7 @@ class _GradeExportActions extends ConsumerStatefulWidget {
 }
 class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
   bool _busy=false;
-  Future<void> _export(bool pdf) async {
+  Future<void> _export(bool pdf,{bool printReport=false}) async {
     if(_busy||widget.trackId<=0||ref.read(studentPremiumProvider).valueOrNull!=true)return;
     final owner=ref.read(authProvider).user?.id;
     if(owner==null)return;
@@ -171,6 +193,7 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         prepare:()=>service.exportCurrentGrade(language:language,stageId:stageId,trackId:trackId,pdf:pdf),
       );
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
+      if(printReport){await Printing.layoutPdf(onLayout:(_)=>Uint8List.fromList(bytes));return;}
       final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';
       final box=context.findRenderObject();
       await SharePlus.instance.share(ShareParams(
@@ -186,13 +209,20 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
   Widget build(BuildContext context){
     final ar=context.locale.languageCode=='ar';
     if(widget.trackId<=0)return const SizedBox.shrink();
-    return MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      MobileSectionTitle(title:ar?'تحميل تحليلات الصف الحالي':'Download current grade analytics'),
-      const SizedBox(height:8),
-      Wrap(spacing:8,runSpacing:8,children:[
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(true),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_export(false),icon:const Icon(Icons.table_chart_outlined),label:const Text('Excel')),
-      ]),
-    ]));
+    return OutlinedButton.icon(onPressed:_busy?null:() async {
+      final action=await showDialog<String>(context:context,builder:(dialogContext)=>SimpleDialog(
+        title:Column(children:[
+          Icon(Icons.explore_outlined,color:Theme.of(dialogContext).colorScheme.primary,size:40),
+          const SizedBox(height:8),
+          Text(ar?'رحلتك تستحق التوثيق':'Your journey is worth keeping',textAlign:TextAlign.center),
+        ]),
+        children:[
+          for(final item in [('pdf',Icons.picture_as_pdf_outlined,'PDF'),('excel',Icons.table_chart_outlined,'Excel'),('print',Icons.print_outlined,ar?'طباعة':'Print')])
+            SimpleDialogOption(onPressed:()=>Navigator.pop(dialogContext,item.$1),child:Row(children:[Icon(item.$2),const SizedBox(width:12),Text(item.$3)])),
+        ],
+      ));
+      if(!mounted||action==null)return;
+      await _export(action!='excel',printReport:action=='print');
+    },icon:const Icon(Icons.file_download_outlined),label:Text(ar?'تحميل تقدمي':'Download my progress'));
   }
 }
