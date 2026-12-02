@@ -94,6 +94,12 @@ class HiveService {
   static Future<void> saveCelebrationSound(bool enabled) =>
       _settingsBox.put('celebration_sound', enabled);
 
+  static bool getCelebrationHaptics() =>
+      _settingsBox.get('celebration_haptics', defaultValue: false) == true;
+
+  static Future<void> saveCelebrationHaptics(bool enabled) =>
+      _settingsBox.put('celebration_haptics', enabled);
+
   static Future<void> saveThemeMode(String mode) async {
     await _settingsBox.put('theme_mode', mode);
   }
