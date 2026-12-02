@@ -28,6 +28,7 @@ import '../certificates/certificates_screen.dart';
 import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
+import '../../widgets/journey_mission_banner.dart';
 import '../../widgets/atlas_learning_progress.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
@@ -226,6 +227,8 @@ class _DailyChallengeScreen extends ConsumerWidget {
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:const EdgeInsets.all(16),children:[
+        JourneyMissionBanner(title:ar?'مغامرة جديدة كل يوم':'A new adventure every day',subtitle:ar?'خطوة واحدة في كل مرة. اكتشف الحل بعد كل إجابة.':'One step at a time. Discover the solution after each answer.',challenge:true),
+        const SizedBox(height:16),
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
           for(var step=0;step<5;step++){
@@ -266,7 +269,7 @@ class _DailyPracticeCard extends StatelessWidget {
             Icon(Icons.today_outlined, color: color),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(
-              ar ? 'تحدي اليوم' : 'Daily challenge',
+              ar ? 'محطات تحديك' : 'Your challenge stations',
               style: Theme.of(context).textTheme.titleLarge,
             )),
             Text('${challenge.completed}/${challenge.total}',
