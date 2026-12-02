@@ -29,11 +29,15 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
     final notifier = ref.read(errorNotebookProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text('error_notebook'.tr())),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
           child: Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                child: StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined),
+              ),
               Expanded(
                 child: state.problems.when(
                   skipLoadingOnRefresh:false,skipLoadingOnReload:false,
@@ -107,8 +111,6 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: AppSpacing.studentPage,
                           children: [
-                            StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined),
-                            const SizedBox(height:16),
                             AppEmptyView(
                               icon: Icons.auto_stories_outlined,
                               title: 'error_notebook_empty'.tr(),
@@ -134,14 +136,13 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                           AppSpacing.lg,
                           AppSpacing.xl,
                         ),
-                        itemCount: problems.length+2,
+                        itemCount: problems.length+1,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.md),
                         itemBuilder: (context, index) {
-                          if(index==0)return StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined);
-                          if(index==problems.length+1&&totalPages<=1)return const SizedBox.shrink();
-                          if(index==problems.length+1)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
-                          final problem = problems[index-1];
+                          if(index==problems.length&&totalPages<=1)return const SizedBox.shrink();
+                          if(index==problems.length)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
+                          final problem = problems[index];
                           return _ErrorNotebookCard(
                             problem: problem,
                             onOpen: () {
