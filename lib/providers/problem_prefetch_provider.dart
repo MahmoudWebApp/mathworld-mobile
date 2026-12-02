@@ -23,8 +23,14 @@ class ProblemPrefetch {
   Future<Problem?>? _pending;
   Timer? _expiry;
   DateTime? _started;
+  int _revision=0;
 
   void clear(){
+    _revision++;
+    _detach();
+  }
+
+  void _detach(){
     _expiry?.cancel();_expiry=null;_pending=null;_id=null;_categoryId=null;_started=null;
   }
 
@@ -52,19 +58,22 @@ class ProblemPrefetch {
     if(!enabled||_id!=id||_started==null||DateTime.now().difference(_started!)>=const Duration(seconds:20))return null;
     final pending=_pending;
     final started=_started!;
-    clear();
+    final revision=_revision;
+    _detach();
     final p=await pending;
-    return DateTime.now().difference(started)<const Duration(seconds:20)?p:null;
+    // Disposal, scope changes or a replacement warm invalidate an in-flight
+    // consumer too; consuming the entry itself does not revoke it.
+    return revision==_revision&&DateTime.now().difference(started)<const Duration(seconds:20)?p:null;
   }
 }
 
 final problemPrefetchProvider=Provider.autoDispose<ProblemPrefetch>((ref){
   final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,
     role:s.user?.role,tier:s.user?.subscriptionType,status:s.status)));
-  final track=ref.watch(trackSelectionProvider.select((s)=>trackNumber(s.valueOrNull?['TrackId'])));
+  final track=ref.watch(trackSelectionProvider.select((s)=>s.isLoading||s.hasError?0:trackNumber(s.valueOrNull?['TrackId'])));
   final language=ref.watch(settingsProvider.select((s)=>s.languageCode));
   final cache=ProblemPrefetch(ref.watch(problemsRepositoryProvider),stageId:account.stage,
-    trackId:track,language:language,enabled:account.id!=null&&account.role=='Student');
+    trackId:track,language:language,enabled:account.id!=null&&account.role=='Student'&&ref.watch(studentReadScopeProvider).id==account.id);
   final lease=ref.keepAlive();
   Timer? idle;
   ref.onCancel(()=>idle=Timer(const Duration(seconds:20),lease.close));
