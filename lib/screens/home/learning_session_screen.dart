@@ -15,6 +15,7 @@ import '../../services/learning_session_api.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/atlas_home_panel.dart';
+import '../../widgets/student_grid_header.dart';
 import '../../config/design_tokens.dart';
 
 class LearningSessionScreen extends ConsumerStatefulWidget {
@@ -118,7 +119,9 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
     final revealed=sessionInt(_hints?['RevealedCount']??s?['HintsRevealed']);
     final practice=widget.scope.kind=='practice';
     return Scaffold(appBar:AppBar(title:Text(practice?tr('جلسة تدريب','Practice session'):tr('تحدي اليوم','Daily challenge'))),
-      body:MathBackground(child:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[
+      body:MathBackground(child:SafeArea(child:ListView(padding:AppSpacing.studentPage,children:[
+        StudentGridHeader(title:practice?tr('جلسة تدريب','Practice session'):tr('تحدي اليوم','Daily challenge'),color:practice?const Color(0xFF302060):const Color(0xFF991B1B),accent:practice?const Color(0xFFC4B5FD):const Color(0xFFFECACA),icon:practice?Icons.calculate_outlined:Icons.track_changes),
+        const SizedBox(height:16),
         if(_busy)const LinearProgressIndicator(),
         if(practice)OutlinedButton.icon(onPressed:_busy||_pending!=null||_startId!=null?null:_restartScope,icon:const Icon(Icons.restart_alt),label:Text(tr('إعادة بدء الجلسات المفتوحة','Restart open sessions'))),
         if(_notice!=null)Text(_notice!),
