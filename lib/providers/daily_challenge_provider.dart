@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/daily_challenge.dart';
@@ -9,9 +11,9 @@ import 'learning_journey_provider.dart';
 /// Recreates the daily-practice request after login or stage switching.
 /// The server decides which published, currently unlocked problems are safe.
 final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref) async {
-  final account = ref.watch(authProvider.select((s)=>(id:s.user?.id,role:s.user?.role,stageId:s.user?.currentStageId)));
-  final stageId = account.stageId;
-  if (account.id==null || account.role != 'Student' || stageId == null || stageId <= 0) {
+  final account = ref.watch(studentReadScopeProvider);
+  final stageId = account.stage;
+  if (account.id==null || account.role != 'student' || stageId == null || stageId <= 0) {
     return null;
   }
   // The daily challenge is an upgrade benefit. Fail closed while account
@@ -21,5 +23,19 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   if (membership != true) return null;
   final journey=await ref.watch(learningJourneyProvider.future);
   if(journey?.learningSessionsEnabled==true)return null;
-  return ref.watch(dashboardRepositoryProvider).getDailyChallenge(stageId);
+  // Briefly reuse only a successful, authorized challenge when the learner
+  // leaves and returns. Answer/account/plan changes still invalidate it.
+  var disposed=false;
+  Timer? expiry;
+  ref.onDispose((){disposed=true;expiry?.cancel();});
+  final repository=ref.watch(dashboardRepositoryProvider);
+  final challenge=await repository.getDailyChallenge(stageId);
+  if(!disposed&&challenge!=null){
+    final now=DateTime.now().toUtc();
+    final untilMidnight=DateTime.utc(now.year,now.month,now.day+1).difference(now);
+    final freshness=untilMidnight< const Duration(seconds:30)?untilMidnight:const Duration(seconds:30);
+    final lease=ref.keepAlive();
+    expiry=Timer(freshness,lease.close);
+  }
+  return challenge;
 });
