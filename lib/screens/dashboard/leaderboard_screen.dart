@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/student_grid_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
@@ -65,10 +66,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 ref.refresh(leaderboardProvider(filter).future).then((_) {}),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32,
-              ),
+              padding: AppSpacing.studentPage,
               children: [
+                StudentGridHeader(title:'leaderboard_title'.tr(),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.emoji_events_outlined),
+                const SizedBox(height:16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
