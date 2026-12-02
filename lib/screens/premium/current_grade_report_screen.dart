@@ -56,7 +56,7 @@ class _BasicJourney extends ConsumerWidget {
       loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(learningJourneyProvider)),
       data:(j)=>j==null?Center(child:Text(ar?'اختر مرحلتك لعرض تقدمك.':'Select your stage to see progress.')):CurrentGradeReportBody(
-        ar:ar,basic:true,onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future);}catch(_){}},
+        ar:ar,basic:true,onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future).then((_) {});}catch(_){}},
         report:{
           'Track':{'NameAr':j.nameAr,'NameEn':j.nameEn},
           'Solved':j.solvedProblems,'ProblemsCount':j.totalProblems,'Points':j.totalPoints,
