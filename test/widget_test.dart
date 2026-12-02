@@ -42,7 +42,7 @@ void main() {
         gold=AppColors.pointsGold(context);
         return const SizedBox.shrink();
       })));
-      expect(gold,const Color(0xFFFFD700));
+      expect(gold,dark?const Color(0xFFFFD700):const Color(0xFFF5C518));
 
     }
   });
