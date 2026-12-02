@@ -76,12 +76,12 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:12),
           Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.headlineMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
           Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
-          if(progress!=null)...[const SizedBox(height:12),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
+          if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
         const SizedBox(height:12),
-        Wrap(spacing:16,runSpacing:12,children:[
-          _JourneyMetric(icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
-          _JourneyMetric(icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
+        Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
+          _JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
+          _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
         ]),
         const SizedBox(height:24),
         MobileSectionTitle(title:ar?'محطات رحلتك':'Your discovery stations'),
@@ -100,7 +100,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.learningStage),child:Text(ar?'تابع رحلتك':'Continue journey')),
         ])),
         ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
-          Text(shared?(ar?'الإنجاز يعكس دورة التدريب المشتركة ضمن مسائل صفك؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects shared practice filtered to your grade; accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
+          Text(shared?(ar?'الإنجاز يعكس التدريب المشترك للمرحلة ضمن مسائل صفك؛ المحاولات المشتركة لا تُنسب حصراً إلى الصف. الدقة والنقاط من سجل المحاولات.':'Completion reflects shared stage practice filtered to your grade; shared attempts are not exclusively grade-attributed. Accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
         ]),
       ],
     ));
@@ -108,7 +108,7 @@ class CurrentGradeReportBody extends StatelessWidget {
 }
 
 class _JourneyMetric extends StatelessWidget {
-  const _JourneyMetric({required this.icon,required this.label,required this.value,required this.accent,this.isReward=false});
+  const _JourneyMetric({super.key,required this.icon,required this.label,required this.value,required this.accent,this.isReward=false});
   final IconData icon;
   final String label,value;
   final Color accent;
@@ -116,10 +116,7 @@ class _JourneyMetric extends StatelessWidget {
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Icon(icon,color:accent,size:28),const SizedBox(width:8),
     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      if(isReward) Stack(children:[
-        Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,foreground:Paint()..style=PaintingStyle.stroke..strokeWidth=1.3..color=const Color(0xFF594500))),
-        Text(value,semanticsLabel:'',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:accent)),
-      ]) else Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:null,shadows:isReward&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
       Text(label,style:Theme.of(context).textTheme.bodySmall),
     ]),
   ]);
