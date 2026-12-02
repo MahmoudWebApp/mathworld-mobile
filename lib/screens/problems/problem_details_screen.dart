@@ -380,8 +380,8 @@ class _ProblemContent extends ConsumerWidget {
                 Text(isArabic?'السؤال':'Question',style:Theme.of(dialogContext).textTheme.titleMedium),
                 RichMathText(text:activeProblem.questionText,isArabic:isArabic),
         if (solution.isNotEmpty || structure != null) ...[
-          const SizedBox(height: AppSpacing.xxl),
-          Card(child:ExpansionTile(
+          const SizedBox(height: AppSpacing.lg),
+          Card(shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(dialogContext))),child:ExpansionTile(
             key:ValueKey(('solution',activeProblem.id,solved)),
             initiallyExpanded:true,
             leading:Icon(Icons.menu_book_outlined,color:Theme.of(context).colorScheme.primary),
@@ -666,8 +666,8 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
       Text(ar?'تحميل السؤال والحل':'Download question and solution',style:Theme.of(context).textTheme.titleSmall),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined),label:const Text('Word')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:const Text('PDF')),
+        FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined,size:18),label:const Text('Word')),
       ]),
       if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
     ]));
