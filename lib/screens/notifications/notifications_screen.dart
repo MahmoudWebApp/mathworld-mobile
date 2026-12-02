@@ -1,3 +1,4 @@
+import '../../widgets/mathworld_feedback.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,14 +94,10 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
   Future<void> _delete() async {
     if(!_active||_busy||_count==0||_page==null)return;
     final all=_all,snapshot=_page!.snapshotId,ids=_selected.toList();
-    final approved=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
-      title:Text(tr('حذف الإشعارات','Delete notifications')),
-      content:Text(tr('هل تريد حذف الإشعارات المحددة نهائياً؟','Permanently delete the selected notifications?')),
-      actions:[
-        TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(tr('إلغاء','Cancel'))),
-        FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(tr('حذف','Delete'))),
-      ],
-    ));
+    final approved=await showMathWorldConfirmation(context,
+      title:tr('حذف الإشعارات','Delete notifications'),
+      message:tr('هل تريد حذف الإشعارات المحددة نهائياً؟','Permanently delete the selected notifications?'),
+      cancel:tr('إغلاق','Close'),confirm:tr('حذف','Delete'),destructive:true);
     if(approved!=true||!_active)return;
     await _run(() async {
       await _api.deleteSelection(all:all,snapshotId:snapshot,ids:ids);
@@ -133,10 +130,11 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
     final visible=_items.skip(_visiblePage*_pageSize).take(_pageSize).toList();
     final canNext=(_visiblePage+1)*_pageSize<_items.length||_page?.hasMore==true;
     return Scaffold(
-      appBar:AppBar(title:Text(tr('الإشعارات','Notifications')),actions:[
+      appBar:AppBar(actions:[
         IconButton(onPressed:_busy?null:_refresh,tooltip:tr('تحديث','Refresh'),icon:const Icon(Icons.refresh)),
       ]),
-      body:MathBackground(showSymbols:false,child:SafeArea(child:Column(children:[
+      body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:tr('الإشعارات','Notifications'),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.notifications_outlined)),
         Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.lg),child:AtlasHomePanel(accent:scheme.primary,index:'15 / ∞',showConstruction:false,child:Wrap(
           spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
             Row(mainAxisSize:MainAxisSize.min,children:[
@@ -153,11 +151,10 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
           RefreshIndicator(onRefresh:_refresh,child:ListView.separated(
             controller:_scroll,physics:const AlwaysScrollableScrollPhysics(),
             padding:AppSpacing.studentPage,
-            itemCount:visible.length+2,
+            itemCount:visible.length+1,
             separatorBuilder:(_,__)=>const Divider(height:1,indent:16,endIndent:16),
             itemBuilder:(context,index){
-              if(index==0)return StudentGridHeader(title:tr('الإشعارات','Notifications'),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.notifications_outlined);
-              if(index==visible.length+1){
+              if(index==visible.length){
                 if(_items.isEmpty)return Padding(padding:const EdgeInsets.all(16),child:Center(child:Text(tr('لا توجد إشعارات','No notifications'))));
                 final pages=((_page?.totalCount??0)+_pageSize-1)~/_pageSize;
                 return Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
@@ -168,7 +165,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
                   OutlinedButton(onPressed:_busy||!canNext?null:_more,child:Tooltip(message:tr('التالي','Next'),child:LayoutUtils.nextPageIcon(context,size:18))),
                 ]));
               }
-              final n=visible[index-1],unread=n.isUnread&&!_read.contains(n.id);
+              final n=visible[index],unread=n.isUnread&&!_read.contains(n.id);
               return Material(key:ValueKey(n.id),color:unread?scheme.primaryContainer.withValues(alpha:.25):scheme.surface,child:ListTile(
                 leading:Checkbox(value:_all||_selected.contains(n.id),onChanged:_busy||_all?null:(v)=>setState((){if(v==true){_selected.add(n.id);}else{_selected.remove(n.id);}})),
                 title:Text(_ar?n.titleAr:n.titleEn,style:TextStyle(fontWeight:unread?FontWeight.w800:FontWeight.w600)),
