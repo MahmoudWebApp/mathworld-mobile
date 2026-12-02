@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../../widgets/student_grid_header.dart';
 import '../../widgets/premium_crown.dart';
 import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
@@ -119,6 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     final sections=<Widget>[
+      StudentGridHeader(title:tr('الرئيسية','Dashboard'),color:const Color(0xFF251747),accent:const Color(0xFFBC9AFF),icon:Icons.home_outlined),
       Row(children:[
         StudentAvatar(avatarKey:customization?.avatarKey),
         const SizedBox(width:12),
