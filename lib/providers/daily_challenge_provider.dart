@@ -30,7 +30,7 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   ref.onDispose((){disposed=true;expiry?.cancel();});
   final repository=ref.watch(dashboardRepositoryProvider);
   final challenge=await repository.getDailyChallenge(stageId);
-  if(!disposed&&challenge!=null){
+  if(!disposed){
     final now=DateTime.now().toUtc();
     final untilMidnight=DateTime.utc(now.year,now.month,now.day+1).difference(now);
     final freshness=untilMidnight< const Duration(seconds:30)?untilMidnight:const Duration(seconds:30);
