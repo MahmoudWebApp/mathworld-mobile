@@ -183,7 +183,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                             child: Text(
-                              '${'leaderboard_my_rank'.tr()}: #${leaderboard.myRank}',
+                              '${'leaderboard_my_rank'.tr()}: \u2066#${leaderboard.myRank}\u2069',
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
@@ -198,7 +198,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   StudentAvatar(avatarKey:entry.avatarKey,size:rank==1?62:54),
                                   PositionedDirectional(bottom:-3,end:-3,child:Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,shape:BoxShape.circle,border:Border.all(color:color)),child:Icon(rank==1?Icons.emoji_events_rounded:Icons.workspace_premium_rounded,color:color,size:19))),
                                 ]),
-                                const SizedBox(height:8),Text('#$rank',style:const TextStyle(fontWeight:FontWeight.w800)),
+                                const SizedBox(height:8),Text('#$rank',textDirection:TextDirection.ltr,style:const TextStyle(fontWeight:FontWeight.w800)),
                                 Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium),
                                 Text('${entry.points}',style:TextStyle(color:Theme.of(context).brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk,fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),
