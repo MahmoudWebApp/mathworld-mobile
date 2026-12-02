@@ -73,7 +73,7 @@ class ProblemCard extends StatelessWidget {
               _MetaPill(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
           ]),
           if (compactCollection)
-            Wrap(
+            SizedBox(width: double.infinity, child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 6,
@@ -116,7 +116,7 @@ class ProblemCard extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   ),
               ],
-            )
+            ))
           else ...[
           const SizedBox(height:5),
           Divider(height:1,color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.65)),
