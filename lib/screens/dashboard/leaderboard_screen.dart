@@ -33,10 +33,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final language = context.locale.languageCode;
     final isArabic = language == 'ar';
 
+    final header = StudentGridHeader(title:'leaderboard_title'.tr(),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.emoji_events_outlined);
     if (stageId == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('leaderboard_title'.tr())),
-        body: Center(
+        appBar: AppBar(),
+        body: SafeArea(top:false,child:Column(children:[
+          Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:header),
+          Expanded(child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -48,7 +51,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               ),
             ],
           ),
-        ),
+        )),
+        ])),
       );
     }
 
@@ -56,9 +60,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final result = ref.watch(leaderboardProvider(filter));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('leaderboard_title'.tr()),
-      ),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
           child: RefreshIndicator(
@@ -68,7 +70,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: AppSpacing.studentPage,
               children: [
-                StudentGridHeader(title:'leaderboard_title'.tr(),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.emoji_events_outlined),
+                header,
                 const SizedBox(height:16),
                 Wrap(
                   spacing: 8,
