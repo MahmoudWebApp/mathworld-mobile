@@ -88,6 +88,12 @@ class HiveService {
         : AppConstants.defaultLanguage;
   }
 
+  static bool getCelebrationSound() =>
+      _settingsBox.get('celebration_sound', defaultValue: true) != false;
+
+  static Future<void> saveCelebrationSound(bool enabled) =>
+      _settingsBox.put('celebration_sound', enabled);
+
   static Future<void> saveThemeMode(String mode) async {
     await _settingsBox.put('theme_mode', mode);
   }
