@@ -35,22 +35,52 @@ class StudentGridHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context){
     final theme=Theme.of(context);
-    if(compact)return StudentGridSurface(color:color,padding:const EdgeInsets.all(14),child:Row(children:[
-      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Semantics(header:true,child:Text(title,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.w800))),
-        if(subtitle!=null)Text(subtitle!,style:theme.textTheme.bodySmall?.copyWith(color:Colors.white)),
-      ])),
-      const SizedBox(width:12),
-      ExcludeSemantics(child:Icon(icon??Icons.calculate_outlined,color:accent,size:32)),
-    ]));
-    return StudentGridSurface(color:color,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Center(child:ExcludeSemantics(child:art??SizedBox.square(dimension:82,child:CustomPaint(painter:_HeaderOrbit(accent),child:Center(child:Icon(icon??Icons.auto_awesome_outlined,color:accent,size:31)))))),
-      const SizedBox(height:10),
-      if(kicker!=null)...[Text(kicker!,style:theme.textTheme.labelMedium?.copyWith(color:accent,fontWeight:FontWeight.w700)),const SizedBox(height:5)],
-      Semantics(header:true,child:Text(title,style:theme.textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800))),
-      if(subtitle!=null)...[const SizedBox(height:6),Text(subtitle!,style:theme.textTheme.bodyMedium?.copyWith(color:Colors.white.withValues(alpha:.88)))],
-      if(meta!=null)...[const SizedBox(height:8),meta!],
-    ]));
+    final artworkSize = compact ? 40.0 : 60.0;
+    return StudentGridSurface(
+      color: color,
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 10 : 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (kicker != null) ...[
+                      Text(kicker!, style: theme.textTheme.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                    ],
+                    Semantics(
+                      header: true,
+                      child: Text(title, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: .9))),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: artworkSize,
+                  child: art != null
+                      ? FittedBox(fit: BoxFit.contain, child: art!)
+                      : CustomPaint(
+                          painter: _HeaderOrbit(accent),
+                          child: Center(child: Icon(icon ?? Icons.calculate_outlined, color: accent, size: compact ? 24 : 30)),
+                        ),
+                ),
+              ),
+            ],
+          ),
+          if (meta != null) ...[const SizedBox(height: 8), meta!],
+        ],
+      ),
+    );
   }
 }
 
