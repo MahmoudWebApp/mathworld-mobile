@@ -19,6 +19,9 @@ import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
+import '../../widgets/student_grid_header.dart';
+import '../../widgets/exam_certificate_actions.dart';
+import '../../widgets/mathworld_feedback.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
   final uid=ref.watch(authProvider.select((s)=>s.user?.id));
@@ -122,17 +125,20 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
   });
   Future<void> retryCompletion()=>run(()async{final value=exam;if(value!=null)await completeIfReady(value);});
   Future<void> abandon(String id)async{
-    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text(tr('إلغاء الامتحان','Abandon exam')),content:Text(tr('لن تستطيع استئناف هذا الامتحان.','This exam cannot be resumed.')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(tr('تراجع','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('إلغاء','Abandon')))]));
+    if(!active||busy)return;
+    final yes=await showMathWorldConfirmation(context,
+      title:tr('إلغاء الامتحان','Abandon exam'),
+      message:tr('لن تستطيع استئناف هذا الامتحان.','This exam cannot be resumed.'),
+      cancel:tr('إغلاق','Close'),confirm:tr('إلغاء الامتحان','Abandon exam'),destructive:true);
     if(yes!=true||!active)return;
     await run(()async{await post('$root/$id/abandon');if(active){setState((){exam=null;chosen=null;request=null;});await reload();}});
   }
   Future<void> removeExam(String id,bool issued)async{
     if(!active||busy)return;
-    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:Row(children:[Expanded(child:Text(tr('حذف الامتحان','Delete exam'))),IconButton(tooltip:tr('إغلاق','Close'),onPressed:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close_rounded))]),
-      content:Text(issued?tr('سيُزال الامتحان وشهادته من حسابك، ولن يبقى رابط التحقق صالحاً. لن تتأثر بقية إنجازاتك.','The exam and its certificate will be removed from your account and verification will become invalid. Other achievements are unchanged.'):tr('سيُزال الامتحان من سجلك دون التأثير على بقية إنجازاتك.','This exam will be removed from your history without affecting other achievements.')),
-      actions:[FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Theme.of(ctx).colorScheme.error,foregroundColor:Theme.of(ctx).colorScheme.onError),child:Text(tr('حذف','Delete')))],
-    ));
+    final yes=await showMathWorldConfirmation(context,
+      title:tr('حذف الامتحان','Delete exam'),
+      message:issued?tr('سيُزال الامتحان وشهادته من حسابك، ولن يبقى رابط التحقق صالحاً. لن تتأثر بقية إنجازاتك.','The exam and its certificate will be removed from your account and verification will become invalid. Other achievements are unchanged.'):tr('سيُزال الامتحان من سجلك دون التأثير على بقية إنجازاتك.','This exam will be removed from your history without affecting other achievements.'),
+      cancel:tr('إغلاق','Close'),confirm:tr('حذف','Delete'),destructive:true);
     if(yes!=true||!active)return;
     await run(()async{
       await ref.read(apiClientProvider).delete('$root/$id');
@@ -164,12 +170,13 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     final historyPages=(historyTotal+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final review=rows(e?['Review']);
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
-    return Scaffold(appBar:AppBar(title:Text(widget.certificatesOnly?tr('شهادات الامتحانات','Exam certificates'):tr('الامتحانات المخصصة','Custom exams')),actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
+    return Scaffold(appBar:AppBar(actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
       body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
-        if(!widget.certificatesOnly&&!showHistory)...[
+        if(widget.certificatesOnly)
+          StudentGridHeader(title:tr('شهادات الامتحانات','Exam certificates'),subtitle:tr('شهاداتي الصادرة','My issued certificates'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined)
+        else
           JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
-          const SizedBox(height:12),
-        ],
+        const SizedBox(height:12),
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
         if(e==null&&!widget.certificatesOnly)...[
@@ -182,7 +189,6 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           const SizedBox(height:16),
         ],
         if(!loaded&&error==null)...[
-          if(widget.certificatesOnly)MobileSectionTitle(title:tr('شهاداتي الصادرة','My issued certificates')),
           SizedBox(height:400,child:AppContentSkeleton(count:5,layout:widget.certificatesOnly||showHistory?AppSkeletonLayout.exam:AppSkeletonLayout.generic)),
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
@@ -202,8 +208,12 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
             Text("${mathRatio(e['Score'], e['Total'])} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
-            if(e['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(e['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined),label:Text(tr('معاينة الشهادة','Preview certificate'))),
-             OutlinedButton.icon(onPressed:busy?null:()=>removeExam(e['Id'].toString(),e['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded),label:Text(tr('حذف الامتحان','Delete exam'))),
+            ExamCertificateActions(
+              showCertificate:e['CertificateIssued']==true,
+              certificateLabel:tr('معاينة الشهادة','Preview certificate'),deleteLabel:tr('حذف الامتحان','Delete exam'),
+              onCertificate:busy?null:()=>certificate(e['Id'].toString()),
+              onDelete:busy?null:()=>removeExam(e['Id'].toString(),e['CertificateIssued']==true),
+            ),
             Text(tr('مراجعة الإجابات','Review answers')),
             for(final r in review.skip((reviewPage-1)*AppConstants.pageSize).take(AppConstants.pageSize))Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
               RichMathText(text:name(asMap(r['Question'])??{},'QuestionText')),
@@ -266,16 +276,24 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ])),
         ],
         if(e==null&&showHistory)...[
-        MobileSectionTitle(title:widget.certificatesOnly?tr('شهاداتي الصادرة','My issued certificates'):tr('امتحاناتي وشهاداتي','My exams and certificates')),
-        const SizedBox(height:12),
-        for(final h in history)Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(child:Column(children:[
-          ListTile(title:Text(name(h,'Title')),subtitle:Text(h['FinishedAtUtc']!=null?mathRatio(h['Score'], h['Total']):h['AbandonedAtUtc']!=null?tr('ملغى','Abandoned'):tr('قيد التنفيذ','In progress'))),
+        if(!widget.certificatesOnly)...[MobileSectionTitle(title:tr('امتحاناتي وشهاداتي','My exams and certificates')),const SizedBox(height:12)],
+        for(final h in history)Padding(padding:const EdgeInsets.only(bottom:8),child:MobilePanel(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text(name(h,'Title'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
+          const SizedBox(height:4),
+          Text(h['FinishedAtUtc']!=null?mathRatio(h['Score'], h['Total']):h['AbandonedAtUtc']!=null?tr('ملغى','Abandoned'):tr('قيد التنفيذ','In progress'),style:Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height:8),
           Wrap(children:[
             if(!widget.certificatesOnly&&h['AbandonedAtUtc']==null&&(premium||h['FinishedAtUtc']!=null))TextButton(onPressed:busy?null:()=>open(h['Id'].toString()),child:Text(h['FinishedAtUtc']!=null?tr('النتيجة','Result'):tr('استئناف','Resume'))),
             if(!widget.certificatesOnly&&h['FinishedAtUtc']==null&&h['AbandonedAtUtc']==null)TextButton(onPressed:busy?null:()=>abandon(h['Id'].toString()),child:Text(tr('إلغاء','Abandon'))),
-            if(h['CertificateIssued']==true)FilledButton.icon(onPressed:busy?null:()=>certificate(h['Id'].toString()),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:Text(tr('الشهادة','Certificate'))),
-            if(h['FinishedAtUtc']!=null||h['AbandonedAtUtc']!=null)OutlinedButton.icon(onPressed:busy?null:()=>removeExam(h['Id'].toString(),h['CertificateIssued']==true),style:OutlinedButton.styleFrom(foregroundColor:Theme.of(context).colorScheme.error),icon:const Icon(Icons.delete_outline_rounded,size:18),label:Text(tr('حذف','Delete'))),
           ]),
+          if(h['CertificateIssued']==true||h['FinishedAtUtc']!=null||h['AbandonedAtUtc']!=null)
+            ExamCertificateActions(
+              showCertificate:h['CertificateIssued']==true,
+              showDelete:h['FinishedAtUtc']!=null||h['AbandonedAtUtc']!=null,
+              certificateLabel:tr('الشهادة','Certificate'),deleteLabel:tr('حذف','Delete'),
+              onCertificate:busy?null:()=>certificate(h['Id'].toString()),
+              onDelete:busy?null:()=>removeExam(h['Id'].toString(),h['CertificateIssued']==true),
+            ),
         ]))),
         if(historyPages>1)MathWorldPagination(page:historyPage,pageCount:historyPages,arabic:ar,onChanged:(p){if(!busy)run(()=>reload(refresh:false,page:p));}),
         if(loaded&&error==null&&history.isEmpty)AppEmptyView(icon:Icons.history_rounded,title:widget.certificatesOnly?tr('لم تصدر شهادات بعد','No certificates issued yet'):tr('لا توجد امتحانات سابقة','No previous exams')),
