@@ -82,12 +82,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
             if (items.isEmpty) {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                ),
+                padding: AppSpacing.studentPage,
                 children: [
                   PracticeCollectionHeader(title:'favorites'.tr(),kicker:'04 / ∞',accent:AppColors.error,icon:Icons.favorite_rounded,count:result.total),
                   const SizedBox(height: AppSpacing.lg),
@@ -118,12 +113,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               onRefresh: () => ref.refresh(favoritesProvider(_page).future),
               child: ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.xl,
-                ),
+                padding: AppSpacing.studentPage,
                 itemCount: items.length + headerOffset + 1,
                 separatorBuilder: (_, __) =>
                     const SizedBox(height: AppSpacing.sm),
