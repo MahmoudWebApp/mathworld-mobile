@@ -1,4 +1,5 @@
-name: MathWorld Android (one app, Google sign-in)
+name: MathSuper Android (tests and signed APK)
+run-name: MathSuper Android · build #${{ github.run_number }} · ${{ github.ref_name }}
 
 on:
   pull_request:
@@ -86,7 +87,7 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
   google-android-apk:
-    name: Build one signed MathWorld Android APK
+    name: Build one signed MathSuper Android APK
     needs: verify
     # Keystore secrets are NEVER exposed to pull requests or arbitrary branches.
     # A reviewed main-branch push creates the same signed testing APK automatically.
@@ -140,11 +141,28 @@ jobs:
           echo "Stable signing certificate SHA-1 matched."
       - name: Resolve Flutter dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Resolve release version and build number
+        id: release_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk '/^version: / {print $2; exit}' pubspec.yaml)"
+          if ! [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]]; then
+            echo '::error::Expected pubspec version MAJOR.MINOR.PATCH+BUILD'; exit 1
+          fi
+          name="${BASH_REMATCH[1]}"
+          minimum="${BASH_REMATCH[2]}"
+          build="$GITHUB_RUN_NUMBER"
+          if (( build < minimum )); then
+            echo '::error::CI build number is below the pubspec release baseline'; exit 1
+          fi
+          stem="MathSuper-${name}-build-${build}"
+          printf 'name=%s\nbuild=%s\nstem=%s\n' "$name" "$build" "$stem" >> "$GITHUB_OUTPUT"
       - name: Build signed app with Google sign-in and hosted CAPTCHA acceptance enabled
         shell: bash
         run: |
           set -euo pipefail
-          flutter build apk --release --no-pub --build-number=${{ github.run_number }} \
+          flutter build apk --release --no-pub --build-name=${{ steps.release_version.outputs.name }} --build-number=${{ steps.release_version.outputs.build }} \
             --dart-define=MATHWORLD_SOCIAL_LOGIN_ENABLED=true \
             --dart-define=MATHWORLD_CAPTCHA_ENABLED=true \
             "--dart-define=MATHWORLD_GOOGLE_SERVER_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}"
@@ -165,16 +183,36 @@ jobs:
           trap 'rm -f "$cert"' EXIT
           keytool -exportcert -keystore android/app/mathworld-qa.jks -alias "${MATHWORLD_QA_KEY_ALIAS}" -storepass:env MATHWORLD_QA_STORE_PASSWORD -file "$cert"
           java --class-path "$jar" test/tools/VerifyApkSigner.java "$apk" "$MATHWORLD_EXPECTED_SIGNING_SHA1" "$cert"
-      - name: Upload single MathWorld Android APK
+      - name: Verify installed version and prepare versioned APK
+        shell: bash
+        env:
+          RELEASE_NAME: ${{ steps.release_version.outputs.name }}
+          RELEASE_BUILD: ${{ steps.release_version.outputs.build }}
+          RELEASE_STEM: ${{ steps.release_version.outputs.stem }}
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          aapt2="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name aapt2 -print | sort -V | tail -n 1)"
+          test -x "$aapt2"
+          metadata="$("$aapt2" dump badging "$apk" | sed -n '/^package: /p')"
+          [[ "$metadata" == *"name='com.mathworld.mathworld_mobile'"* ]]
+          [[ "$metadata" == *"versionCode='$RELEASE_BUILD'"* ]]
+          [[ "$metadata" == *"versionName='$RELEASE_NAME'"* ]]
+          mkdir -p dist/android
+          cp "$apk" "dist/android/$RELEASE_STEM.apk"
+          echo "Verified MathSuper $RELEASE_NAME (build $RELEASE_BUILD)"
+      - name: Upload single versioned MathSuper Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: mathworld-android-google-login
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: ${{ steps.release_version.outputs.stem }}
+          path: dist/android/${{ steps.release_version.outputs.stem }}.apk
           retention-days: 14
           if-no-files-found: error
       - name: Build summary
         run: |
-          echo "### MathWorld Android test build" >> "$GITHUB_STEP_SUMMARY"
+          echo "### MathSuper ${{ steps.release_version.outputs.name }} (build ${{ steps.release_version.outputs.build }}) — signed device APK" >> "$GITHUB_STEP_SUMMARY"
+          echo 'APK: `${{ steps.release_version.outputs.stem }}.apk`' >> "$GITHUB_STEP_SUMMARY"
           echo 'Package: `com.mathworld.mathworld_mobile` (no .qa suffix).' >> "$GITHUB_STEP_SUMMARY"
           echo "Google login enabled with the existing MathWorld Web OAuth client. Hosted CAPTCHA is enabled for device acceptance; backend enforcement must remain disabled until tested." >> "$GITHUB_STEP_SUMMARY"
           echo "Uses one persistent developer signing key. This APK is for device testing, not Google Play publishing." >> "$GITHUB_STEP_SUMMARY"
