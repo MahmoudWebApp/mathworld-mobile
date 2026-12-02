@@ -24,10 +24,20 @@ import '../../widgets/exam_certificate_actions.dart';
 import '../../widgets/mathworld_feedback.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
-  final uid=ref.watch(authProvider.select((s)=>s.user?.id));
-  if(uid==null)return false;
+  final account=ref.watch(studentReadScopeProvider);
+  if(account.id==null||account.role!='student')return false;
+  var disposed=false;
+  Timer? expiry;
+  ref.onDispose((){disposed=true;expiry?.cancel();});
   final r=await ref.watch(apiClientProvider).get('/users/custom-exams/availability',handleUnauthorized:false);
-  return ApiEnvelope.map(r.data)['Enabled']==true;
+  final enabled=ApiEnvelope.map(r.data)['Enabled']==true;
+  // Retain a confirmed availability response briefly for tab/route revisits.
+  // Account, stage, plan and manual refresh changes invalidate this lease.
+  if(!disposed){
+    final lease=ref.keepAlive();
+    expiry=Timer(const Duration(seconds:60),lease.close);
+  }
+  return enabled;
 });
 final customExamHistoryProvider=FutureProvider.autoDispose.family<Map<String,dynamic>,({int owner,int page,bool certificatesOnly})>((ref,key) async{
   if(ref.watch(authProvider.select((s)=>s.user?.id))!=key.owner)return {};
