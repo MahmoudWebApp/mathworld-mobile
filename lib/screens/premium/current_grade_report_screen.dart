@@ -5,6 +5,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import '../../providers/premium_analytics_provider.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
@@ -73,7 +74,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:8),
           Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):solved>0?(ar?'كل مسألة تفتح لك أفقاً جديداً':'Every problem opens a new horizon'):(ar?'عالم الرياضيات بانتظارك':'Your math adventure awaits'),style:theme.textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
           const SizedBox(height:12),
-          Text(mathRatio(solved,total),textDirection:TextDirection.ltr,style:theme.textTheme.headlineMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
+          Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.headlineMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
           Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
           if(progress!=null)...[const SizedBox(height:12),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
@@ -146,7 +147,7 @@ class _JourneyStation extends StatelessWidget {
         Text(trackText(category,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
         Text(done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
         const SizedBox(height:4),
-        Text(mathRatio(solved,total),textDirection:TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
+        Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
       ])),
     ]));
   }
