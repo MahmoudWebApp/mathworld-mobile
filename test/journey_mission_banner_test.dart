@@ -4,6 +4,29 @@ import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
 import 'package:mathworld_mobile/widgets/student_grid_header.dart';
 
 void main(){
+  for (final ar in [true, false]) {
+    testWidgets('Shared full header places artwork at logical end and stays short $ar', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Directionality(
+        textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(body: Align(alignment: Alignment.topCenter, child: SizedBox(
+          width: 340,
+          child: StudentGridHeader(
+            title: ar ? 'تحدي اليوم' : 'Daily challenge',
+            subtitle: ar ? 'اختبر مهاراتك' : 'Test your skills',
+            color: const Color(0xFF302060),
+            accent: const Color(0xFFC4B5FD),
+            icon: Icons.calculate_outlined,
+          ),
+        ))),
+      )));
+      final title = find.text(ar ? 'تحدي اليوم' : 'Daily challenge');
+      final icon = find.byIcon(Icons.calculate_outlined);
+      expect(tester.getSize(find.byType(StudentGridHeader)).height, lessThan(112));
+      expect(ar ? tester.getCenter(title).dx > tester.getCenter(icon).dx
+          : tester.getCenter(title).dx < tester.getCenter(icon).dx, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for(final ar in [true,false]){
     testWidgets('Compact practice title keeps the grid and fits large text $ar',(tester)async{
       tester.view.physicalSize=const Size(320,720);
