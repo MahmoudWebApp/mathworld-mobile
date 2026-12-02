@@ -66,7 +66,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final done=total>0&&solved>=total;
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
-      physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.all(16),children:[
+      physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,children:[
         if(exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
         StudentGridSurface(color:const Color(0xFF251747),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           const Center(child:SizedBox(width:126,height:126,child:CustomPaint(painter:_JourneyOrbit()))),
