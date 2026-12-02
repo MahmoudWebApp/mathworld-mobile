@@ -152,7 +152,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final items=sessionRows(_list?['Items']);
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
-    return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
+    return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
       StudentGridHeader(title:tr('شهاداتي التعليمية','My learning certificates'),kicker:tr('سجل الإنجاز الأكاديمي','Academic record'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined,meta:Text(tr('الشهادات الصادرة','Issued certificates')+' · '+(_list==null?'—':'${sessionInt(_list?['Total'])}'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),
       const SizedBox(height:16),
       if((_busy&&_list!=null&&!_preparingPdf)||_checking)const LinearProgressIndicator(),
