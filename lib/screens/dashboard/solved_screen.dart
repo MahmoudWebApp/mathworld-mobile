@@ -104,7 +104,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
               if (items.isEmpty) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: AppSpacing.studentPage,
                   children: [
                     PracticeCollectionHeader(title:'solved_problems'.tr(),kicker:'05 / ∞',accent:AppColors.success,icon:Icons.check_circle_outline,count:result.total),
                     const SizedBox(height: AppSpacing.lg),
@@ -128,12 +128,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                 onRefresh: () => ref.refresh(solvedProvider(_page).future),
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.xxl,
-                  ),
+                  padding: AppSpacing.studentPage,
                   itemCount: items.length + 2,
                   separatorBuilder: (_, __) =>
                       const SizedBox(height: AppSpacing.sm),
