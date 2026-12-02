@@ -100,7 +100,9 @@ class _PremiumGiftRedeemScreenState
   }
 
   Future<void> _showCelebration(bool ar) async {
-    unawaited(CelebrationSound.play(enabled: ref.read(settingsProvider).celebrationSound, premium: true));
+    final feedback = ref.read(settingsProvider);
+    unawaited(CelebrationSound.play(enabled: feedback.celebrationSound, premium: true));
+    unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics, premium: true));
     final examsEnabled=ref.read(customExamAvailabilityProvider).valueOrNull==true;
     await showDialog<void>(
       context: context,
