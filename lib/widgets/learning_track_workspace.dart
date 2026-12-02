@@ -333,7 +333,8 @@ class _TrackPracticeState extends ConsumerState<_TrackPractice>{
     final data=state.valueOrNull;
     final rows=trackRows(data?['Items']);
     final visible=rows;
-    return Scaffold(appBar:AppBar(title:Text(widget.name)),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
+    return Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:TextField(
         controller:_search,maxLength:120,onChanged:_searchChanged,
         textInputAction:TextInputAction.search,
@@ -342,12 +343,11 @@ class _TrackPracticeState extends ConsumerState<_TrackPractice>{
       Padding(padding:const EdgeInsets.fromLTRB(16,8,16,8),child:Align(alignment:AlignmentDirectional.centerStart,child:FilterChip(label:Text(ar?'إخفاء المحلولة':'Hide solved'),selected:_hideSolved,onSelected:(value)=>setState((){_hideSolved=value;_page=1;})))),
       Expanded(child:_searchPending?const AppContentSkeleton(count:5):state.hasError&&!state.hasValue?AppErrorView(message:localizedErrorMessage(state.error!),onRetry:()=>ref.invalidate(trackPracticeProvider(key))):data==null?const AppContentSkeleton(count:5):RefreshIndicator(onRefresh:()async{ref.invalidate(trackPracticeProvider(key));try{await ref.read(trackPracticeProvider(key).future);}catch(_){}},child:ListView.separated(
         physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,
-        itemCount:visible.isEmpty?2:visible.length+2,separatorBuilder:(_,__)=>const SizedBox(height:12),
+        itemCount:visible.isEmpty?1:visible.length+1,separatorBuilder:(_,__)=>const SizedBox(height:12),
         itemBuilder:(context,i){
-          if(i==0)return StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined);
           if(visible.isEmpty)return AppEmptyView(icon:Icons.calculate_outlined,title:ar?'لا توجد مسائل مطابقة':'No matching problems');
-          if(i==visible.length+1)return MathWorldPagination(page:_page,pageCount:trackNumber(data['PageSize'])<=0?1:(trackNumber(data['Total'])+trackNumber(data['PageSize'])-1)~/trackNumber(data['PageSize']),arabic:ar,onChanged:(p)=>setState(()=>_page=p));
-          final problem=visible[i-1];
+          if(i==visible.length)return MathWorldPagination(page:_page,pageCount:trackNumber(data['PageSize'])<=0?1:(trackNumber(data['Total'])+trackNumber(data['PageSize'])-1)~/trackNumber(data['PageSize']),arabic:ar,onChanged:(p)=>setState(()=>_page=p));
+          final problem=visible[i];
           return ProblemCard(
             showCategory: false,
             problem:ProblemPreview.fromJson(problem,languageCode:context.locale.languageCode),
