@@ -427,12 +427,7 @@ class _ProblemContent extends ConsumerWidget {
     }
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.xl,
-      ),
+      padding: AppSpacing.studentPage,
       children: [
         _ProblemHeader(
           problem: problem,
