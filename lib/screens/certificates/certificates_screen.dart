@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/student_grid_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/learning_journey.dart';
 import '../../providers/auth_provider.dart';
@@ -151,16 +152,8 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final items=sessionRows(_list?['Items']);
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
-    return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:SafeArea(top:false,child:ListView(padding:const EdgeInsets.all(16),children:[
-      MobilePanel(child:Row(children:[
-        MobileMedal(icon:Icons.workspace_premium_rounded,earned:sessionInt(_list?['Total'])>0,size:56),
-        const SizedBox(width:12),
-        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(tr('سجل الإنجاز الأكاديمي','Academic record'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
-          Text(tr('الشهادات الصادرة','Issued certificates'),style:Theme.of(context).textTheme.bodySmall),
-        ])),
-        Flexible(child:Text(_list==null?'—':'${sessionInt(_list?['Total'])}',style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w900))),
-      ])),
+    return Scaffold(appBar:AppBar(title:Text(tr('شهاداتي التعليمية','My learning certificates'))),body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
+      StudentGridHeader(title:tr('شهاداتي التعليمية','My learning certificates'),kicker:tr('سجل الإنجاز الأكاديمي','Academic record'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined,meta:Text(tr('الشهادات الصادرة','Issued certificates')+' · '+(_list==null?'—':'${sessionInt(_list?['Total'])}'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),
       const SizedBox(height:16),
       if((_busy&&_list!=null&&!_preparingPdf)||_checking)const LinearProgressIndicator(),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
