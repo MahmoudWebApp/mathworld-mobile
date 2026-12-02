@@ -5,7 +5,6 @@ import 'package:mathworld_mobile/models/problem.dart';
 import 'package:mathworld_mobile/widgets/problem_card.dart';
 import 'package:mathworld_mobile/widgets/learning_track_workspace.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
-import 'package:mathworld_mobile/widgets/mobile_section.dart';
 
 void main() {
   test('free labels require a free account and live restricted categories', () {
