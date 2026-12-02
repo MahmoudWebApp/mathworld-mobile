@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../config/atlas_geometry_tokens.dart';
 import '../../utils/layout_utils.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
@@ -354,6 +355,7 @@ class _ProblemContent extends ConsumerWidget {
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
           return MobileStudyDialog(
+            stackActions: true,
             title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
             accent: solved ? AppColors.success : AppColors.error,
             content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -417,10 +419,10 @@ class _ProblemContent extends ConsumerWidget {
               if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
             ]),
             actions:[
-              if(!isDailyChallenge)OutlinedButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr())),
+              if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(solved&&isDailyChallenge)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(solved&&!isDailyChallenge)FilledButton.icon(onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+              if(solved&&!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
