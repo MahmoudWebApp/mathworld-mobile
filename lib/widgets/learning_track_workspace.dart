@@ -2,6 +2,7 @@ import 'dart:async';
 import 'app_states.dart';
 import 'locked_category_overlay.dart';
 import 'mobile_section.dart';
+import 'student_grid_header.dart';
 import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
@@ -221,12 +222,8 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     }
     return RefreshIndicator(onRefresh:()async{reload();try{await Future.wait([ref.read(trackDetailsProvider(id).future),ref.read(trackProgressProvider(id).future)]);}catch(_){}},child:CustomScrollView(
       physics:const AlwaysScrollableScrollPhysics(),slivers:[
-        SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,20),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          const SizedBox(height:2),
-          Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:12,runSpacing:8,children:[
-            AnimatedBrandHeading(title:ar?'الفئات':'Topics'),
-          ]),
-          Text(trackText(track,'Name',ar),style:Theme.of(context).textTheme.titleMedium?.copyWith(color:accent,fontWeight:FontWeight.w800)),
+        SliverPadding(padding:AppSpacing.studentPage,sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          StudentGridHeader(title:ar?'الفئات':'Topics',subtitle:trackText(track,'Name',ar),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined),
           const SizedBox(height:8),
           if(p==null)
             if(progress.hasError)TextButton.icon(onPressed:()=>ref.invalidate(trackProgressProvider(id)),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل التقدم والصلاحيات':'Progress and access unavailable'))
