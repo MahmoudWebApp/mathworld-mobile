@@ -78,12 +78,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // Read the selected journey first; an active track never falls back
         // to the whole-stage search if resume is temporarily unavailable.
         final journey = await ref.read(learningJourneyProvider.future);
-        if (!sameOwner()) return;
+        if (!context.mounted || !sameOwner()) return;
         if (journey == null || journey.stageId != stageId) { widget.onOpenStages(); return; }
         if (journey.trackId != null) {
           final response = await ref.read(apiClientProvider).get('/users/learning-tracks/continue');
           final payload = ApiEnvelope.map(response.data);
-          if (!sameOwner()) return;
+          if (!context.mounted || !sameOwner()) return;
           if (payload['TrackId'] != journey.trackId || payload['Problem'] is! Map) {
             widget.onOpenStages(); return;
           }
@@ -98,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ProblemSearchParams(stageId: stageId, hideSolved: true, pageSize: 1),
           context.locale.languageCode,
         );
-        if (!sameOwner()) return;
+        if (!context.mounted || !sameOwner()) return;
         if (result.problems.isEmpty) {
           showMathWorldNotice(context,context.locale.languageCode == 'ar'
                 ? 'أنجزت المسائل المتاحة في مرحلتك. يمكنك استكشاف الفئات.'
@@ -111,7 +111,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           arguments: result.problems.first.id,
         );
       } catch (_) {
-        if (!sameOwner()) return;
+        if (!context.mounted || !sameOwner()) return;
         showMathWorldNotice(context,context.locale.languageCode == 'ar'
               ? 'تعذّر تحديد المسألة التالية. يمكنك المتابعة من الفئات.'
               : 'Could not load the next question. Browse your topics.',kind:MathWorldNoticeKind.error);
