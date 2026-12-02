@@ -3,6 +3,7 @@ import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/student_grid_header.dart';
 import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -56,8 +57,8 @@ class SettingsScreen extends ConsumerWidget {
       ])),
     ]);
     final content=SafeArea(top:false,bottom:!embedded,child:ListView(
-      padding:const EdgeInsets.all(16),children:[
-        if(embedded)Text('settings'.tr(),style:Theme.of(context).textTheme.headlineSmall),
+      padding:AppSpacing.studentPage,children:[
+        if(student)StudentGridHeader(title:'settings'.tr(),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.settings_outlined) else if(embedded)Text('settings'.tr(),style:Theme.of(context).textTheme.headlineSmall),
         if(currentUser!=null)...[
           const SizedBox(height:16),
           MobilePanel(borderColor:premium?AppColors.rewardGoldInk.withValues(alpha:.5):null,child:Row(children:[
