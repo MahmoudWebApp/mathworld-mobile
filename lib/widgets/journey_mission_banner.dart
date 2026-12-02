@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'student_grid_header.dart';
 
 /// Lightweight shared geometric introduction; no image assets or requests.
 class JourneyMissionBanner extends StatelessWidget {
@@ -6,16 +7,11 @@ class JourneyMissionBanner extends StatelessWidget {
   final String title,subtitle;
   final bool challenge;
   @override
-  Widget build(BuildContext context) => Container(
-    color:challenge?const Color(0xFF641A2B):const Color(0xFF251747),
-    padding:const EdgeInsets.all(20),
-    child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Center(child:SizedBox(width:96,height:96,child:CustomPaint(painter:_MissionGeometry(challenge)))),
-      const SizedBox(height:12),
-      Text(title,style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
-      const SizedBox(height:8),
-      Text(subtitle,style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:const Color(0xFFF3E8FF))),
-    ]),
+  Widget build(BuildContext context) => StudentGridHeader(
+    title:title,subtitle:subtitle,
+    color:challenge?const Color(0xFF991B1B):const Color(0xFF392064),
+    accent:challenge?const Color(0xFFFECACA):const Color(0xFFD8B4FE),
+    art:SizedBox(width:96,height:96,child:CustomPaint(painter:_MissionGeometry(challenge))),
   );
 }
 
