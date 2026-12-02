@@ -69,9 +69,9 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('50.0%'),findsOneWidget);
-      expect(find.byType(LearningProgressBar),findsOneWidget);
+      expect(find.byType(LinearProgressIndicator),findsOneWidget);
       expect(tester.takeException(),isNull);
-      final disclosure=find.text(ar?'كيف تُحسب النتائج؟':'How are results calculated?');
+      final disclosure=find.text(ar?'عن أرقام رحلتي':'About your progress');
       await tester.scrollUntilVisible(disclosure,120);
       await tester.ensureVisible(disclosure);
       await tester.pumpAndSettle();
