@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/student_grid_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
@@ -50,10 +51,9 @@ class _PremiumBenefitsScreenState
       body: SafeArea(
           top: false,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: AppSpacing.studentPage,
             children: [
-              Text(ar?'مقارنة Free وPremium':'Free vs Premium',
-                style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
+              StudentGridHeader(title:premium?(ar?'مميزات حسابي':'My account benefits'):(ar?'ترقية الحساب':'Upgrade account'),subtitle:ar?'مقارنة Free وPremium':'Free vs Premium',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined),
               const SizedBox(height:AppSpacing.md),
               AtlasPlanComparison(arabic:ar,premium:premium,examsEnabled:examsEnabled),
               const SizedBox(height:AppSpacing.lg),
