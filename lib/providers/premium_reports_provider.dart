@@ -31,7 +31,7 @@ final currentGradeReportProvider=FutureProvider.autoDispose<Map<String,dynamic>>
   try {
     final results=await Future.wait<Map<String,dynamic>>([
       ref.watch(trackSelectionProvider.future),
-      client.get('/users/current-grade-report',queryParameters:{'allowSharedPractice':true})
+      client.get('/users/current-grade-report',queryParameters:{'allowSharedPractice':true,'includeRecent':false})
         .then((response)=>ApiEnvelope.map(response.data)),
     ],eagerError:true);
     final selected=results[0],report=results[1];
