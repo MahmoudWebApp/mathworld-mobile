@@ -167,6 +167,12 @@ class SettingsScreen extends ConsumerWidget {
             _ThemeTile(value:ThemeMode.light,titleKey:'theme_light',icon:Icons.light_mode_outlined),
             _ThemeTile(value:ThemeMode.dark,titleKey:'theme_dark',icon:Icons.dark_mode_outlined),
           ]))))),
+          SwitchListTile(
+            secondary: Icon(Icons.music_note_rounded,color:primary),
+            title: Text(context.locale.languageCode=='ar'?'أصوات الاحتفال':'Celebration sounds'),
+            value: settings.celebrationSound,
+            onChanged: (value) => ref.read(settingsProvider.notifier).setCelebrationSound(value),
+          ),
           ListTile(leading:Icon(Icons.translate_rounded,color:primary),title:Text('language'.tr()),subtitle:Text(settings.languageCode=='ar'?'language_arabic'.tr():'language_english'.tr()),trailing:LayoutUtils.forwardIcon(context),onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:RadioGroup<String>(groupValue:settings.languageCode,onChanged:(value)async{
             if(value==null)return;
             Navigator.pop(sheet);
