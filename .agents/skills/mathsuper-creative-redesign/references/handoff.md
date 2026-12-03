@@ -287,3 +287,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 15 — large text navigation layout (2026-12-03)
 - Actual full regression 47134524516 failed navigation height at 320px scale 2: Arabic 327px, English 359px (both themes). Taps succeeded; height assertion retained. Measure actual label wrapping with TextPainter; when any label requires more than three lines, retain all five icon targets and full accessible labels/tooltips, put selected destination full label in a shared full-width caption. Normal layout and names remain unchanged; no text scale clamp. Test every selected destination height and visible full label. Latest CI pending; no device claim or deployment.
+
+
+## Adaptive UX batch 16 — fix navigation test syntax (2026-12-03)
+- HEAD 05cfa49b workflows failed at new test lines 36 and 38: Flutter expect reason must be a named argument. Correct both reason arguments without changing assertions, layout or test thresholds. Latest CI pending; no merge/deploy or data modifications.
