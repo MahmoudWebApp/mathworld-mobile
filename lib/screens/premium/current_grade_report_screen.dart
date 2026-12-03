@@ -86,6 +86,12 @@ class CurrentGradeReportBody extends StatelessWidget {
   String percent(Object? v)=>v is num?'${v.toStringAsFixed(1)}%':'—';
   @override Widget build(BuildContext context){
     final theme=Theme.of(context), colors=theme.colorScheme;
+    // Match the square MathSuper CTA in the Web journey without changing routes.
+    final journeyAction=FilledButton.styleFrom(
+      minimumSize:const Size(0,48),
+      shape:const RoundedRectangleBorder(),
+      textStyle:const TextStyle(fontWeight:FontWeight.w700),
+    );
     final track=report['Track'] is Map?Map<String,dynamic>.from(report['Track'] as Map):<String,dynamic>{};
     final categories=trackRows(report['Categories']);
     final solved=trackNumber(report['Solved']),total=trackNumber(report['ProblemsCount']);
@@ -137,7 +143,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           Text(ar?'خطوتك التالية':'Your next step',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
           Text(trackText(next,'Name',ar)),
           Text(resumed!=null?(ar?'استكمل تدريباً بدأته ولم تنهَه بعد.':'Resume practice you have already started.'):(ar?'ابدأ أول محطة متاحة حسب ترتيب الفئات المنشورة.':'Start the first available station in the published topic order.'),style:theme.textTheme.bodySmall),
-          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
+          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),style:journeyAction,onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
         ])),
         if(sequenceNext!=null&&trackNumber(sequenceNext['CategoryId'])!=nextId&&openStation(sequenceNext)!=null)...[
           const SizedBox(height:8),
@@ -170,7 +176,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:6),
           Text(ar?'تصفح الفئات المتاحة في صفك.':'Browse the available topics in your grade.'),
           const SizedBox(height:12),
-          FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'الفئات التعليمية':'Learning topics')),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
+          FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
         ])),
         if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(ar?'التحليلات المتقدمة وتحميل التقدم من مزايا Premium':'Advanced analytics and progress downloads are Premium features'),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account'))])),
         ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
