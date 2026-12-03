@@ -251,11 +251,16 @@ class _JourneyStationState extends State<_JourneyStation>{
             ]),
             if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
               Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
-            if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:6),child:Row(children:[
-              Icon(Icons.play_arrow_rounded,color:colors.primary),
-              const SizedBox(width:4),
-              Expanded(child:Text(widget.continueLabel,style:theme.textTheme.labelLarge?.copyWith(color:colors.primary,fontWeight:FontWeight.w800))),
-            ])),
+            if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:6),child:Container(
+              constraints:const BoxConstraints(minHeight:44),
+              padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
+              decoration:BoxDecoration(color:colors.primary,borderRadius:BorderRadius.circular(6)),
+              child:Row(children:[
+                Icon(Icons.play_arrow_rounded,color:colors.onPrimary),
+                const SizedBox(width:4),
+                Expanded(child:Text(widget.continueLabel,style:theme.textTheme.labelLarge?.copyWith(color:colors.onPrimary,fontWeight:FontWeight.w800))),
+              ]),
+            )),
           ]),
         )),
       ]);
