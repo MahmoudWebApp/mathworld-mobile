@@ -112,9 +112,17 @@ void main() {
               expect(boxes[i].overlaps(boxes[i-1]), isFalse);
             }
           }
+          final firstWorld=find.byKey(const ValueKey('world-art-1'));
+          final secondWorld=find.byKey(const ValueKey('world-art-2'));
+          await tester.scrollUntilVisible(secondWorld,100);
+          final firstX=tester.getCenter(firstWorld).dx;
+          final secondX=tester.getCenter(secondWorld).dx;
+          expect((firstX-secondX).abs(),greaterThan(width*.20));
+          expect(ar?firstX>secondX:firstX<secondX,isTrue);
           expect(tester.takeException(), isNull);
           if (capture) {
-            await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
+            await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), -120);
+            await tester.pumpAndSettle();
             await tester.pumpAndSettle();
             final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             expect(render.debugNeedsPaint, isFalse);

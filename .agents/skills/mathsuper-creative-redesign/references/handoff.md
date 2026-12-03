@@ -375,3 +375,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Visual acceptance fixtures — 2026-12-03
 - At af48e773 full Flutter regression job 144570786075: 303 tests passed, including native scene drag and reduced motion; analyzer passed. Signed APK job was skipped on the review PR, not built. Geometry and screenshot workflow 47195072303 passed. Existing expedition captures showed only bare path widgets, not actual banners; update the AR/EN light/dark capture fixture to use the same real JourneyMissionBanner with sample progress. Add state-change/settling test for native progress ring; fix relative test import lint. Fixture evidence is not physical Android shader or complete page acceptance. No production UI change, merge or release in this batch.
+
+
+## Owner correction: native journey map and title preservation — 2026-12-03
+- Keep the original main StudentGridHeader route icon/title unchanged. Move real accuracy and points into internal progress surface, high contrast, no change to Free visibility. Alternate topic worlds along a curved native Canvas path, mirror RTL, keep completed segments honest, preserve one actual navigation target per accessible station. Visual fixture checks alternating world centers and captures top summary. CI and visual inspection pending; no merge/release.
