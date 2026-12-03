@@ -24,6 +24,7 @@ import '../../widgets/challenge_station_path.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/exam_certificate_actions.dart';
 import '../../widgets/mathworld_feedback.dart';
+import '../../widgets/student_browse_navigation.dart';
 
 final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) async{
   final account=ref.watch(studentReadScopeProvider);
@@ -179,15 +180,17 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     int available(int level)=>scoped.fold<int>(0,(n,c)=>n+(level==0?((c['Count'] as num?)?.toInt()??0):rows(c['DifficultyCounts']).where((d)=>d['Level']==level).fold<int>(0,(sum,d)=>sum+((d['Count'] as num?)?.toInt()??0))));
     final max=available(difficulty);
     final unfinished=hasUnfinished;
+    final unfinishedRows=history.where((h)=>h['FinishedAtUtc']==null&&h['AbandonedAtUtc']==null&&h['Id']!=null).toList();
     final historyPages=(historyTotal+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final review=rows(e?['Review']);
     final reviewPages=(review.length+AppConstants.pageSize-1)~/AppConstants.pageSize;
     return Scaffold(appBar:AppBar(actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))]),
+      bottomNavigationBar:e!=null&&e['FinishedAtUtc']==null&&e['AbandonedAtUtc']==null?null:const StudentBrowseNavigation(parentIndex:0),
       body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
         if(widget.certificatesOnly)
           StudentGridHeader(title:tr('شهادات الامتحانات','Exam certificates'),subtitle:tr('شهاداتي الصادرة','My issued certificates'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined)
         else
-          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
+          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),challenge:false,compact:true),
         const SizedBox(height:12),
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
@@ -204,7 +207,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           SizedBox(height:400,child:AppContentSkeleton(count:5,layout:widget.certificatesOnly||showHistory?AppSkeletonLayout.exam:AppSkeletonLayout.generic)),
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
-        if(!widget.certificatesOnly&&premium&&(!showHistory||e!=null)&&e?['AbandonedAtUtc']==null)...[
+        if(!widget.certificatesOnly&&premium&&e!=null&&e['AbandonedAtUtc']==null)...[
           ExamJourneyPath(phase:e?['FinishedAtUtc']!=null?2:e!=null?1:0,arabic:ar,progress:e!=null&&e['FinishedAtUtc']==null&&e['Total'] is num&&(e['Total'] as num)>0&&e['Answered'] is num?(e['Answered'] as num)/(e['Total'] as num):null),
           const SizedBox(height:12),
         ],
@@ -266,27 +269,41 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             const SizedBox(height:12),
             TextButton(onPressed:busy?null:()=>abandon(e['Id'].toString()),child:Text(tr('إلغاء الامتحان','Abandon exam'))),
           ],
+        ]else if(!showHistory&&premium&&unfinished)...[
+          MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Icon(Icons.play_circle_outline_rounded,size:42,color:Theme.of(context).colorScheme.primary),
+            const SizedBox(height:8),
+            Text(tr('نكمل من حيث توقفنا؟','Ready to pick up where you left off?'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height:10),
+            FilledButton(key:const ValueKey('exam-resume-primary'),onPressed:busy?null:unfinishedRows.length==1?()=>open(unfinishedRows.single['Id'].toString()):()=>setState(()=>showHistory=true),child:Text(tr('استئناف الامتحان السابق','Resume previous exam'))),
+          ])),
         ]else if(!showHistory&&premium&&s!=null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height:16),
+          Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height:10),
           DropdownButtonFormField<int>(initialValue:category,isExpanded:true,decoration:InputDecoration(labelText:tr('نطاق الامتحان','Exam scope')),items:[
             DropdownMenuItem(value:0,child:Text(tr('الصف الكامل','Entire grade'))),
             for(final c in cats)DropdownMenuItem(value:(c['Id'] as num).toInt(),child:Text(name(c,'Name'),overflow:TextOverflow.ellipsis)),
           ],onChanged:busy?null:(v)=>setState((){category=v??0;request=null;})),
           const SizedBox(height:12),
-          DropdownButtonFormField<int>(initialValue:difficulty,isExpanded:true,decoration:InputDecoration(labelText:tr('مستوى الصعوبة (اختياري)','Difficulty (optional)')),items:[
-            DropdownMenuItem(value:0,child:Text(tr('جميع المستويات','All levels'))),
-            for(final level in [1,2,3,4,5])DropdownMenuItem(value:level,enabled:available(level)>0,child:Text('${tr('المستوى','Level')} $level')),
-          ],onChanged:busy?null:(v)=>setState((){difficulty=v??0;request=null;})),
-          Text(tr('التصفية تعتمد مستويات الصعوبة المراجعة فقط.','Difficulty filters use reviewed levels only.'),style:Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height:12),
           DropdownButtonFormField<int>(initialValue:count,decoration:InputDecoration(labelText:tr('عدد الأسئلة','Questions')),items:[for(final n in [5,10,15,20])DropdownMenuItem(value:n,enabled:n<=max,child:Text('$n'))],onChanged:busy?null:(v)=>setState((){count=v??10;request=null;})),
           const SizedBox(height:12),
-          Text("${tr('حد النجاح','Pass threshold')}: ${s['PassPercent']}%"),
-          const SizedBox(height:12),
-          FilledButton(onPressed:busy||unfinished||count>max?null:start,child:Text(tr('ابدأ الامتحان','Start exam'))),
-          if(unfinished)TextButton(onPressed:()=>setState(()=>showHistory=true),child:Text(tr('استئناف الامتحان السابق','Resume previous exam'))),
+          ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:8),
+            initiallyExpanded:difficulty!=0,
+            title:Text(tr('خيارات إضافية','More options')),
+            subtitle:difficulty==0?null:Text('${tr('المستوى','Level')} $difficulty'),
+            children:[
+          DropdownButtonFormField<int>(initialValue:difficulty,isExpanded:true,decoration:InputDecoration(labelText:tr('مستوى الصعوبة (اختياري)','Difficulty (optional)')),items:[
+                DropdownMenuItem(value:0,child:Text(tr('جميع المستويات','All levels'))),
+                for(final level in [1,2,3,4,5])DropdownMenuItem(value:level,enabled:available(level)>0,child:Text('${tr('المستوى','Level')} $level')),
+              ],onChanged:busy?null:(v)=>setState((){difficulty=v??0;request=null;})),
+              Text(tr('التصفية تعتمد مستويات الصعوبة المراجعة فقط.','Difficulty filters use reviewed levels only.'),style:Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height:12),
+
+              Text("${tr('حد النجاح','Pass threshold')}: ${s['PassPercent']}%"),
+            ]),
+          const SizedBox(height:8),
+          FilledButton(key:const ValueKey('exam-start-primary'),onPressed:busy||unfinished||count>max?null:start,style:FilledButton.styleFrom(minimumSize:const Size(0,48)),child:Text(tr('ابدأ الامتحان','Start exam'))),
           ])),
         ],
         if(e==null&&showHistory)...[

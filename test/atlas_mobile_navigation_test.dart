@@ -11,13 +11,13 @@ void main(){
       tester.view.devicePixelRatio=1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      var selected=0;
+      var selected=-1;
       await tester.pumpWidget(MaterialApp(
         locale:Locale(ar?'ar':'en'),
         supportedLocales:const [Locale('ar'),Locale('en')],
         localizationsDelegates:GlobalMaterialLocalizations.delegates,
         home:Builder(builder:(context)=>Scaffold(
-          bottomNavigationBar:AtlasMobileNavigation(selectedIndex:0,
+          bottomNavigationBar:AtlasMobileNavigation(selectedIndex:1,
             destinations:studentNavigationDestinations(context),onSelected:(i)=>selected=i),
         )),
       ));
@@ -28,7 +28,8 @@ void main(){
       expect(bar.destinations[1].label,short);
       expect(find.text(short),findsOneWidget);
       expect(find.text(ar?'رحلتي التعليمية':'My Learning Journey'),findsNothing);
-      await tester.tap(find.text(short));
+      final semantics=tester.ensureSemantics();
+      try{await tester.tap(find.bySemanticsLabel(short));}finally{semantics.dispose();}
       expect(selected,1);
       expect(tester.takeException(),isNull);
     });
@@ -43,7 +44,7 @@ void main(){
           addTearDown(tester.view.resetDevicePixelRatio);
           final semantics=tester.ensureSemantics();
           try {
-          final labels=ar?['الرئيسية','رحلتي التعليمية','الفئات','المفضلة','الإعدادات']:['Home','My Learning Journey','Topics','Favorites','Settings'];
+          final labels=ar?['الرئيسية','رحلتي','الفئات','المفضلة','الإعدادات']:['Home','My Journey','Topics','Favorites','Settings'];
           var current=0;
           await tester.pumpWidget(MaterialApp(theme:dark?ThemeData.dark():ThemeData.light(),
             home:Directionality(textDirection:ar?TextDirection.rtl:TextDirection.ltr,

@@ -3,12 +3,13 @@ import 'student_grid_header.dart';
 
 /// Lightweight shared geometric introduction; no image assets or requests.
 class JourneyMissionBanner extends StatelessWidget {
-  const JourneyMissionBanner({super.key,required this.title,required this.subtitle,required this.challenge});
-  final String title,subtitle;
-  final bool challenge;
+  const JourneyMissionBanner({super.key,required this.title,this.subtitle,required this.challenge,this.compact=false});
+  final String title;
+  final String? subtitle;
+  final bool challenge,compact;
   @override
   Widget build(BuildContext context) => StudentGridHeader(
-    title:title,subtitle:subtitle,
+    title:title,subtitle:subtitle,compact:compact,
     color:challenge?const Color(0xFF991B1B):const Color(0xFF392064),
     accent:challenge?const Color(0xFFFECACA):const Color(0xFFD8B4FE),
     art:SizedBox(width:96,height:96,child:CustomPaint(painter:_MissionGeometry(challenge))),

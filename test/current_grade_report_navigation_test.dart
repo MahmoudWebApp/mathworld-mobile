@@ -42,9 +42,10 @@ void main() {
     final recommendation=find.byKey(const ValueKey('journey-recommendation'));
     await tester.scrollUntilVisible(recommendation,120);
     expect(find.descendant(of:recommendation,matching:find.text('Started topic')),findsOneWidget);
-    final sequence=find.byKey(const ValueKey('journey-sequence'));
-    await tester.scrollUntilVisible(sequence,120);
-    expect(find.descendant(of:sequence,matching:find.text('New topic')),findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-sequence')),findsNothing);
+    final first=find.byKey(const ValueKey('world-entry-1'));
+    await tester.ensureVisible(first);
+    expect(find.descendant(of:first,matching:find.text('New topic')),findsOneWidget);
     final world=find.byKey(const ValueKey('world-entry-4'));
     await tester.scrollUntilVisible(world,180);
     await tester.pumpAndSettle();
@@ -63,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
     opened=null;
     final button=find.byKey(const ValueKey('journey-continue'));
-    await tester.scrollUntilVisible(button,-180);
+    await tester.ensureVisible(button);
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     expect(button.hitTestable(),findsOneWidget);
