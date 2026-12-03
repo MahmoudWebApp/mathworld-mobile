@@ -20,6 +20,7 @@ import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
+import '../../widgets/student_math_scene.dart';
 import '../../widgets/challenge_station_path.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/exam_certificate_actions.dart';
@@ -192,7 +193,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         if(widget.certificatesOnly)
           StudentGridHeader(title:tr('شهادات الامتحانات','Exam certificates'),subtitle:tr('شهاداتي الصادرة','My issued certificates'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined)
         else
-          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),challenge:false,compact:true,progress:progress),
+          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),subtitle:e?['FinishedAtUtc']!=null?tr('راجع رحلتك وتعلّم من إجاباتك.','Review your journey and learn from your answers.'):e!=null?tr('ركز على مسألة واحدة في كل خطوة.','Focus on one question at each step.'):tr('اختر ما تريد اختباره وانطلق نحو إنجاز جديد.','Choose what to explore and begin a new achievement.'),challenge:false),
         const SizedBox(height:12),
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),
@@ -216,7 +217,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         if(!widget.certificatesOnly)JourneyMilestone(kind:JourneyMilestoneKind.exam,arabic:ar,scope:e?['Id']?.toString()??'',complete:e?['FinishedAtUtc']!=null&&e?['AbandonedAtUtc']==null,passed:e?['Passed']==true),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
+            Row(children:[Expanded(child:Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800))),if(!widget.certificatesOnly&&premium)...[const SizedBox(width:8),SizedBox.square(dimension:56,child:ColoredBox(color:const Color(0xFF392064),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.exam,accent:const Color(0xFFD8B4FE),progress:progress))))]]),
             const SizedBox(height:12),
             if(e['FinishedAtUtc']==null)...[Text("${tr('الأسئلة المجاب عنها','Answered questions')} · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:(e['Total'] is num && (e['Total'] as num)>0 && e['Answered'] is num)?((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble():0,height:8)],
           ])),
@@ -281,7 +282,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ])),
         ]else if(!showHistory&&premium&&s!=null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleMedium),
+          Row(children:[Expanded(child:Text(name(asMap(s['Track'])??{},'Name'),style:Theme.of(context).textTheme.titleMedium)),const SizedBox(width:8),SizedBox.square(dimension:56,child:ColoredBox(color:const Color(0xFF392064),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.exam,accent:const Color(0xFFD8B4FE),progress:progress))))]),
           const SizedBox(height:10),
           DropdownButtonFormField<int>(initialValue:category,isExpanded:true,decoration:InputDecoration(labelText:tr('نطاق الامتحان','Exam scope')),items:[
             DropdownMenuItem(value:0,child:Text(tr('الصف الكامل','Entire grade'))),

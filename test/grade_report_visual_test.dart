@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
+import 'package:mathworld_mobile/widgets/student_math_scene.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -39,11 +40,15 @@ void main() {
             theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:'VisualReview'),
             home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:Padding(
               padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',challenge:true,compact:true,progress:.4),
+                JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true),
+                const SizedBox(height:8),
+                const Center(child:SizedBox.square(dimension:56,child:ColoredBox(color:Color(0xFF991B1B),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.challenge,accent:Color(0xFFFECACA),progress:.4))))),
                 const SizedBox(height:12),
                 ChallengeStationPath(arabic:ar,states:const [ChallengeStationState.correct,ChallengeStationState.review,ChallengeStationState.current,ChallengeStationState.upcoming,ChallengeStationState.upcoming]),
                 const SizedBox(height:20),
-                JourneyMissionBanner(title:ar?'الامتحانات المخصصة':'Custom exams',challenge:false,compact:true,progress:.6),
+                JourneyMissionBanner(title:ar?'الامتحانات المخصصة':'Custom exams',subtitle:ar?'ركز على مسألة واحدة في كل خطوة.':'Focus on one question at each step.',challenge:false),
+                const SizedBox(height:8),
+                const Center(child:SizedBox.square(dimension:56,child:ColoredBox(color:Color(0xFF392064),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.exam,accent:Color(0xFFD8B4FE),progress:.6))))),
                 const SizedBox(height:12),
                 ExamJourneyPath(phase:1,arabic:ar),
               ]),

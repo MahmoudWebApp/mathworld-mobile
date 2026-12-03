@@ -29,6 +29,7 @@ import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
+import '../../widgets/student_math_scene.dart';
 import '../../widgets/atlas_learning_progress.dart';
 import '../../widgets/student_browse_navigation.dart';
 
@@ -201,10 +202,8 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
   @override Widget build(BuildContext context){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
-    final verified=state.asData?.value;
-    final progress=verified!=null&&verified.total>0?verified.completed/verified.total:null;
     return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:0),body:SafeArea(top:false,child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',challenge:true,compact:true,progress:progress)),
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true)),
       Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
@@ -235,7 +234,7 @@ class DailyPracticeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if(challenge.problems.isNotEmpty)Row(children: [
-            Icon(Icons.today_outlined, color: color),
+            SizedBox.square(dimension:56,child:ColoredBox(color:const Color(0xFF991B1B),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.challenge,accent:const Color(0xFFFECACA),progress:challenge.total>0?challenge.completed/challenge.total:null)))),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(
               ar ? 'تقدمك اليوم' : 'Today’s progress',
