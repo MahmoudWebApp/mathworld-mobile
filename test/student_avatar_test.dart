@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../lib/config/math_avatar_artwork.dart';
-import '../lib/widgets/student_customization.dart';
+import 'package:mathworld_mobile/config/math_avatar_artwork.dart';
+import 'package:mathworld_mobile/widgets/student_customization.dart';
 
 void main() {
   test('default is the first approved math character', () {

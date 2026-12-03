@@ -12,7 +12,7 @@ void main() {
     final ratio = mathRatio(6, 20);
     for (final direction in [TextDirection.rtl, TextDirection.ltr]) {
       final prefix = direction == TextDirection.rtl ? 'الإنجاز: ' : 'Completion: ';
-      for (final value in [prefix + ratio, ratio + ' — ' + prefix]) {
+      for (final value in ['$prefix$ratio', '$ratio — $prefix']) {
         final start = value.indexOf(ratio) + 1;
         final end = start + '6 / 20'.length;
         final painter = TextPainter(
