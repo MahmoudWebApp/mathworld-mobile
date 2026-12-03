@@ -13,9 +13,9 @@ class ChallengeStationPath extends StatelessWidget {
     final dark=Theme.of(context).brightness==Brightness.dark;
     return LayoutBuilder(builder:(context,constraints){
       if(states.isEmpty)return const SizedBox.shrink();
-      final diameter=((constraints.maxWidth-6*(states.length-1))/states.length).clamp(28.0,56.0).toDouble();
+      final diameter=((constraints.maxWidth-4*(states.length-1))/states.length).clamp(0.0,56.0).toDouble();
       return Stack(alignment:Alignment.center,children:[
-        Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:scheme.outlineVariant)),
+        Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:const Color(0xFFB91C1C).withValues(alpha:.35))),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
           for(var i=0;i<states.length;i++)
             Builder(builder:(context){
@@ -36,14 +36,55 @@ class ChallengeStationPath extends StatelessWidget {
               final ink=current?Colors.white:color;
               return Semantics(label:arabic?'المسألة ${i+1}: $label':'Question ${i+1}: $label',child:
                 Container(key:ValueKey('challenge-station-$i'),width:diameter,height:diameter,
-                  decoration:BoxDecoration(shape:BoxShape.circle,color:current?color:scheme.surface,border:Border.all(color:state==ChallengeStationState.upcoming?scheme.outlineVariant:color,width:current?2:1)),
+                  child:CustomPaint(painter:_MissionHexPainter(fill:current?color:Color.alphaBlend(color.withValues(alpha:.09),scheme.surface),stroke:state==ChallengeStationState.upcoming?scheme.outlineVariant:color),
                   child:Center(child:ExcludeSemantics(child:Column(mainAxisSize:MainAxisSize.min,children:[
                     Text('${i+1}',maxLines:1,textScaler:TextScaler.noScaling,style:TextStyle(fontSize:diameter*.31,fontWeight:FontWeight.w800,color:ink)),
                     Icon(switch(state){ChallengeStationState.correct=>Icons.check_rounded,ChallengeStationState.review=>Icons.priority_high_rounded,_=>Icons.circle_outlined},size:diameter*.26,color:ink),
-                  ])))));
+                  ]))))));
             }),
         ]),
       ]);
     });
+  }
+}
+
+class _MissionHexPainter extends CustomPainter{
+  const _MissionHexPainter({required this.fill,required this.stroke});
+  final Color fill,stroke;
+  @override void paint(Canvas canvas,Size size){
+    final w=size.width,h=size.height;
+    final shape=Path()..moveTo(w*.25,1)..lineTo(w*.75,1)..lineTo(w-1,h*.5)
+      ..lineTo(w*.75,h-1)..lineTo(w*.25,h-1)..lineTo(1,h*.5)..close();
+    canvas.drawPath(shape,Paint()..color=fill);
+    canvas.drawPath(shape,Paint()..color=stroke..style=PaintingStyle.stroke..strokeWidth=1.5);
+  }
+  @override bool shouldRepaint(covariant _MissionHexPainter old)=>old.fill!=fill||old.stroke!=stroke;
+}
+
+/// Three real exam phases. No correctness or score is disclosed during solving.
+class ExamJourneyPath extends StatelessWidget{
+  const ExamJourneyPath({super.key,required this.phase,required this.arabic});
+  final int phase;
+  final bool arabic;
+  @override Widget build(BuildContext context){
+    final theme=Theme.of(context),scheme=Theme.of(context).colorScheme;
+    final labels=arabic?['اختيار الامتحان','حل المسائل','النتيجة']:['Choose','Solve','Results'];
+    final success=theme.brightness==Brightness.dark?const Color(0xFF86EFAC):const Color(0xFF15803D);
+    return Stack(children:[
+      PositionedDirectional(start:32,end:32,top:21,child:Container(height:2,color:scheme.primary.withValues(alpha:.3))),
+      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        for(var i=0;i<3;i++)Expanded(child:Semantics(
+          label:labels[i]+(i==phase?(arabic?'، الحالية':', Current'):i<phase?(arabic?'، مكتملة':', Completed'):''),
+          child:ExcludeSemantics(child:Column(children:[
+            SizedBox.square(dimension:42,child:CustomPaint(
+              painter:_MissionHexPainter(fill:i==phase?scheme.primary:Color.alphaBlend((i<phase?success:scheme.outlineVariant).withValues(alpha:.12),scheme.surface),stroke:i<phase?success:i==phase?scheme.primary:scheme.outlineVariant),
+              child:Center(child:i<phase?Icon(Icons.check_rounded,color:success,size:19):Text('${i+1}',style:TextStyle(color:i==phase?scheme.onPrimary:scheme.onSurfaceVariant,fontWeight:FontWeight.w800))),
+            )),
+            const SizedBox(height:8),
+            Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Text(labels[i],textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(fontWeight:i==phase?FontWeight.w800:FontWeight.w500,color:i==phase?scheme.primary:scheme.onSurface))),
+          ])),
+        )),
+      ]),
+    ]);
   }
 }

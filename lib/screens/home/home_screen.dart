@@ -178,7 +178,7 @@ class _DailyChallengeScreen extends ConsumerWidget {
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
         _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
           var nextId=id;
-          for(var step=0;step<5;step++){
+          for(var step=0;step<challenge.problems.length;step++){
             final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
             if(!context.mounted||submitted!=true)break;
             // The confirmed answer already refreshes these providers centrally.
@@ -230,8 +230,8 @@ class _DailyPracticeCard extends StatelessWidget {
           )),
           const SizedBox(height: AppSpacing.sm),
           Text(ar
-            ? 'خمس مسائل متنوعة من فئات مرحلتك تتجدد كل يوم بتوقيت UTC. التدريب العادي غير محدود.'
-            : 'Five questions across your stage, refreshed daily at UTC midnight. Regular practice remains unlimited.',
+            ? 'مسائل متنوعة من فئات مرحلتك تتجدد كل يوم بتوقيت UTC. التدريب العادي غير محدود.'
+            : 'Questions across your stage, refreshed daily at UTC midnight. Regular practice remains unlimited.',
             style: Theme.of(context).textTheme.bodySmall),
           if (challenge.dateUtc.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -254,8 +254,10 @@ class _DailyPracticeCard extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.md),
           if (challenge.problems.isEmpty)
-            Text(ar ? 'لا توجد مسائل جديدة لتحدي اليوم.' :
-              'No new challenge questions are available today.')
+            Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(ar?'لا توجد مسائل جديدة لتحدي اليوم.':'No new challenge questions are available today.'),
+              TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(ar?'تابع رحلتك':'Continue your journey')),
+            ])
           else if (challenge.problems.every((problem) => problem.isAnswered))
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,6 +270,8 @@ class _DailyPracticeCard extends StatelessWidget {
                 Text(ar
                   ? '${challenge.correct} صحيحة · ${challenge.completed - challenge.correct} تحتاج مراجعة'
                   : '${challenge.correct} correct · ${challenge.completed - challenge.correct} to review'),
+                if(challenge.completed>challenge.correct)TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook),child:Text(ar?'راجع دفتر الأخطاء':'Review error notebook')),
+                FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(ar?'تابع رحلتك':'Continue your journey')),
               ],
             )
           else
