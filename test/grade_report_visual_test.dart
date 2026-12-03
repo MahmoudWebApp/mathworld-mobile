@@ -176,6 +176,53 @@ void main() {
         }
       }
     }
+    // Free visual matrix: entitlement fixtures only, no production account changes.
+    for(final ar in [true,false]){
+      for(final dark in [true,false]){
+        tester.view.physicalSize=const Size(390,1800);
+        final boundary=GlobalKey();
+        await tester.pumpWidget(MaterialApp(
+          key:ValueKey('free-$ar-$dark'),
+          locale:Locale(ar?'ar':'en'),
+          supportedLocales:const [Locale('ar'),Locale('en')],
+          localizationsDelegates:GlobalMaterialLocalizations.delegates,
+          theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:capture?'VisualReview':null),
+          home:RepaintBoundary(key:boundary,child:Scaffold(appBar:AppBar(),body:Column(children:[
+            Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+            Expanded(child:CurrentGradeReportBody(ar:ar,basic:true,onRefresh:()async{},report:{
+              'TrackId':7,'StageId':2,'Track':{'NameAr':'الصف السابع','NameEn':'Grade seven'},
+              'Solved':6,'ProblemsCount':40,'Points':60,'AccuracyPercent':80,
+              'Categories':[
+                {'CategoryId':1,'NameAr':'الأعداد','NameEn':'Numbers','Solved':4,'ProblemsCount':10,'Attempts':4,'IsLocked':false,'AccessVerified':true},
+                {'CategoryId':2,'NameAr':'الجبر','NameEn':'Algebra','Solved':2,'ProblemsCount':10,'Attempts':3,'IsLocked':false,'AccessVerified':true},
+                {'CategoryId':3,'NameAr':'الهندسة','NameEn':'Geometry','Solved':0,'ProblemsCount':10,'Attempts':0,'IsLocked':true,'AccessVerified':true},
+                {'CategoryId':4,'NameAr':'القياس','NameEn':'Measurement','Solved':0,'ProblemsCount':10,'Attempts':0,'IsLocked':true,'AccessVerified':true},
+              ],
+            })),
+          ]))),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
+        expect(find.text(ar?'تحميل تقدمي':'Download my progress'),findsNothing);
+        expect(find.byKey(const ValueKey('journey-continue')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-1')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-2')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-3')),findsNothing);
+        expect(find.byKey(const ValueKey('world-entry-4')),findsNothing);
+        expect(find.text('Premium'),findsNWidgets(2));
+        expect(tester.takeException(),isNull);
+        if(capture){
+          final render=boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await tester.runAsync(()async{
+            final image=await render.toImage(pixelRatio:2);
+            final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+            final dir=Directory('visual-results')..createSync(recursive:true);
+            await File('${dir.path}/grade-report-free-${ar?'ar':'en'}-${dark?'dark':'light'}-390.png').writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+      }
+    }
   });
 
   testWidgets('Current grade report preserves shared metrics at 1.3x text scale', (tester) async {
