@@ -81,6 +81,27 @@ void main(){
     expect(find.text('Resume practice you have already started.'),findsNothing);
     expect(tester.takeException(),isNull);
   });
+  testWidgets('early Free journey retains a single verified recommendation and no protected metric',(tester)async{
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:CurrentGradeReportBody(
+      report:{'Track':{'NameEn':'Grade two'},'TrackId':2,'StageId':1,
+        'Solved':2,'ProblemsCount':30,'Points':7,
+        'Categories':[
+          {'CategoryId':3,'NameEn':'Unverified','Solved':0,'ProblemsCount':10,'Attempts':5,'IsLocked':false},
+          {'CategoryId':2,'NameEn':'Locked','Solved':0,'ProblemsCount':10,'Attempts':3,'IsLocked':true,'AccessVerified':true},
+          {'CategoryId':1,'NameEn':'Numbers','Solved':2,'ProblemsCount':10,'Attempts':3,'IsLocked':false,'AccessVerified':true},
+        ]},
+      ar:false,basic:true,presentation:StudentPresentation.early,onRefresh:()async{},
+    ))));
+    await tester.pumpAndSettle();
+    final action=find.byKey(const ValueKey('journey-continue'));
+    await tester.ensureVisible(action);
+    final recommendation=find.byKey(const ValueKey('journey-recommendation'));
+    expect(recommendation,findsOneWidget);
+    expect(find.descendant(of:recommendation,matching:find.text('Numbers')),findsOneWidget);
+    expect(find.descendant(of:recommendation,matching:find.text('Practise')),findsOneWidget);
+    expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('early topic has large direct practice action and retains skills',(tester)async{
     var opens=0,skills=0;
     Widget render({bool locked=false,bool available=true})=>MaterialApp(home:Scaffold(body:Align(

@@ -60,11 +60,14 @@ class _BasicJourney extends ConsumerWidget {
   const _BasicJourney();
   @override Widget build(BuildContext context,WidgetRef ref){
     final ar=context.locale.languageCode=='ar';
+    final selection=ref.watch(trackSelectionProvider);
+    final selected=selection.hasError||selection.isLoading?null:selection.valueOrNull;
     return ref.watch(learningJourneyProvider).when(skipLoadingOnReload:false,skipLoadingOnRefresh:false,
       loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(learningJourneyProvider)),
       data:(j)=>j==null?Center(child:Text(ar?'اختر مرحلتك لعرض تقدمك.':'Select your stage to see progress.')):CurrentGradeReportBody(
-        ar:ar,basic:true,onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future).then((_) {});}catch(_){}},
+        ar:ar,basic:true,presentation:journeyPresentation(selected,j.stageId,j.trackId),
+        onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future).then((_) {});}catch(_){}},
         report:{
           'Track':{'NameAr':j.nameAr,'NameEn':j.nameEn},'TrackId':j.trackId,'StageId':j.stageId,
           'Solved':j.solvedProblems,'ProblemsCount':j.totalProblems,'Points':j.totalPoints,

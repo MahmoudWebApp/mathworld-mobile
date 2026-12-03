@@ -295,3 +295,8 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 17 — dispose semantics within test lifetime (2026-12-03)
 - HEAD ca2fdd84 stage analysis 47136242387, geometry 47136242362, Android compatibility 47136242476 passed. Full regression 47136242207: 272 passed, 16 failed solely at end-of-test verification: active SemanticsHandle. All 16 cases reached end after tap/label/height assertions; tester verification runs before addTearDown. Dispose in finally inside test body. No application or assertion changes; re-run full suite, no release.
+
+
+## Adaptive UX batch 18 — Free journey presentation parity (2026-12-03)
+- HEAD 5c573430 all four workflows passed: 47138151592 stage analysis, 47138151701 geometry, 47138151558 debug compatibility, 47138151871 Android regression #1001 (288/288, including 16/16 navigation matrix; signed APK skipped). Web 41a4fac3 complete responsive run 47136443500 passed.
+- Flutter Free journey already has a single recommendation and verified scoped direct practice route. Preserve those and all access checks. Use shared track-selection metadata for Free presentation only, same strict matching helper as Premium; neutral when loading/error/mismatch. May incur one shared selection read if not already cached. Add focused widget regression with unverified and locked candidates before verified topic, early CTA and no protected accuracy metric. No new endpoint, premium report query, access change, merge, deploy, APK release, Backend/Aiven/bank edit. New CI pending.
