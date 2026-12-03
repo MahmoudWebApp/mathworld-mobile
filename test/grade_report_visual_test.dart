@@ -10,6 +10,8 @@ import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dar
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
 import 'package:mathworld_mobile/widgets/student_math_scene.dart';
+import 'package:mathworld_mobile/widgets/student_grid_header.dart';
+import 'package:mathworld_mobile/config/design_tokens.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -74,7 +76,7 @@ void main() {
     for (final ar in [true, false]) {
       for (final dark in [true, false]) {
         for (final width in [320.0, 390.0, 768.0]) {
-          tester.view.physicalSize = Size(width, 900);
+          tester.view.physicalSize = Size(width, capture ? 1440 : 900);
           final boundary = GlobalKey();
           await tester.pumpWidget(MaterialApp(
             locale: Locale(ar ? 'ar' : 'en'),
@@ -83,8 +85,10 @@ void main() {
             theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
               fontFamily: capture ? 'VisualReview' : null),
             home: RepaintBoundary(key: boundary, child: Scaffold(
-              appBar: AppBar(title: Text(ar ? 'رحلتي التعليمية' : 'My Learning Journey')),
-              body: CurrentGradeReportBody(
+              appBar: AppBar(),
+              body: Column(children:[
+                Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+                Expanded(child:CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
                 report: {
                   'TrackId':7, 'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
@@ -97,7 +101,8 @@ void main() {
                   ],
                   'RecentAttempts': <Map<String,dynamic>>[],
                 },
-              ),
+              )),
+              ]),
             )),
           ));
           await tester.pumpAndSettle();
@@ -127,11 +132,11 @@ void main() {
           expect(ar?firstX>secondX:firstX<secondX,isTrue);
           expect(tester.takeException(), isNull);
           if (capture) {
-            tester.view.physicalSize=Size(width,1280);
+            final scrollable=find.byType(Scrollable).first;
+            tester.state<ScrollableState>(scrollable).position.jumpTo(0);
             await tester.pumpAndSettle();
-            await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), -120);
-            await tester.pumpAndSettle();
-            await tester.pumpAndSettle();
+            expect(find.byType(StudentGridHeader),findsOneWidget);
+            expect(find.byKey(const ValueKey('journey-map-finish')),findsOneWidget);
             final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             expect(render.debugNeedsPaint, isFalse);
             await tester.runAsync(() async {
