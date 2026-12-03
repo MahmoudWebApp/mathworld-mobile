@@ -4,7 +4,6 @@ import '../../providers/settings_provider.dart';
 import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:cross_file/cross_file.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:easy_localization/easy_localization.dart';

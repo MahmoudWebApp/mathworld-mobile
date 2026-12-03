@@ -6,7 +6,6 @@ import '../../widgets/mathworld_feedback.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import 'dart:convert';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
