@@ -182,6 +182,12 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    final scope=ref.watch(studentReadScopeProvider);
+    final binding=_navigationBinding;
+    if(binding!=null&&!binding.updateScope(scope)){
+      _navigationController.detach(binding);
+      // Do not rebind retained student tabs to a different account.
+    }
     // Mount only visited tabs; retain their state once opened.
     _visitedTabs.add(_selectedIndex);
 

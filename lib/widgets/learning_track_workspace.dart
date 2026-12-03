@@ -18,6 +18,7 @@ import 'math_background.dart';
 import 'mathworld_pagination.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_routes.dart';
+import 'student_browse_navigation.dart';
 import '../core/network/api_envelope.dart';
 import '../core/utils/error_message.dart';
 import '../providers/auth_provider.dart';
@@ -372,7 +373,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final progress=ref.watch(trackProgressProvider(widget.id));
     final selection=ref.watch(trackSelectionProvider);
     final header=Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined));
-    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[header,Expanded(child:child)]))));
+    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:2),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[header,Expanded(child:child)]))));
     if(detail.hasError||progress.hasError||selection.hasError)return gate(AppErrorView(
       message:ar?'تعذّر التحقق من المحطة':'Could not verify station',
       onRetry:(){ref.invalidate(trackDetailsProvider(widget.id));ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(trackSelectionProvider);},
@@ -390,7 +391,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final data=state.valueOrNull;
     final rows=trackRows(data?['Items']);
     final visible=rows;
-    return Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
+    return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:2),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
       header,
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:TextField(
         controller:_search,maxLength:120,onChanged:_searchChanged,
@@ -412,9 +413,9 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
               var currentId=trackNumber(problem['Id']);
               var completed=false;
               var retry=false;
-              final owner=ref.read(authProvider).user?.id;
+              final owner=ref.read(studentReadScopeProvider);
               final visited=<int>{};
-              while(mounted&&owner!=null&&ref.read(authProvider).user?.id==owner&&currentId>0&&visited.add(currentId)){
+              while(mounted&&owner.id!=null&&owner.role=='student'&&ref.read(studentReadScopeProvider)==owner&&ModalRoute.of(this.context)?.isCurrent==true&&currentId>0&&visited.add(currentId)){
                 final result=await Navigator.pushNamed(this.context,AppRoutes.problemDetails,arguments:{
                   'problemId':currentId,
                   'trackId':widget.id,
@@ -423,11 +424,11 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
                   'retry':retry,
                 });
                 completed=completed||result==true||result is NextTrackCandidate;
-                if(!mounted||ref.read(authProvider).user?.id!=owner||result is! NextTrackCandidate)break;
+                if(!mounted||ref.read(studentReadScopeProvider)!=owner||result is! NextTrackCandidate)break;
                 currentId=result.id;
                 retry=result.retry;
               }
-              if(mounted&&completed&&ref.read(authProvider).user?.id==owner){ref.invalidate(trackPracticeProvider);ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
+              if(mounted&&completed&&ref.read(studentReadScopeProvider)==owner){ref.invalidate(trackPracticeProvider);ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
             },
           );
         },

@@ -31,9 +31,16 @@ class StudentShellNavigation {
 }
 
 class StudentShellBinding {
-  const StudentShellBinding({required this.route,required this.scope,required this.onSelected});
+  StudentShellBinding({required this.route,required StudentReadScope scope,required this.onSelected}):_scope=scope;
   final ModalRoute<dynamic> route;
-  final StudentReadScope scope;
+  StudentReadScope _scope;
+  StudentReadScope get scope=>_scope;
+  // Follow this learner's stage or plan changes, never another learner.
+  bool updateScope(StudentReadScope next){
+    if(_scope.id==null||next.id!=_scope.id||next.role!='student'||_scope.role!='student')return false;
+    _scope=next;
+    return true;
+  }
   final ValueChanged<int> onSelected;
 }
 

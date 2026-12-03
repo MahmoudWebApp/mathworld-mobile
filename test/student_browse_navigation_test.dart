@@ -31,6 +31,12 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.byType(AtlasMobileNavigation),findsOneWidget);
     expect(registry.select(navigator.currentState!,other,3),isFalse);
+    const StudentReadScope upgraded=(id:1,stage:2,plan:'Premium',role:'student');
+    expect(binding.updateScope(other),isFalse);
+    expect(binding.updateScope(upgraded),isTrue);
+    expect(registry.matching(navigator.currentState!,scope),isNull);
+    expect(registry.matching(navigator.currentState!,upgraded),same(binding));
+    expect(binding.updateScope(scope),isTrue);
     expect(find.text('BROWSE'),findsOneWidget);
     final bar=tester.widget<AtlasMobileNavigation>(find.byType(AtlasMobileNavigation));
     bar.onSelected(3);
