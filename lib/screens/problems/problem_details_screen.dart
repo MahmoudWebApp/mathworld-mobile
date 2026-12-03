@@ -16,6 +16,7 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../config/atlas_geometry_tokens.dart';
 import '../../utils/layout_utils.dart';
+import '../../utils/student_presentation.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
 import '../../providers/auth_provider.dart';
@@ -144,6 +145,10 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     final trackId=explicitScope?routeArguments.trackId:
         loadedProblem!=null&&trackNumber(selected?['StageId'])==loadedProblem.stageId&&selectedTrackId>0?selectedTrackId:null;
     final categoryId=explicitScope?routeArguments.categoryId:loadedProblem?.categoryId;
+    final rawArguments=ModalRoute.of(context)?.settings.arguments;
+    final rawPresentation=rawArguments is Map?rawArguments['presentationSelection']:null;
+    final displaySelection=explicitScope&&rawPresentation is Map?Map<String,dynamic>.from(rawPresentation):selected;
+    final presentation=loadedProblem==null||routeArguments.dailyChallenge?StudentPresentation.standard:problemPresentation(selection:displaySelection,stageId:loadedProblem.stageId,practiceScopeId:loadedProblem.practiceScopeId,trackId:trackId);
     final validScope=trackId!=null&&categoryId!=null&&loadedProblem?.categoryId==categoryId&&!routeArguments.dailyChallenge;
     final nextTrack=validScope
         ?ref.watch(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null;
@@ -222,6 +227,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
           ),
           data: (problem) => _ProblemContent(
             problem: problem,
+            presentation: presentation,
             state: state,
             allowNotebookRetry: routeArguments.retry,
             onOptionChanged: notifier.selectOption,
@@ -293,6 +299,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
 class _ProblemContent extends ConsumerWidget {
   final Problem problem;
   final ProblemDetailsState state;
+  final StudentPresentation presentation;
   final bool allowNotebookRetry;
   final bool isDailyChallenge;
   final bool challengeAdvancePaused;
@@ -312,6 +319,7 @@ class _ProblemContent extends ConsumerWidget {
   const _ProblemContent({
     required this.problem,
     required this.state,
+    required this.presentation,
     required this.allowNotebookRetry,
     required this.isDailyChallenge,
     required this.challengeAdvancePaused,
@@ -335,6 +343,7 @@ class _ProblemContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = context.locale.languageCode == 'ar';
+    final early=presentation==StudentPresentation.early;
     final canSelect = state.answerResult == null &&
         (!problem.hasAttempted || state.isRetryMode);
     final solved=state.answerResult?.isCorrect ?? problem.isSolved;
@@ -455,6 +464,10 @@ class _ProblemContent extends ConsumerWidget {
     return ListView(
       padding: AppSpacing.studentPage,
       children: [
+        if(problem.title.trim().isNotEmpty)...[
+          Semantics(header:true,child:RichMathText(text:problem.title,isArabic:isArabic,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
+          const SizedBox(height:AppSpacing.sm),
+        ],
         _ProblemHeader(
           problem: problem,
           isFavoriteBusy: state.isFavoriteBusy,
@@ -475,7 +488,7 @@ class _ProblemContent extends ConsumerWidget {
             text: problem.questionText,
             isArabic: isArabic,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontSize: 17,
+                  fontSize: early?20:17,
                   fontWeight: FontWeight.w600,
                 ),
           ),
@@ -497,6 +510,7 @@ class _ProblemContent extends ConsumerWidget {
                 _AnswerOptionCard(
                   option: problem.options[index],
                   number: index + 1,
+                  early: early,
                   isArabic: isArabic,
                   isSelected:
                       state.selectedOptionId == problem.options[index].id,
@@ -523,7 +537,7 @@ class _ProblemContent extends ConsumerWidget {
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
-                : 'submit_answer'.tr(),
+                : early?(isArabic?'تحقق من إجابتي':'Check my answer'):'submit_answer'.tr(),
             // A checkmark denotes submitting an answer in both RTL and LTR.
             // A paper-plane/send arrow misleadingly points the wrong way in Arabic.
             trailingIcon: Icons.check_circle_outline_rounded,
@@ -534,6 +548,7 @@ class _ProblemContent extends ConsumerWidget {
         if (state.answerResult != null && !state.isRetryMode) ...[
           const SizedBox(height:AppSpacing.lg),
           OutlinedButton.icon(onPressed:openResult,icon:Icon(solved?Icons.check_circle_outline:Icons.lightbulb_outline),label:Text(solved?(isArabic?'عرض الحل والنتيجة':'View result and solution'):(isArabic?'التلميحات وإعادة المحاولة':'Hints and retry'))),
+          if(solved)ProblemContinuationActions(ar:isArabic,daily:isDailyChallenge,loading:nextTrackLoading,error:nextTrackError,exhausted:nextTrackExhausted,onNext:onNextProblem,onRetry:onRetryNext,onChallenge:onContinueChallenge),
         ],
         if ((allowNotebookRetry || !isDailyChallenge || state.answerResult?.isCorrect == false) && problem.hasAttempted &&
             problem.isInErrorNotebook && problem.canRetry &&
@@ -626,6 +641,30 @@ class _ProblemContent extends ConsumerWidget {
   }
 }
 
+
+/// Keep continuation available after dismissing the result dialog.
+class ProblemContinuationActions extends StatelessWidget {
+  const ProblemContinuationActions({super.key,required this.ar,required this.daily,
+    required this.loading,required this.error,required this.exhausted,
+    this.onNext,this.onRetry,this.onChallenge});
+  final bool ar,daily,loading,error,exhausted;
+  final VoidCallback? onNext,onRetry,onChallenge;
+  @override Widget build(BuildContext context){
+    final style=FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder());
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const SizedBox(height:12),
+      if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(ar?'متابعة التحدي':'Continue challenge'))
+      else ...[
+        if(loading)Text(ar?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
+        else if(error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
+        else if(exhausted)Text(ar?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
+        FilledButton.icon(key:const ValueKey('problem-next-inline'),style:style,
+          onPressed:loading||error||exhausted?null:onNext,icon:LayoutUtils.forwardIcon(context),
+          label:Text(ar?'المسألة التالية':'Next problem')),
+      ],
+    ]);
+  }
+}
 
 /// Mount only inside a correct result dialog. The server rechecks Premium
 /// and correct current-scope progress every time a document is requested.
@@ -819,6 +858,7 @@ class _ProblemHeader extends StatelessWidget {
 }
 
 class _AnswerOptionCard extends StatelessWidget {
+  final bool early;
   final Option option;
   final int number;
   final bool isArabic;
@@ -830,6 +870,7 @@ class _AnswerOptionCard extends StatelessWidget {
   const _AnswerOptionCard({
     required this.option,
     required this.number,
+    required this.early,
     required this.isArabic,
     required this.isSelected,
     required this.isCorrect,
@@ -867,9 +908,9 @@ class _AnswerOptionCard extends StatelessWidget {
       child: RadioListTile<int>(
         value: option.id,
         enabled: enabled,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: 4,
+          vertical: early?10:4,
         ),
         controlAffinity: ListTileControlAffinity.leading,
         secondary: isCorrect
@@ -892,7 +933,7 @@ class _AnswerOptionCard extends StatelessWidget {
               text: option.latexCode,
               isArabic: isArabic,
               inline: true,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700,fontSize:early?20:null),
             ),
           ]),
         ),

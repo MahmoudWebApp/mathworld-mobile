@@ -414,6 +414,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
                   'problemId':currentId,
                   'trackId':widget.id,
                   'categoryId':widget.categoryId,
+                  'presentationSelection':selected,
                   'retry':retry,
                 });
                 completed=completed||result==true||result is NextTrackCandidate;

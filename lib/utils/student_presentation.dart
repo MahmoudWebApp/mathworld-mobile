@@ -22,3 +22,10 @@ StudentPresentation journeyPresentation(Map<String,dynamic>? selection,Object? s
   }
   return studentPresentation(Map<String,dynamic>.from(track));
 }
+
+/// Navigation metadata is presentation-only and must match the loaded problem.
+StudentPresentation problemPresentation({required Map<String,dynamic>? selection,
+  required int stageId,required int? practiceScopeId,required int? trackId}) {
+  if(trackId==null||trackId!=practiceScopeId)return StudentPresentation.standard;
+  return journeyPresentation(selection,stageId,trackId);
+}

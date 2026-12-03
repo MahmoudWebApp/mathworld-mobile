@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/utils/student_presentation.dart';
 import 'package:mathworld_mobile/widgets/atlas_topic_card.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
+import 'package:mathworld_mobile/screens/problems/problem_details_screen.dart';
 
 void main(){
   test('published metadata selects presentation, unknown stays standard',(){
@@ -21,6 +22,33 @@ void main(){
       expect(studentPresentation({'Code':code,'Kind':kind,'StageId':stage}),expected);
     }
     expect(studentPresentation({}),StudentPresentation.standard);
+  });
+  test('solve presentation uses only matching track and stage scope',(){
+    final selection=<String,dynamic>{'StageId':1,'TrackId':2,
+      'Track':{'Id':2,'StageId':1,'Code':'grade-2','Kind':'Grade'}};
+    expect(problemPresentation(selection:selection,stageId:1,practiceScopeId:2,trackId:2),StudentPresentation.early);
+    expect(problemPresentation(selection:selection,stageId:1,practiceScopeId:3,trackId:2),StudentPresentation.standard);
+    expect(problemPresentation(selection:selection,stageId:2,practiceScopeId:2,trackId:2),StudentPresentation.standard);
+  });
+  testWidgets('inline continuation respects pending and exhausted server state',(tester)async{
+    var advances=0,retries=0;
+    Widget render({bool loading=false,bool error=false,bool exhausted=false,bool daily=false})=>MaterialApp(home:Scaffold(body:ProblemContinuationActions(ar:false,daily:daily,loading:loading,error:error,exhausted:exhausted,onNext:()=>advances++,onRetry:()=>retries++,onChallenge:()=>advances++)));
+    final next=find.byKey(const ValueKey('problem-next-inline'));
+    await tester.pumpWidget(render(loading:true));
+    expect(tester.widget<FilledButton>(next).onPressed,isNull);
+    await tester.pumpWidget(render(error:true));
+    expect(tester.widget<FilledButton>(next).onPressed,isNull);
+    await tester.tap(find.text('Retry loading the next problem'));
+    expect(retries,1);
+    await tester.pumpWidget(render(exhausted:true));
+    expect(tester.widget<FilledButton>(next).onPressed,isNull);
+    await tester.pumpWidget(render());
+    await tester.tap(next);
+    expect(advances,1);
+    await tester.pumpWidget(render(daily:true));
+    expect(next,findsNothing);
+    await tester.tap(find.text('Continue challenge'));
+    expect(advances,2);
   });
   test('journey adapts only to matching report scope',(){
     final selection=<String,dynamic>{'StageId':1,'TrackId':2,
