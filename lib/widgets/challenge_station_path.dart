@@ -92,7 +92,13 @@ class ExamJourneyPath extends StatelessWidget{
             TweenAnimationBuilder<double>(tween:Tween(begin:i==phase&&!motion ? .9 : 1,end:1),duration:motion?Duration.zero:const Duration(milliseconds:350),builder:(_,scale,child)=>Transform.scale(scale:scale,child:child),
               child: SizedBox(key:ValueKey('exam-phase-$i'),width:56,height:56,child:CustomPaint(
                 painter:_MissionHexPainter(fill:i==phase?scheme.primary:scheme.surface,stroke:i<phase?(dark?const Color(0xFF86EFAC):const Color(0xFF15803D)):i==phase?scheme.primary:scheme.outlineVariant),
-                child:Center(child:ExcludeSemantics(child:i<phase?Icon(Icons.check_rounded,color:dark?const Color(0xFF86EFAC):const Color(0xFF15803D)):Text('${i+1}',style:TextStyle(color:i==phase?scheme.onPrimary:scheme.onSurfaceVariant,fontWeight:FontWeight.w800))))),
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: i < phase
+                        ? Icon(Icons.check_rounded, color: dark ? const Color(0xFF86EFAC) : const Color(0xFF15803D))
+                        : Text('${i+1}', style: TextStyle(color: i == phase ? scheme.onPrimary : scheme.onSurfaceVariant, fontWeight: FontWeight.w800)),
+                  ),
+                ),
               ))),
             const SizedBox(height:8),
             ExcludeSemantics(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Text(labels[i],textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(fontWeight:i==phase?FontWeight.w800:FontWeight.w500,color:i==phase?scheme.primary:scheme.onSurfaceVariant)))),

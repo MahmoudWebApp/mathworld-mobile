@@ -208,3 +208,6 @@ Native compact logical-start rail and actual hexagonal progress dials replace st
 
 ### SX04–05-A Flutter
 Replace scenic expedition widgets in daily and exam path with native connected hexagonal nodes. Daily current node invokes the existing onOpen continuation only; past/future nodes remain noninteractive. Exam phase reflects actual answered fraction without showing correctness or introducing navigation. Practice guided flow retains existing behavior and horizontal scrolling. Tests added for current-only tap and exam progress. Previous SX03 analyze/geometry/main CI passed; debug compatibility failed fetching Kotlin dependencies from Maven Central HTTP 429 (job 144229486486), not a proven runtime issue; no dependency/signing changes. New CI/device visual acceptance pending. No release.
+
+### SX04–05-A correction
+CI reported Dart syntax error in ExamJourneyPath's nested Center/ExcludeSemantics (jobs 144233137478, 144233138416, 144233138049). Corrected the extra closing parenthesis, with expanded indentation. New CI required; prior Maven 429 is separate from this actual source defect. No release.
