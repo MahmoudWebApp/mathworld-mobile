@@ -95,6 +95,9 @@ final studentReadScopeProvider = Provider<StudentReadScope>((ref) {
 /// Manages authentication and reacts to centralized 401 session events.
 class AuthNotifier extends StateNotifier<AuthState>
     with WidgetsBindingObserver {
+  // Auth changes invalidate dependent caches via the owning container. Using
+  // the auth provider's Ref to invalidate a provider that watches auth creates
+  // a circular dependency in Riverpod's debug checks.
   final Ref _ref;
   final AuthRepository _repository;
   late final StreamSubscription<void> _sessionSubscription;
@@ -295,17 +298,17 @@ class AuthNotifier extends StateNotifier<AuthState>
           latest.currentStageId != previous.currentStageId;
       state = state.copyWith(user: latest);
       if (changed) {
-        _ref.invalidate(categoriesProvider);
-        _ref.invalidate(stageCategoriesProvider);
-        _ref.invalidate(stageCategoryAccessProvider);
-        _ref.invalidate(dashboardProvider);
-        _ref.invalidate(learningJourneyProvider);
-        _ref.invalidate(problemsProvider);
-        _ref.invalidate(problemDetailsProvider);
-        _ref.invalidate(currentGradeReportProvider);
-        _ref.invalidate(premiumAnalyticsProvider);
-        _ref.invalidate(filteredPremiumAnalyticsProvider);
-        _ref.invalidate(premiumProgressReportProvider);
+        _ref.container.invalidate(categoriesProvider);
+        _ref.container.invalidate(stageCategoriesProvider);
+        _ref.container.invalidate(stageCategoryAccessProvider);
+        _ref.container.invalidate(dashboardProvider);
+        _ref.container.invalidate(learningJourneyProvider);
+        _ref.container.invalidate(problemsProvider);
+        _ref.container.invalidate(problemDetailsProvider);
+        _ref.container.invalidate(currentGradeReportProvider);
+        _ref.container.invalidate(premiumAnalyticsProvider);
+        _ref.container.invalidate(filteredPremiumAnalyticsProvider);
+        _ref.container.invalidate(premiumProgressReportProvider);
       }
     } catch (_) {
       // Do not end a valid session because a background refresh failed.
@@ -326,25 +329,25 @@ class AuthNotifier extends StateNotifier<AuthState>
       // Stage changes affect far more than the summary dashboard. Clearing
       // all stage-specific state prevents the old stage's free topics,
       // challenge, statistics and problems showing up under the new stage.
-      _ref.invalidate(categoriesProvider);
-      _ref.invalidate(stageCategoriesProvider);
-      _ref.invalidate(stageCategoryAccessProvider);
-      _ref.invalidate(dashboardProvider);
-      _ref.invalidate(learningJourneyProvider);
-      _ref.invalidate(dailyChallengeProvider);
-      _ref.invalidate(leaderboardProvider);
-      _ref.invalidate(studentBadgesProvider);
-      _ref.invalidate(problemsProvider);
-      _ref.invalidate(problemDetailsProvider);
-      _ref.invalidate(problemAttemptHistoryProvider);
-      _ref.invalidate(errorNotebookProvider);
-      _ref.invalidate(favoritesProvider);
-      _ref.invalidate(solvedProvider);
-      _ref.invalidate(currentGradeReportProvider);
-      _ref.invalidate(premiumAnalyticsProvider);
-        _ref.invalidate(filteredPremiumAnalyticsProvider);
-        _ref.invalidate(premiumProgressReportProvider);
-      _ref.invalidate(learnerPresenceServiceProvider);
+      _ref.container.invalidate(categoriesProvider);
+      _ref.container.invalidate(stageCategoriesProvider);
+      _ref.container.invalidate(stageCategoryAccessProvider);
+      _ref.container.invalidate(dashboardProvider);
+      _ref.container.invalidate(learningJourneyProvider);
+      _ref.container.invalidate(dailyChallengeProvider);
+      _ref.container.invalidate(leaderboardProvider);
+      _ref.container.invalidate(studentBadgesProvider);
+      _ref.container.invalidate(problemsProvider);
+      _ref.container.invalidate(problemDetailsProvider);
+      _ref.container.invalidate(problemAttemptHistoryProvider);
+      _ref.container.invalidate(errorNotebookProvider);
+      _ref.container.invalidate(favoritesProvider);
+      _ref.container.invalidate(solvedProvider);
+      _ref.container.invalidate(currentGradeReportProvider);
+      _ref.container.invalidate(premiumAnalyticsProvider);
+        _ref.container.invalidate(filteredPremiumAnalyticsProvider);
+        _ref.container.invalidate(premiumProgressReportProvider);
+      _ref.container.invalidate(learnerPresenceServiceProvider);
     } catch (_) {
       state = state.copyWith(isSubmitting: false);
       rethrow;
@@ -405,34 +408,34 @@ class AuthNotifier extends StateNotifier<AuthState>
   /// Riverpod providers live above the Navigator, so removing routes alone is
   /// not enough when a different user signs in during the same app process.
   void _resetAccountScopedState() {
-    _ref.invalidate(trackSelectionProvider);
-    _ref.invalidate(trackProgressProvider);
-    _ref.invalidate(trackPracticeProvider);
-    _ref.invalidate(stagesProvider);
-    _ref.invalidate(categoriesProvider);
-    _ref.invalidate(stageCategoriesProvider);
-    _ref.invalidate(dashboardProvider);
-    _ref.invalidate(learningJourneyProvider);
-    _ref.invalidate(dailyChallengeProvider);
-    _ref.invalidate(leaderboardProvider);
-    _ref.invalidate(learnerPresenceServiceProvider);
-    _ref.invalidate(favoritesProvider);
-    _ref.invalidate(solvedProvider);
-    _ref.invalidate(problemsProvider);
-    _ref.invalidate(problemDetailsProvider);
-    _ref.invalidate(problemAttemptHistoryProvider);
-    _ref.invalidate(errorNotebookProvider);
+    _ref.container.invalidate(trackSelectionProvider);
+    _ref.container.invalidate(trackProgressProvider);
+    _ref.container.invalidate(trackPracticeProvider);
+    _ref.container.invalidate(stagesProvider);
+    _ref.container.invalidate(categoriesProvider);
+    _ref.container.invalidate(stageCategoriesProvider);
+    _ref.container.invalidate(dashboardProvider);
+    _ref.container.invalidate(learningJourneyProvider);
+    _ref.container.invalidate(dailyChallengeProvider);
+    _ref.container.invalidate(leaderboardProvider);
+    _ref.container.invalidate(learnerPresenceServiceProvider);
+    _ref.container.invalidate(favoritesProvider);
+    _ref.container.invalidate(solvedProvider);
+    _ref.container.invalidate(problemsProvider);
+    _ref.container.invalidate(problemDetailsProvider);
+    _ref.container.invalidate(problemAttemptHistoryProvider);
+    _ref.container.invalidate(errorNotebookProvider);
     // Account-isolated API caches must not show the previous user's
     // subscription, notifications, private reports or achievements.
-    _ref.invalidate(studentPremiumProvider);
-    _ref.invalidate(stageCategoryAccessProvider);
-    _ref.invalidate(notificationInboxProvider);
-    _ref.invalidate(currentGradeReportProvider);
-    _ref.invalidate(premiumAnalyticsProvider);
-        _ref.invalidate(filteredPremiumAnalyticsProvider);
-        _ref.invalidate(premiumProgressReportProvider);
-    _ref.invalidate(studentBadgesProvider);
-    _ref.invalidate(googleLinkedProvider);
+    _ref.container.invalidate(studentPremiumProvider);
+    _ref.container.invalidate(stageCategoryAccessProvider);
+    _ref.container.invalidate(notificationInboxProvider);
+    _ref.container.invalidate(currentGradeReportProvider);
+    _ref.container.invalidate(premiumAnalyticsProvider);
+        _ref.container.invalidate(filteredPremiumAnalyticsProvider);
+        _ref.container.invalidate(premiumProgressReportProvider);
+    _ref.container.invalidate(studentBadgesProvider);
+    _ref.container.invalidate(googleLinkedProvider);
   }
 
   void consumeSessionExpired() {
