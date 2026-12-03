@@ -63,7 +63,9 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       // A grade choice uses the existing validated track-selection mutation.
       // Back/cancel before selecting a grade must not change stage or progress.
       final catalog = await ref.read(publishedTracksProvider(id).future);
-      if (!mounted || ref.read(authProvider).user?.id != actor.id) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final current = ref.read(authProvider);
+      if (!current.isAuthenticated || current.user?.id != actor.id) return;
       final mode = stageSelectionMode(catalog);
       if (mode == StageSelectionMode.publishedTracks) {
         await Navigator.push(context, MaterialPageRoute<void>(
@@ -80,7 +82,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       // by design (disabled or 404); an actual request failure is not fallback.
       if (mode == StageSelectionMode.noPublishedTracks) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
-          context.locale.languageCode=='ar'
+          Localizations.localeOf(context).languageCode=='ar'
             ? 'لا توجد صفوف أو مستويات منشورة حالياً.'
             : 'No published grades or levels are available yet.',
         )));
@@ -89,7 +91,8 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       if (actor.currentStageId != id) {
         await ref.read(authProvider.notifier).chooseLearningStage(id);
       }
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true ||
+          ref.read(authProvider).user?.id != actor.id) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
         AppRoutes.home,
@@ -110,11 +113,11 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
     final stages = ref.watch(stagesProvider);
     final user = ref.watch(authProvider).user;
     final effective = _selectedStageId ?? user?.currentStageId;
-    final language = context.locale.languageCode;
+    final language = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.onCreateAccount != null
-          ? (context.locale.languageCode == 'ar' ? 'اختيار المرحلة' : 'Choose a stage')
+          ? (Localizations.localeOf(context).languageCode == 'ar' ? 'اختيار المرحلة' : 'Choose a stage')
           : 'learning_stage'.tr())),
       body: MathBackground(
         showSymbols: false,

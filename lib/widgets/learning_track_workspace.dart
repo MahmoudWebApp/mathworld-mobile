@@ -126,7 +126,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
   }
   @override
   Widget build(BuildContext context){
-    final ar=context.locale.languageCode=='ar';
+    final ar=Localizations.localeOf(context).languageCode=='ar';
     final selection=ref.watch(trackSelectionProvider);
     final selectionHeader=StudentGridHeader(title:ar?'اختر الصف أو المستوى':'Choose grade or level',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined);
     Widget selectionPending(Widget body)=>Column(children:[
