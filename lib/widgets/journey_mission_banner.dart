@@ -10,7 +10,7 @@ class JourneyMissionBanner extends StatelessWidget {
   final bool challenge,compact;
   @override
   Widget build(BuildContext context) => StudentGridHeader(
-    title:title,subtitle:subtitle,compact:compact,
+    title:title,subtitle:subtitle,compact:compact,artSize:64,
     color:challenge?const Color(0xFF991B1B):const Color(0xFF392064),
     accent:challenge?const Color(0xFFFECACA):const Color(0xFFD8B4FE),
     art:StudentMathScene(kind:challenge?StudentMathSceneKind.challenge:StudentMathSceneKind.exam,accent:challenge?const Color(0xFFFECACA):const Color(0xFFD8B4FE)),

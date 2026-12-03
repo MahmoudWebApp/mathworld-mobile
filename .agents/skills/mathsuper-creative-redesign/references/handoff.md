@@ -363,3 +363,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Owner request: concise learner copy — 2026-12-03
 - Match concise Web wording in the three requested pages only. Home class untouched; retain actual result/review counts, access conditions, buttons, warnings, export and report semantics. Flutter bottom label remains رحلتي. CI and actual device review pending.
+
+
+## Native GPU lighting and touch — 2026-12-03
+- Add Flutter FragmentProgram/GLSL lighting shader for the existing three-page art, with local radial fallback when loading fails. Projected geometry responds to horizontal drag only, double tap resets pose, reduced motion disables entrance and rotation, vertical scroll untouched. Enlarge only these art slots (64/76 dp); shared header default unchanged. No dependency, WebView, API, reward, navigation or other page change. Shader compilation, runtime rendering and physical Android visual review pending.

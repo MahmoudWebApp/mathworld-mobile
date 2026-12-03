@@ -25,17 +25,18 @@ class StudentGridPainter extends CustomPainter {
 }
 
 class StudentGridHeader extends StatelessWidget {
-  const StudentGridHeader({super.key,required this.title,required this.color,required this.accent,this.subtitle,this.kicker,this.icon,this.art,this.meta,this.compact=false});
+  const StudentGridHeader({super.key,required this.title,required this.color,required this.accent,this.subtitle,this.kicker,this.icon,this.art,this.meta,this.compact=false,this.artSize});
   final String title;
   final Color color,accent;
   final String? subtitle,kicker;
   final IconData? icon;
   final Widget? art,meta;
   final bool compact;
+  final double? artSize;
   @override
   Widget build(BuildContext context){
     final theme=Theme.of(context);
-    final artworkSize = compact ? 40.0 : 60.0;
+    final artworkSize = artSize ?? (compact ? 40.0 : 60.0);
     return StudentGridSurface(
       color: color,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 10 : 12),

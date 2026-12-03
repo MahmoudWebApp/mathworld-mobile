@@ -1,24 +1,62 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 enum StudentMathSceneKind { journey, challenge, exam }
 
 /// Native counterpart of the bounded WebGL scene, not a WebView.
-class StudentMathScene extends StatelessWidget {
+class StudentMathScene extends StatefulWidget {
   const StudentMathScene({super.key, required this.kind, required this.accent});
   final StudentMathSceneKind kind;
   final Color accent;
 
   @override
+  State<StudentMathScene> createState()=>_StudentMathSceneState();
+}
+
+class _StudentMathSceneState extends State<StudentMathScene> {
+  static Future<ui.FragmentProgram>? _program;
+  ui.FragmentShader? _shader;
+  double _yaw=0;
+  @override
+  void initState(){
+    super.initState();
+    _loadShader();
+  }
+  Future<void> _loadShader() async {
+    try {
+      final program=await (_program??=ui.FragmentProgram.fromAsset('shaders/student_scene.frag'));
+      if(!mounted)return;
+      final shader=program.fragmentShader();
+      setState(()=>_shader=shader);
+    } catch (_) {
+      // The projected geometry is also a fully usable non-shader fallback.
+    }
+  }
+  @override
+  void dispose(){
+    _shader?.dispose();
+    super.dispose();
+  }
+  @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.of(context).disableAnimations;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(child: RepaintBoundary(
-      child: SizedBox.square(dimension: 96, child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: reduced ? 1 : 0, end: 1),
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, child) => CustomPaint(
-          painter: _ScenePainter(kind, accent, value),
+      child: SizedBox.square(dimension: 96, child: GestureDetector(
+        key:const ValueKey('student-math-scene-touch'),
+        behavior:HitTestBehavior.opaque,
+        onHorizontalDragUpdate:reduced?null:(details){
+          setState(()=>_yaw=(_yaw+details.delta.dx*.025).clamp(-1.2,1.2).toDouble());
+        },
+        onDoubleTap:reduced?null:()=>setState(()=>_yaw=0),
+        child:TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: reduced ? 1 : 0, end: 1),
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => CustomPaint(
+            key:const ValueKey('student-math-scene-paint'),
+            painter: _ScenePainter(widget.kind,widget.accent,value,_yaw,_shader),
+          ),
         ),
       )),
     ));
@@ -29,10 +67,11 @@ typedef _Point = (double, double, double);
 typedef _Edge = (_Point, _Point);
 
 class _ScenePainter extends CustomPainter {
-  const _ScenePainter(this.kind, this.accent, this.arrival);
+  const _ScenePainter(this.kind, this.accent, this.arrival,this.yaw,this.shader);
   final StudentMathSceneKind kind;
   final Color accent;
-  final double arrival;
+  final double arrival,yaw;
+  final ui.FragmentShader? shader;
 
   List<_Point> ring(double radius, [double z = 0]) =>
     List.generate(6, (i) => (radius * math.cos(i * math.pi / 3), radius * math.sin(i * math.pi / 3), z));
@@ -86,20 +125,33 @@ class _ScenePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero), r = size.shortestSide / 2;
-    final angle = .53 + (1 - arrival) * .9;
+    final angle = .53 + (1 - arrival) * .9 + yaw;
     final c = math.cos(angle), s = math.sin(angle), t = math.cos(.35), u = math.sin(.35);
     Offset project(_Point p) {
       final x = c*p.$1+s*p.$3, y = p.$2, z = -s*p.$1+c*p.$3;
       final scale = r*.82/(1+(u*y+t*z)*.22);
       return center + Offset(x*scale, -(t*y-u*z)*scale);
     }
+    final glow=shader;
+    if(glow!=null){
+      glow.setFloat(0,size.width);
+      glow.setFloat(1,size.height);
+      glow.setFloat(2,angle);
+      glow.setFloat(3,accent.r);
+      glow.setFloat(4,accent.g);
+      glow.setFloat(5,accent.b);
+      canvas.drawRect(Offset.zero&size,Paint()..shader=glow);
+    }else{
+      canvas.drawCircle(center,r*.82,Paint()..shader=ui.Gradient.radial(center,r*.82,[accent.withValues(alpha:.15),accent.withValues(alpha:0)]));
+    }
     canvas.drawCircle(center, r*.84, Paint()..color=Colors.white.withValues(alpha:.23)..style=PaintingStyle.stroke..strokeWidth=1.5);
-    final fill=Paint()..color=accent.withValues(alpha:.15);
+    final fill=Paint();
     for(final face in faces()){
       final first=project(face.first);
       final shape=Path()..moveTo(first.dx,first.dy);
       for(final p in face.skip(1)){final q=project(p);shape.lineTo(q.dx,q.dy);}
-      canvas.drawPath(shape..close(),fill);
+      final light=(.13+.12*(math.sin(angle+face.first.$1*2+face.first.$3)+1)).clamp(0.0,1.0).toDouble();
+      canvas.drawPath(shape..close(),fill..color=accent.withValues(alpha:light));
     }
     final line = Paint()..color=accent..strokeWidth=2.2..strokeCap=StrokeCap.round;
     final dot = Paint()..color=Colors.white.withValues(alpha:.85);
@@ -112,5 +164,5 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScenePainter oldDelegate) =>
-    oldDelegate.kind != kind || oldDelegate.accent != accent || oldDelegate.arrival != arrival;
+    oldDelegate.kind != kind || oldDelegate.accent != accent || oldDelegate.arrival != arrival || oldDelegate.yaw != yaw || oldDelegate.shader != shader;
 }
