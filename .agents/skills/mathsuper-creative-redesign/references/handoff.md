@@ -291,3 +291,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 16 — fix navigation test syntax (2026-12-03)
 - HEAD 05cfa49b workflows failed at new test lines 36 and 38: Flutter expect reason must be a named argument. Correct both reason arguments without changing assertions, layout or test thresholds. Latest CI pending; no merge/deploy or data modifications.
+
+
+## Adaptive UX batch 17 — dispose semantics within test lifetime (2026-12-03)
+- HEAD ca2fdd84 stage analysis 47136242387, geometry 47136242362, Android compatibility 47136242476 passed. Full regression 47136242207: 272 passed, 16 failed solely at end-of-test verification: active SemanticsHandle. All 16 cases reached end after tap/label/height assertions; tester verification runs before addTearDown. Dispose in finally inside test body. No application or assertion changes; re-run full suite, no release.

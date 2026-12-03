@@ -12,7 +12,7 @@ void main(){
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final semantics=tester.ensureSemantics();
-          addTearDown(semantics.dispose);
+          try {
           final labels=ar?['الرئيسية','رحلتي التعليمية','الفئات','المفضلة','الإعدادات']:['Home','My Learning Journey','Topics','Favorites','Settings'];
           var current=0;
           await tester.pumpWidget(MaterialApp(theme:dark?ThemeData.dark():ThemeData.light(),
@@ -41,6 +41,9 @@ void main(){
           final bar=tester.getRect(find.byType(AtlasMobileNavigation));
           expect(bar.bottom,800);
           expect(bar.height,lessThan(280));
+          } finally {
+            semantics.dispose();
+          }
         });
       }
     }
