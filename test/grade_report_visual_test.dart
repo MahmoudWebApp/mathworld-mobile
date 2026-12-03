@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
+import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -38,11 +39,11 @@ void main() {
             theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:'VisualReview'),
             home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:Padding(
               padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                Text(ar?'تحدي اليوم':'Daily challenge'),
+                JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',challenge:true,compact:true,progress:.4),
                 const SizedBox(height:12),
                 ChallengeStationPath(arabic:ar,states:const [ChallengeStationState.correct,ChallengeStationState.review,ChallengeStationState.current,ChallengeStationState.upcoming,ChallengeStationState.upcoming]),
-                const SizedBox(height:28),
-                Text(ar?'الامتحانات المخصصة':'Custom exams'),
+                const SizedBox(height:20),
+                JourneyMissionBanner(title:ar?'الامتحانات المخصصة':'Custom exams',challenge:false,compact:true,progress:.6),
                 const SizedBox(height:12),
                 ExamJourneyPath(phase:1,arabic:ar),
               ]),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/widgets/student_math_scene.dart';
+import 'package:mathworld_mobile/widgets/student_math_scene.dart';
 
 void main(){
   const paintKey=ValueKey('student-math-scene-paint');
@@ -21,6 +21,27 @@ void main(){
       expect(tester.takeException(),isNull);
     });
   }
+  testWidgets('Native scene follows existing progress without a continuous animation',(tester) async{
+    final progress=ValueNotifier<double?>(null);
+    addTearDown(progress.dispose);
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:Center(child:
+      ValueListenableBuilder<double?>(valueListenable:progress,builder:(context,value,child)=>
+        StudentMathScene(kind:StudentMathSceneKind.journey,accent:Colors.pink,progress:value)),
+    ))));
+    await tester.pumpAndSettle();
+    final unknown=painter(tester);
+    progress.value=.4;
+    await tester.pumpAndSettle();
+    final partial=painter(tester);
+    expect(partial.shouldRepaint(unknown),isTrue);
+    progress.value=1;
+    await tester.pumpAndSettle();
+    final complete=painter(tester);
+    expect(complete.shouldRepaint(partial),isTrue);
+    await tester.pump(const Duration(seconds:1));
+    expect(painter(tester),same(complete));
+    expect(tester.takeException(),isNull);
+  });
   testWidgets('Reduced motion keeps native scene static',(tester) async{
     await tester.pumpWidget(MaterialApp(home:MediaQuery(
       data:const MediaQueryData(disableAnimations:true),

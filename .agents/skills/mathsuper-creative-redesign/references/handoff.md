@@ -371,3 +371,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Data-driven native progress art — 2026-12-03
 - Connect existing native scene ring to real verified completion fractions (grade solved/total, daily answered inventory, exam answered/total for entitled non-abandoned exam). Move the single journey GPU scene into its existing progress panel instead of showing duplicate artwork. No new requests, scores or text. Keep the title header's original route icon; all other screens unchanged. CI and actual-device review pending.
+
+
+## Visual acceptance fixtures — 2026-12-03
+- At af48e773 full Flutter regression job 144570786075: 303 tests passed, including native scene drag and reduced motion; analyzer passed. Signed APK job was skipped on the review PR, not built. Geometry and screenshot workflow 47195072303 passed. Existing expedition captures showed only bare path widgets, not actual banners; update the AR/EN light/dark capture fixture to use the same real JourneyMissionBanner with sample progress. Add state-change/settling test for native progress ring; fix relative test import lint. Fixture evidence is not physical Android shader or complete page acceptance. No production UI change, merge or release in this batch.
