@@ -269,3 +269,8 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 ## Adaptive UX batch 11 — confirmed solve regression and continuation guard (2026-12-03)
 - HEAD 1463a04d Android regression 47131701758 succeeded: 268 tests, including all six student presentation tests; stage analyze and geometry succeeded, debug compatibility pending. Signed APK skipped.
 - Prevent repeated navigation from double tap or timer plus tap; reject stale routes and stale student scope, and re-check current next-track response instead of using retained value during loading/error. Add targeted gate test. No server ordering, reward, content, access, API, backend, database or production changes. Latest CI and physical acceptance pending.
+
+
+## Adaptive UX batch 12 — UX08 error notebook continuity (2026-12-03)
+- HEAD 6ef1fb05 stage analyze 47132984805 succeeded; full regression 47132984858, geometry 47132985009 and debug compatibility 47132984818 pending at observation.
+- Move review filter above asynchronous list so pending/error/empty states retain navigation and clear-filter action. Pending count is unknown, not fabricated zero. Remove redundant stage badge only; category, attempts, mastery and review date remain. 48px square practice CTA. Add widget filter regression and scoped page-reuse regression (existing 30-second cache, no cache policy/API modification). Await CI/physical verification; no merge/deploy/signed APK/Backend/Aiven/bank changes.
