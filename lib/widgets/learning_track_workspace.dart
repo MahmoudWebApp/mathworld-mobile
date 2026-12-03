@@ -355,9 +355,9 @@ class _StationLearningGuide extends StatelessWidget{
               if(description.isNotEmpty)...[RichMathText(text:description,isArabic:ar),const SizedBox(height:16)],
               Text(ar?'أهداف التعلّم':'Learning goals',style:Theme.of(ctx).textTheme.titleMedium),
               if(skills.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(ar?'لا توجد مهارات منشورة لهذه المحطة بعد.':'No published learning goals for this station yet.')),
-              for(final skill in skills)ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.list_alt_outlined),
-                title:RichMathText(text:trackText(skill,'Name',ar),isArabic:ar),
-                subtitle:RichMathText(text:trackText(skill,'Description',ar),isArabic:ar)),
+              for(final entry in skills.asMap().entries)ListTile(contentPadding:EdgeInsets.zero,leading:Text('${entry.key+1}.',style:TextStyle(color:Theme.of(ctx).colorScheme.primary,fontWeight:FontWeight.w800)),
+                title:RichMathText(text:trackText(entry.value,'Name',ar),isArabic:ar),
+                subtitle:RichMathText(text:trackText(entry.value,'Description',ar),isArabic:ar)),
               if(examples.isNotEmpty)...[
                 const SizedBox(height:12),Text(ar?'أمثلة من عناوين المسائل':'Example problem titles',style:Theme.of(ctx).textTheme.titleMedium),
                 for(final example in examples)ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.calculate_outlined),

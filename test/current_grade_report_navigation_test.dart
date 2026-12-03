@@ -41,6 +41,9 @@ void main() {
     final recommendation=find.byKey(const ValueKey('journey-recommendation'));
     await tester.scrollUntilVisible(recommendation,120);
     expect(find.descendant(of:recommendation,matching:find.text('Started topic')),findsOneWidget);
+    final sequence=find.byKey(const ValueKey('journey-sequence'));
+    await tester.scrollUntilVisible(sequence,120);
+    expect(find.descendant(of:sequence,matching:find.text('New topic')),findsOneWidget);
     final button=find.byKey(const ValueKey('journey-continue'));
     await tester.ensureVisible(button);
     await tester.tap(button);
