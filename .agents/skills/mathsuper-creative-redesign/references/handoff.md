@@ -327,3 +327,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 ## Adaptive UX batch 24 — empty daily challenge parity (2026-12-03)
 - HEAD 16b5e45e all five workflows passed: Android #1007 47148904260 (294/294), compatibility 47148904221, directional 47148904225, stage 47148904154, geometry 47148904129. Signed APK skipped.
 - Mirror Web visual correction: hide station heading/0/0 and milestone when server inventory empty; preserve date, empty notice, existing journey destination with full-width square 48px primary CTA. Existing parsed inventory totals and daily entry/continuation unchanged. Existing empty-inventory model regression retained; new rendered widget state needs verification, no real-device acceptance. No merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 25 — daily inventory validation and rendered empty regression (2026-12-03)
+- HEAD 768135f4 stage and directional tests passed, full CI pending at observation. Web 8914ba3a build and stage passed. Add stage/date/unique positive question ID validation before caching/rendering daily response; use typed invalid-response error and existing retry UI. Model continuation also rejects invalid inventory. Existing valid empty inventory remains valid. Add two rendered empty-card widget tests (AR/EN, 320px, enlarged text, no station or milestone, sole 48px action to existing journey route), and malformed-inventory model regression. No new API or content, no production changes; new CI pending. No merge/deploy/backend/Aiven/bank edit.
