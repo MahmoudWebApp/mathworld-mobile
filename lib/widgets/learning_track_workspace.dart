@@ -290,7 +290,12 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
                 progressLabel: s == null ? null : '$solved/$count',
                 progress: s == null ? null : count > 0 ? solved/count : 0.0,
                 presentation:presentation,
-                openLabel: presentation==StudentPresentation.early?(ar?'تدرّب':'Practise'):(ar?'عرض المسائل':'View questions'),
+                openLabel: switch(presentation){
+                  StudentPresentation.early=>ar?'تدرّب':'Practise',
+                  StudentPresentation.discovery=>ar?'استكشف الفئة':'Explore topic',
+                  StudentPresentation.independent=>ar?'ابدأ التدريب':'Start practice',
+                  _=>ar?'عرض المسائل':'View questions',
+                },
                 skillsLabel: ar?'عرض المهارات':'View skills',
                 restartLabel: ar?'إعادة تدريب الفئة':'Restart topic',
                 onOpen: locked == false ? () => open(c) : null,

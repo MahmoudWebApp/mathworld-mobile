@@ -102,6 +102,27 @@ void main(){
     expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
     expect(tester.takeException(),isNull);
   });
+  for(final (profile,label) in [(StudentPresentation.discovery,'Explore topic'),(StudentPresentation.independent,'Start practice')]){
+    testWidgets('adaptive $profile topic keeps practice and skills independent',(tester)async{
+      var opened=0,skills=0;
+      Widget render(bool locked)=>MaterialApp(home:Scaffold(body:SizedBox(width:280,child:AtlasTopicCard(
+        presentation:profile,artwork:const Icon(Icons.calculate),accent:Colors.purple,
+        title:'Numbers',count:'20 problems',openLabel:label,skillsLabel:'View skills',restartLabel:'Restart topic',
+        locked:locked,onOpen:()=>opened++,onSkills:()=>skills++,
+      ))));
+      await tester.pumpWidget(render(false));
+      final action=find.byKey(const ValueKey('adaptive-practice-action'));
+      expect(find.descendant(of:action,matching:find.text(label)),findsOneWidget);
+      expect(tester.getSize(action).height,greaterThanOrEqualTo(48));
+      await tester.tap(action);
+      await tester.tap(find.byTooltip('View skills'));
+      expect(opened,1);
+      expect(skills,1);
+      await tester.pumpWidget(render(true));
+      expect(action,findsNothing);
+      expect(tester.takeException(),isNull);
+    });
+  }
   testWidgets('early topic has large direct practice action and retains skills',(tester)async{
     var opens=0,skills=0;
     Widget render({bool locked=false,bool available=true})=>MaterialApp(home:Scaffold(body:Align(
