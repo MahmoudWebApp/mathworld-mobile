@@ -7,6 +7,8 @@ import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/stages_provider.dart';
+import '../../providers/learning_tracks_provider.dart';
+import '../../widgets/learning_track_workspace.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
@@ -52,18 +54,39 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       }
       return;
     }
-    // Keeping the already-selected stage is navigation, not a new server
-    // mutation. Avoid a needless PUT or invalidating student progress caches.
-    if (ref.read(authProvider).user?.currentStageId == id) {
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-        context, AppRoutes.home, (_) => false,
-      );
-      return;
-    }
+    final actor = ref.read(authProvider).user;
+    if (actor == null) return;
     setState(() => _saving = true);
     try {
-      await ref.read(authProvider.notifier).chooseLearningStage(id);
+      // Like Web, check the published catalog before changing the account.
+      // A grade choice uses the existing validated track-selection mutation.
+      // Back/cancel before selecting a grade must not change stage or progress.
+      final catalog = await ref.read(publishedTracksProvider(id).future);
+      if (!mounted || ref.read(authProvider).user?.id != actor.id) return;
+      if (catalog.enabled && catalog.items.isNotEmpty) {
+        await Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(),
+            body: SafeArea(top:false, child: LearningTrackWorkspace(
+              stageId:id, catalog:catalog, selectionOnly:true,
+            )),
+          ),
+        ));
+        return;
+      }
+      // Preserve the legacy stage-only flow when the catalog is unavailable
+      // by design (disabled or 404); an actual request failure is not fallback.
+      if (catalog.enabled) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
+          context.locale.languageCode=='ar'
+            ? 'لا توجد صفوف أو مستويات منشورة حالياً.'
+            : 'No published grades or levels are available yet.',
+        )));
+        return;
+      }
+      if (actor.currentStageId != id) {
+        await ref.read(authProvider.notifier).chooseLearningStage(id);
+      }
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
@@ -193,9 +216,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                 PremiumButton(
                   label: widget.onCreateAccount != null
                       ? (language == 'ar' ? 'إكمال إنشاء الحساب' : 'Finish registration')
-                      : effective != null && effective == user?.currentStageId
-                      ? (language == 'ar' ? 'العودة للرئيسية' : 'Return to home')
-                      : (language == 'ar' ? 'حفظ المرحلة والمتابعة' : 'Save stage and continue'),
+                      : (language == 'ar' ? 'متابعة' : 'Continue'),
                   trailingIcon: Icons.arrow_forward_rounded,
                   onPressed: effective == null || _saving
                       ? null
