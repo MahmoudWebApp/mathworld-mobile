@@ -100,7 +100,10 @@ void main(){
     final action=find.byKey(const ValueKey('journey-continue'));
     await tester.ensureVisible(action);
     expect(find.descendant(of:action,matching:find.text('Continue')),findsOneWidget);
-    expect(find.text('Let’s learn!'),findsOneWidget);
+    final summary=find.byKey(const ValueKey('journey-summary'));
+    expect(find.descendant(of:summary,matching:find.text('Grade two')),findsOneWidget);
+    expect(find.descendant(of:summary,matching:find.text('10.0%')),findsOneWidget);
+    expect(find.text('Let’s learn!'),findsNothing);
     expect(find.text('Resume practice you have already started.'),findsNothing);
     expect(tester.takeException(),isNull);
   });
