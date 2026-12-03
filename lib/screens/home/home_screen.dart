@@ -119,7 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         MobileSectionTitle(title:tr('أدوات التعلم','Learning tools')),
         const SizedBox(height:8),
         MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
-          MobileActionRow(icon:Icons.insights_rounded,color:const Color(0xFF0F766E),title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
+          MobileActionRow(icon:Icons.route_outlined,color:const Color(0xFF0F766E),title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.auto_stories_outlined,color:const Color(0xFFC2410C),title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
           const Divider(height:1,indent:12,endIndent:12),

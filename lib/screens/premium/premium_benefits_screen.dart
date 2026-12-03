@@ -69,7 +69,7 @@ class _PremiumBenefitsScreenState
                   onPressed: () => Navigator.pushNamed(
                     context, AppRoutes.premiumReport,
                   ),
-                  icon: const Icon(Icons.analytics_outlined),
+                  icon: const Icon(Icons.route_outlined),
                   label: Text(ar ? 'تقدم رحلتك' : 'Your journey progress'),
                 ),
                 const SizedBox(height: AppSpacing.sm),

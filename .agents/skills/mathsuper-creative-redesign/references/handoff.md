@@ -211,3 +211,6 @@ Replace scenic expedition widgets in daily and exam path with native connected h
 
 ### SX04–05-A correction
 CI reported Dart syntax error in ExamJourneyPath's nested Center/ExcludeSemantics (jobs 144233137478, 144233138416, 144233138049). Corrected the extra closing parenthesis, with expanded indentation. New CI required; prior Maven 429 is separate from this actual source defect. No release.
+
+### SX06 — mobile journey entry icon parity
+MainShell destination and AR/EN translations already used route/learning_journey. Changed only Home and Settings journey entry icons and membership journey shortcut to Icons.route_outlined; preserve labels, actions, colors and routes. Web account menu and sidebar verified both use Route and الرحلة التعليمية canonical first-person title. No new functionality.
