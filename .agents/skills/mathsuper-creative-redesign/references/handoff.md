@@ -195,3 +195,7 @@ Baseline main 635b4081f7e0e34851812a5367e6f11f4d36e97e, pubspec 1.4.0+862. Recor
 
 ## SX correction batch 1 — 2026-12-03
 Active plan: student-experience-correction-20261203.md. SX02 removed unrequested _StationLearningGuide sheet and its guide-only helper/test/import; retained track access, selected account checks, list, search, filter, pagination, next problem and retry. Existing restart and fail-closed tests preserved. CI pending; physical acceptance and SX01 full navigation reproduction still open. SX03–06 pending mobile verification. No production or Backend/Aiven/bank changes.
+
+
+### SX01-A — Flutter category and track practice title continuity
+Use the same existing geometric Topics header during catalog/stage loading; unresolved selected track displays Topics instead of the actual grade chooser until selection is known (explicit selection-only route retains its title). TrackPracticeScreen reuses the known route category title/header and MathBackground during the existing access verification/loading/error states; no problem data or actions exposed before access gate. Actual category/grade transitions beyond this scope and widget/device validation remain open. No API or release changes.

@@ -120,7 +120,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
     final selection=ref.watch(trackSelectionProvider);
     final selectionHeader=StudentGridHeader(title:ar?'اختر الصف أو المستوى':'Choose grade or level',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined);
     Widget selectionPending(Widget body)=>Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),child:selectionHeader),
+      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),child:widget.selectionOnly?selectionHeader:StudentGridHeader(title:ar?'الفئات':'Topics',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined)),
       Expanded(child:body),
     ]);
     if(selection.isLoading&&!selection.hasValue)return selectionPending(const AppContentSkeleton(cards:true));
@@ -353,7 +353,8 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final detail=ref.watch(trackDetailsProvider(widget.id));
     final progress=ref.watch(trackProgressProvider(widget.id));
     final selection=ref.watch(trackSelectionProvider);
-    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),body:SafeArea(child:child));
+    final header=Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined));
+    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[header,Expanded(child:child)]))));
     if(detail.hasError||progress.hasError||selection.hasError)return gate(AppErrorView(
       message:ar?'تعذّر التحقق من المحطة':'Could not verify station',
       onRetry:(){ref.invalidate(trackDetailsProvider(widget.id));ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(trackSelectionProvider);},
@@ -372,7 +373,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final rows=trackRows(data?['Items']);
     final visible=rows;
     return Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
+      header,
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:TextField(
         controller:_search,maxLength:120,onChanged:_searchChanged,
         textInputAction:TextInputAction.search,
