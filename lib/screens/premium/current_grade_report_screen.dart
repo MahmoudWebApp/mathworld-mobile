@@ -171,7 +171,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:6),
           Text(ar?'تصفح الفئات المتاحة في صفك.':'Browse the available topics in your grade.'),
           const SizedBox(height:12),
-          FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const Scaffold(body:CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
+          FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'الفئات التعليمية':'Learning topics')),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
         ])),
         if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(ar?'التحليلات المتقدمة وتحميل التقدم من مزايا Premium':'Advanced analytics and progress downloads are Premium features'),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account'))])),
         ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
