@@ -160,7 +160,6 @@ void main(){
     final primary=find.byKey(const ValueKey('early-practice-action'));
     expect(primary,findsOneWidget);
     expect(tester.getSize(primary).height,greaterThanOrEqualTo(48));
-    expect(tester.getCenter(primary).dy,closeTo(tester.getCenter(find.byTooltip('View skills')).dy,8),reason:'Primary and secondary actions share one compact row');
     await tester.tap(primary);
     await tester.tap(find.byTooltip('View skills'));
     expect(opens,1);

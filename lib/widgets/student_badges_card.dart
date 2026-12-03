@@ -35,8 +35,7 @@ String _badgeUnit(String unit, bool ar) => switch (unit) {
 };
 
 class StudentBadgesCard extends ConsumerStatefulWidget {
-  const StudentBadgesCard({super.key,this.showAll=false,this.loadSummary=true,this.compactPreview=false});
-  final bool compactPreview;
+  const StudentBadgesCard({super.key,this.showAll=false,this.loadSummary=true});
   final bool showAll;
   final bool loadSummary;
 
@@ -162,22 +161,9 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
       if(showAll)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تحديث':'Refresh'))) else MobileSectionTitle(title:ar?'الشارات والإنجازات':'Badges & achievements',actionLabel:showAll?(ar?'تحديث':'Refresh'):(ar?'عرض الكل':'View all'),onAction:showAll?()=>ref.invalidate(studentBadgesProvider):()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'جميع الشارات':'All badges')),body:SafeArea(child:SingleChildScrollView(padding:AppSpacing.studentPage,child:const StudentBadgesCard(showAll:true))))))),
       const SizedBox(height:8),
       if(state==null)Text(ar?'عرض الشارات والإنجازات':'View badges and achievements',style:Theme.of(context).textTheme.bodySmall)
-      else state.when(loading:()=>widget.compactPreview&&!showAll?const AppInlineLoader(size:18):_placeholder(context),error:(_,__)=>TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل الشارات':'Could not load badges')),data:(result){
+      else state.when(loading:()=>_placeholder(context),error:(_,__)=>TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل الشارات':'Could not load badges')),data:(result){
         final badges=result.badges;
         final featured=_featured(badges);
-        if(widget.compactPreview&&!showAll){
-          final earned=featured.where((b)=>b.isAvailable&&b.earned).toList();
-          return MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[
-              MobileMedal(icon:Icons.emoji_events_rounded,earned:result.earnedCount>0,size:42),
-              const SizedBox(width:10),
-              Expanded(child:Text(result.earnedCount>0?(ar?'شاراتك المكتسبة: ${result.earnedCount}':'Your badges: ${result.earnedCount}'):(ar?'كل خطوة إنجاز!':'Every step counts!'),style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800))),
-            ]),
-            if(earned.isNotEmpty)...[const SizedBox(height:8),Wrap(spacing:8,runSpacing:8,children:[
-              for(final b in earned)Tooltip(message:ar?b.titleAr:b.titleEn,child:MobileMedal(icon:_badgeIcon(b.icon),earned:true,size:40)),
-            ])],
-          ]));
-        }
         final groups=<String,List<MathBadge>>{
           ar?'مكتسبة':'Earned':badges.where((b)=>b.isAvailable&&b.earned).toList(),
           ar?'قيد الإنجاز':'In progress':badges.where((b)=>b.isAvailable&&!b.earned).toList(),

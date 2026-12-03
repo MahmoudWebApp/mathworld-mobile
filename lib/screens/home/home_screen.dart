@@ -30,10 +30,7 @@ import '../premium/custom_exams_screen.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
 import '../../widgets/atlas_learning_progress.dart';
-import '../../widgets/learning_track_workspace.dart';
 import '../../widgets/student_browse_navigation.dart';
-import '../../providers/learning_tracks_provider.dart';
-import '../../utils/student_presentation.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -50,12 +47,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final displayName=customization?.displayName??user.name;
     final journeyState=ref.watch(learningJourneyProvider);
     final j=journeyState.valueOrNull;
-    final selection=j==null?null:ref.watch(trackSelectionProvider);
-    final profile=journeyPresentation(selection==null||selection.isLoading||selection.hasError?null:selection.valueOrNull,j?.stageId,j?.trackId);
-    final young=profile==StudentPresentation.early||profile==StudentPresentation.discovery;
-    final practiceColor=profile==StudentPresentation.early?const Color(0xFF49208A):profile==StudentPresentation.discovery?const Color(0xFF392071):const Color(0xFF251747);
-    final practiceIcon=profile==StudentPresentation.early?Icons.extension_outlined:profile==StudentPresentation.discovery?Icons.explore_outlined:profile==StudentPresentation.professional?Icons.school_outlined:Icons.auto_stories_outlined;
-    final recommended=j?.recommendedCategory;
     final dashboardState=ref.watch(dashboardProvider);
     final dashboard=dashboardState.valueOrNull;
     // Optional requests must not compete with the initial core reads.
@@ -70,22 +61,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Future<void> resumeNextProblem() async {
       if(_resuming)return;
       setState(()=>_resuming=true);
-      try{
-        final latest=ref.read(learningJourneyProvider);
-        final current=latest.isLoading||latest.hasError?null:latest.valueOrNull;
-        final scope=ref.read(studentReadScopeProvider);
-        final next=current?.recommendedCategory;
-        if(current!=null&&scope.id!=null&&scope.role=='student'&&scope.stage==current.stageId&&next!=null){
-          final trackId=current.trackId;
-          if(trackId!=null&&trackId>0){
-            await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:trackId,categoryId:next.categoryId,name:next.getName(ar?'ar':'en'))));
-          }else{
-            await Navigator.pushNamed(context,AppRoutes.problems,arguments:{'categoryId':next.categoryId,'stageId':current.stageId,'title':next.getName(ar?'ar':'en')});
-          }
-        }else{
-          await Navigator.pushNamed(context,AppRoutes.premiumReport);
-        }
-      }finally{if(mounted)setState(()=>_resuming=false);}
+      try{await Navigator.pushNamed(context,AppRoutes.premiumReport);}
+      finally{if(mounted)setState(()=>_resuming=false);}
     }
 
     final sections=<Widget>[
@@ -101,22 +78,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text([if(j!=null)j.getName(context.locale.languageCode),user.premium?'Premium':'Free'].join(' · '),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:stageAccent,fontWeight:FontWeight.w700)),
         ])),
       ]),
-      StudentGridSurface(color:practiceColor,padding:const EdgeInsets.all(14),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(young?tr('لنكتشف الرياضيات!','Let’s explore maths!'):tr('جاهز لتحدٍ جديد؟','Ready for a new challenge?'),style:Theme.of(context).textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
-              if(recommended!=null)Text(recommended.getName(ar?'ar':'en'),style:const TextStyle(color:Color(0xFFE6D9FF))),
-            ])),
-            const SizedBox(width:12),
-            Icon(practiceIcon,color:const Color(0xFFFF80CA),size:profile==StudentPresentation.early?44:36),
-          ]),
-          const SizedBox(height:10),
-          FilledButton.icon(key:const ValueKey('home-practice-action'),onPressed:_resuming?null:resumeNextProblem,
-            style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:AppColors.brandPurple,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(8))),
-            icon:_resuming?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.play_arrow_rounded),
-            label:Text(recommended!=null?tr('تدرّب','Practise'):tr('استكشف رحلتك','Explore your journey'))),
-        ])),
       if(j!=null||dashboard!=null)
         AtlasLearningProgress(
           title: tr('تقدمك الدراسي','Your progress'),
@@ -138,11 +99,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ])),
       if(j==null&&journeyState.hasError&&dashboard!=null)
         TextButton(onPressed:()=>ref.invalidate(learningJourneyProvider),child:Text(tr('تحديث تقدم الصف','Refresh grade progress'))),
+      MobilePanel(borderColor:primary,
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[
+          Container(width:48,height:48,decoration:BoxDecoration(
+            color:AppColors.brandPurple,borderRadius:BorderRadius.circular(14)),
+            child:const Icon(Icons.menu_book_outlined,color:Colors.white,size:26)),
+          const SizedBox(width:12),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(tr('تابع رحلتك','Continue your journey'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+            const SizedBox(height:4),
+            Text(user.premium?tr('تابع من المسألة المتاحة التالية','Resume with your next available problem'):tr('استكشف الفئات المتاحة لك','Explore your available topics'),
+              style:Theme.of(context).textTheme.bodySmall),
+          ])),
+        ]),
+        const SizedBox(height:12),
+        FilledButton.icon(onPressed:_resuming?null:resumeNextProblem,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:_resuming?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.menu_book_outlined,size:20),label:Text(tr('تابع رحلتك','Continue your journey'),style:const TextStyle(fontWeight:FontWeight.w800))),
+      ])),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         MobileSectionTitle(title:tr('أدوات التعلم','Learning tools')),
         const SizedBox(height:8),
         MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
-           MobileActionRow(icon:Icons.auto_stories_outlined,color:const Color(0xFFC2410C),title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
+          MobileActionRow(icon:Icons.route_outlined,color:const Color(0xFF0F766E),title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
+          const Divider(height:1,indent:12,endIndent:12),
+          MobileActionRow(icon:Icons.auto_stories_outlined,color:const Color(0xFFC2410C),title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.emoji_events_outlined,color:gold,showGoldBackground:true,title:tr('المتفوقون','Leaderboard'),onTap:()=>Navigator.pushNamed(context,AppRoutes.leaderboard)),
           if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:AppColors.brandPurple,title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
@@ -151,7 +131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ])),
       ]),
       if(!user.premium)MobilePanel(padding:EdgeInsets.zero,child:MobileActionRow(icon:Icons.workspace_premium_rounded,color:gold,title:tr('مميزات Premium','Premium benefits'),subtitle:tr('افتح جميع الفئات والتقارير والحلول','Unlock topics, reports and solutions'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
-      StudentBadgesCard(loadSummary:primaryReady,compactPreview:true),
+      StudentBadgesCard(loadSummary:primaryReady),
       if(j?.certificatesEnabled==true||examsEnabled)CertificateHomeSummary(journey:j,examsEnabled:examsEnabled,loadSummary:primaryReady),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         MobileSectionTitle(title:tr('آخر النشاطات','Recent activity'),actionLabel:tr('عرض الكل','View all'),onAction:()=>Navigator.pushNamed(context,AppRoutes.solved)),
@@ -159,7 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         else if(dashboard==null)TextButton(onPressed:()=>ref.invalidate(dashboardProvider),child:Text(tr('إعادة تحميل النشاطات','Reload activity')))
         else if(dashboard.recentActivities.isEmpty)Text('no_activity_yet'.tr())
         else MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
-          for(final activity in dashboard.recentActivities.take(young?1:2))ListTile(
+          for(final activity in dashboard.recentActivities.take(3))ListTile(
             leading:const Icon(Icons.check_circle_outline_rounded,color:AppColors.success),
             title:RichMathText(text:activity.title,inline:true,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleSmall),
             subtitle:Text(activity.categoryName,maxLines:1,overflow:TextOverflow.ellipsis),
@@ -303,8 +283,8 @@ class DailyPracticeCard extends StatelessWidget {
                 Text(ar ? 'أكملت تحدي اليوم!' : 'Daily challenge complete!',
                   style: Theme.of(context).textTheme.titleMedium),
                 Text(ar
-                  ? '${challenge.correct} إجابة صحيحة · تابع التعلّم بطريقتك'
-                  : '${challenge.correct} correct · Keep learning at your pace'),
+                  ? '${challenge.correct} صحيحة · ${challenge.completed - challenge.correct} تحتاج مراجعة'
+                  : '${challenge.correct} correct · ${challenge.completed - challenge.correct} to review'),
                 if(challenge.completed>challenge.correct)TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook),child:Text(ar?'راجع دفتر الأخطاء':'Review error notebook')),
                 FilledButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(ar?'تابع رحلتك':'Continue your journey')),
               ],
