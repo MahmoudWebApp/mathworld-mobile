@@ -280,7 +280,7 @@ class _JourneyStationState extends State<_JourneyStation>{
           if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:4),child:Align(alignment:Alignment.center,child:Container(
             constraints:const BoxConstraints(minHeight:30),
             padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),
-            decoration:BoxDecoration(color:color.withValues(alpha:.10),border:Border.all(color:color),borderRadius:BorderRadius.circular(6)),
+            decoration:BoxDecoration(color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),border:Border.all(color:color),borderRadius:BorderRadius.circular(6)),
             child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
               Icon(Icons.play_arrow_rounded,color:color,size:16),
               const SizedBox(width:4),
