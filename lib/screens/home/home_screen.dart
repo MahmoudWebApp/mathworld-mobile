@@ -229,7 +229,7 @@ class _DailyPracticeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
+          if(challenge.problems.isNotEmpty)Row(children: [
             Icon(Icons.today_outlined, color: color),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(
@@ -259,11 +259,16 @@ class _DailyPracticeCard extends StatelessWidget {
             ]),
           ],
           const SizedBox(height: AppSpacing.md),
-          JourneyMilestone(kind:JourneyMilestoneKind.challenge,arabic:ar,scope:'${challenge.dateUtc}:${challenge.stageId}:${challenge.problems.map((p)=>p.id).join(',')}',complete:challenge.total>0&&challenge.completed==challenge.total&&challenge.problems.length==challenge.total&&challenge.problems.every((p)=>p.isAnswered)),
+          if(challenge.problems.isNotEmpty)JourneyMilestone(kind:JourneyMilestoneKind.challenge,arabic:ar,scope:'${challenge.dateUtc}:${challenge.stageId}:${challenge.problems.map((p)=>p.id).join(',')}',complete:challenge.total>0&&challenge.completed==challenge.total&&challenge.problems.length==challenge.total&&challenge.problems.every((p)=>p.isAnswered)),
           if (challenge.problems.isEmpty)
             Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(ar?'لا توجد مسائل جديدة لتحدي اليوم.':'No new challenge questions are available today.'),
-              TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(ar?'تابع رحلتك':'Continue your journey')),
+              const SizedBox(height:AppSpacing.sm),
+              SizedBox(width:double.infinity,child:FilledButton(
+                style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder()),
+                onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),
+                child:Text(ar?'تابع رحلتك':'Continue your journey'),
+              )),
             ])
           else if (challenge.problems.every((problem) => problem.isAnswered))
             Column(

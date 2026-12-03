@@ -322,3 +322,8 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 23 — scoped browsing navigation continuity (2026-12-03)
 - HEAD 80667ddb directional navigation and stage analyze passed, full Android/geometry/compatibility pending at observation. Existing retained-shell binding captured initial stage/plan; allow updating same authenticated student's scope, detach on identity/role loss; never attach another account to retained tabs. Add verified track practice loading/error/normal screens and standalone stage categories to shared navigation; embedded categories avoid duplicate bar. Keep solve focused. Revalidate complete student scope and current route before chaining track problems. Extend binding regression for stage/plan change and cross-account rejection. No merge/deploy/Backend/Aiven/bank edit. New CI pending.
+
+
+## Adaptive UX batch 24 — empty daily challenge parity (2026-12-03)
+- HEAD 16b5e45e all five workflows passed: Android #1007 47148904260 (294/294), compatibility 47148904221, directional 47148904225, stage 47148904154, geometry 47148904129. Signed APK skipped.
+- Mirror Web visual correction: hide station heading/0/0 and milestone when server inventory empty; preserve date, empty notice, existing journey destination with full-width square 48px primary CTA. Existing parsed inventory totals and daily entry/continuation unchanged. Existing empty-inventory model regression retained; new rendered widget state needs verification, no real-device acceptance. No merge/deploy/backend/Aiven/bank edit.
