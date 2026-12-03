@@ -13,8 +13,6 @@ import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/stages_provider.dart';
-import '../../providers/learning_tracks_provider.dart';
-import '../../widgets/learning_track_workspace.dart';
 import '../../providers/social_link_status_provider.dart';
 import '../../services/google_identity_service.dart';
 import '../../core/utils/error_message.dart';
@@ -33,6 +31,23 @@ final appVersionLabelProvider = FutureProvider<String>((ref) async {
 @visibleForTesting
 String formatAppVersionLabel(String version, String buildNumber) =>
     buildNumber.trim().isEmpty ? version : '$version ($buildNumber)';
+
+/// Single entry for both changing stage and choosing a grade within it.
+class LearningStageSettingsEntry extends StatelessWidget {
+  const LearningStageSettingsEntry({super.key,required this.color,this.stageName});
+  final Color color;
+  final String? stageName;
+  @override
+  Widget build(BuildContext context) {
+    final ar=Localizations.localeOf(context).languageCode=='ar';
+    return MobileActionRow(
+      icon:Icons.school_outlined,color:color,
+      title:ar?'المرحلة والصف':'Stage and grade',
+      subtitle:stageName??(ar?'اختر مرحلتك وصفك':'Choose your stage and grade'),
+      onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage),
+    );
+  }
+}
 
 /// Displays appearance, language, legal, and account preferences.
 class SettingsScreen extends ConsumerWidget {
@@ -87,16 +102,7 @@ class SettingsScreen extends ConsumerWidget {
         if(student)...[
           group(tr('الحساب والتعلّم','Account & learning'),[
             MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name'),onTap:()=>showStudentCustomization(context)),
-            MobileActionRow(icon:Icons.school_outlined,color:primary,title:tr('المرحلة التعليمية','Learning stage'),subtitle:selectedStage??tr('اختيار المرحلة','Choose a stage'),onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage)),
-            if(currentUser?.currentStageId!=null)MobileActionRow(icon:Icons.account_tree_outlined,color:primary,title:tr('تغيير الصف أو المستوى','Change grade or level'),onTap:()async{
-              final stageId=currentUser!.currentStageId!;
-              try{
-                final catalog=await ref.read(publishedTracksProvider(stageId).future);
-                if(!context.mounted||ref.read(authProvider).user?.id!=currentUser.id)return;
-                if(!catalog.enabled||catalog.items.isEmpty){showMathWorldNotice(context,tr('لا توجد مستويات أخرى متاحة.','No other levels available.'));return;}
-                await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('اختيار الصف أو المستوى','Choose grade or level'))),body:LearningTrackWorkspace(stageId:stageId,catalog:catalog,selectionOnly:true))));
-              }catch(error){if(context.mounted)showMathWorldNotice(context,localizedErrorMessage(error),kind:MathWorldNoticeKind.error);}
-            }),
+            LearningStageSettingsEntry(color:primary,stageName:selectedStage),
             MobileActionRow(icon:Icons.workspace_premium_outlined,color:AppColors.pointsGold(context),title:tr('إدارة الاشتراك','Account benefits'),subtitle:tr('المميزات ورمز التفعيل','Benefits and activation code'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits)),
             MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:'error_notebook'.tr(),subtitle:'error_notebook_settings_desc'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
             MobileActionRow(icon:Icons.route_outlined,color:primary,title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),

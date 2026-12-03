@@ -14,6 +14,7 @@ import 'package:mathworld_mobile/providers/repositories_provider.dart';
 import 'package:mathworld_mobile/providers/stages_provider.dart';
 import 'package:mathworld_mobile/repositories/auth_repository.dart';
 import 'package:mathworld_mobile/screens/stages/learning_stage_screen.dart';
+import 'package:mathworld_mobile/screens/settings/settings_screen.dart';
 import 'package:mathworld_mobile/widgets/learning_track_workspace.dart';
 
 class _Api implements ApiClient {
@@ -111,10 +112,17 @@ void main(){
       await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp(
         locale:Locale(ar?'ar':'en'),supportedLocales:const [Locale('ar'),Locale('en')],
         localizationsDelegates:GlobalMaterialLocalizations.delegates,
-        routes:{AppRoutes.home:(_)=>const Scaffold(body:Text('HOME FIXTURE'))},
-        home:const LearningStageScreen(),
+        routes:{AppRoutes.home:(_)=>const Scaffold(body:Text('HOME FIXTURE')),
+          AppRoutes.learningStage:(_)=>const LearningStageScreen()},
+        home:const Scaffold(body:LearningStageSettingsEntry(color:Colors.purple,stageName:'Primary')),
       )));
       await tester.pumpAndSettle();
+      final entry=find.text(ar?'المرحلة والصف':'Stage and grade');
+      expect(entry,findsOneWidget);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.byType(LearningStageScreen),findsOneWidget);
+      expect(api.writes,isEmpty);
       final different=['different','empty','legacy','network'].contains(scenario);
       if(different){
         await tester.tap(find.text(ar?'إعدادية':'Middle'));

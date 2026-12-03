@@ -118,7 +118,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.onCreateAccount != null
           ? (Localizations.localeOf(context).languageCode == 'ar' ? 'اختيار المرحلة' : 'Choose a stage')
-          : 'learning_stage'.tr())),
+          : (language=='ar'?'المرحلة والصف':'Stage and grade'))),
       body: MathBackground(
         showSymbols: false,
         child: SafeArea(
