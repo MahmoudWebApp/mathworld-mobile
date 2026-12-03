@@ -23,6 +23,14 @@ void main(){
     }
     expect(studentPresentation({}),StudentPresentation.standard);
   });
+  test('continuation gate blocks stale routes, stale scope and duplicate navigation',(){
+    final gate=ProblemContinuationGate();
+    expect(gate.tryStart(routeCurrent:false,scopeCurrent:true,ready:true),isFalse);
+    expect(gate.tryStart(routeCurrent:true,scopeCurrent:false,ready:true),isFalse);
+    expect(gate.tryStart(routeCurrent:true,scopeCurrent:true,ready:false),isFalse);
+    expect(gate.tryStart(routeCurrent:true,scopeCurrent:true,ready:true),isTrue);
+    expect(gate.tryStart(routeCurrent:true,scopeCurrent:true,ready:true),isFalse);
+  });
   test('solve presentation uses only matching track and stage scope',(){
     final selection=<String,dynamic>{'StageId':1,'TrackId':2,
       'Track':{'Id':2,'StageId':1,'Code':'grade-2','Kind':'Grade'}};

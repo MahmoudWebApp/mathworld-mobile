@@ -264,3 +264,8 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 ## Adaptive UX batch 10 — UX07 Flutter solve and persistent continuation (2026-12-03)
 - Previous exact HEAD c7681529 stage analyze 47126176053, geometry 47126176285, Android test regression 47126176039, debug compatibility 47126175945 all passed. Latest change pending CI.
 - Real problem title visible as semantic heading, early profile bigger question and answer padding, direct Check my answer label. Reuse scoped presentation metadata from already verified practice selection, never an extra request; mismatched/absent scope and daily challenge use standard. Add inline continuation after correct confirmed result and dialog dismissal, including next loading/error/exhausted states and daily continuation. Existing hints, result modal, reward, retry, timing, exports and server ordering unchanged. Tests added for scope matching and continuation states. No API/Backend/Aiven/bank changes, no merge/deploy/signed APK.
+
+
+## Adaptive UX batch 11 — confirmed solve regression and continuation guard (2026-12-03)
+- HEAD 1463a04d Android regression 47131701758 succeeded: 268 tests, including all six student presentation tests; stage analyze and geometry succeeded, debug compatibility pending. Signed APK skipped.
+- Prevent repeated navigation from double tap or timer plus tap; reject stale routes and stale student scope, and re-check current next-track response instead of using retained value during loading/error. Add targeted gate test. No server ordering, reward, content, access, API, backend, database or production changes. Latest CI and physical acceptance pending.

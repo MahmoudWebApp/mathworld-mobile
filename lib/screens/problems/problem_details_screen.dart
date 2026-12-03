@@ -50,6 +50,7 @@ class ProblemDetailsScreen extends ConsumerStatefulWidget {
 class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
   bool _autoRetryTriggered = false;
   bool _challengeAdvancePaused = false;
+  final _continuationGate=ProblemContinuationGate();
   Timer? _challengeAdvanceTimer;
   (ProblemPrefetch,int,int,int,bool)? _lastWarm;
 
@@ -61,7 +62,8 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
 
   void _continueChallenge() {
     _challengeAdvanceTimer?.cancel();
-    if (mounted) Navigator.pop(context, true);
+    if(!mounted||!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,scopeCurrent:true,ready:true))return;
+    Navigator.pop(context,true);
   }
 
   void _pauseChallengeAdvance() {
@@ -134,6 +136,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
       );
     }
 
+    final ownerScope=ref.watch(studentReadScopeProvider);
     final state = ref.watch(problemDetailsProvider(problemId));
     final notifier = ref.read(problemDetailsProvider(problemId).notifier);
     final loadedProblem = state.problem.valueOrNull;
@@ -237,8 +240,11 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
             onContinueChallenge: _continueChallenge,
             nextTrackKey: validScope?(trackId:trackId,categoryId:categoryId,afterProblemId:problemId):null,
             onNextProblem: !validScope&&nextId==null ? null : () {
-              final fresh=validScope?ref.read(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))).valueOrNull:null;
-              if(validScope&&fresh==null)return;
+              if(!mounted)return;
+              final freshState=validScope?ref.read(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null;
+              final fresh=freshState?.valueOrNull;
+              final ready=validScope?freshState?.isLoading==false&&freshState?.hasError==false&&fresh!=null&&fresh.id!=problemId:nextId!=null&&nextId!=problemId;
+              if(!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,scopeCurrent:ownerScope.id!=null&&ref.read(studentReadScopeProvider)==ownerScope,ready:ready))return;
               if(fresh!=null&&explicitScope){
                 Navigator.pop(context,fresh);
               }else if(fresh!=null){
@@ -641,6 +647,17 @@ class _ProblemContent extends ConsumerWidget {
   }
 }
 
+
+/// One successful navigation per mounted problem, even if a timer and a tap
+/// arrive together. A failed readiness check must not consume the action.
+class ProblemContinuationGate {
+  bool _started=false;
+  bool tryStart({required bool routeCurrent,required bool scopeCurrent,required bool ready}){
+    if(_started||!routeCurrent||!scopeCurrent||!ready)return false;
+    _started=true;
+    return true;
+  }
+}
 
 /// Keep continuation available after dismissing the result dialog.
 class ProblemContinuationActions extends StatelessWidget {
