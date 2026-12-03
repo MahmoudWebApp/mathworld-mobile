@@ -3,6 +3,7 @@ import '../../widgets/journey_milestone.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/student_grid_header.dart';
+import '../../widgets/student_math_scene.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
@@ -36,7 +37,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
     return Scaffold(appBar:embedded?null:AppBar(),
       bottomNavigationBar:embedded?null:const StudentBrowseNavigation(parentIndex:1),
       body:SafeArea(top:false,child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),art:const StudentMathScene(kind:StudentMathSceneKind.journey,accent:Color(0xFFFF80CA)))),
         Expanded(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),

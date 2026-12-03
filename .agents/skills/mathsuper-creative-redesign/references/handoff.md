@@ -355,3 +355,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Owner scope correction — 2026-12-03
 - Only learning journey, custom exams and daily challenge may change. Restore the home and training screen exactly from pre-PR main, including Continue learning -> journey; restore original topic card and badges widget plus original regression. Preserve only the explicitly requested phone two-column category grid correction and existing Flutter bottom label approval. Keep DailyPracticeCard changes in shared home file, preserving actual review count. No unrelated changes or release without approval.
+
+
+## Three-page native math scenes — 2026-12-03
+- Match requested WebGL wireframe forms with native Flutter CustomPainter, scoped to journey/exam/challenge header art only. 700 ms finite entrance, reduced-motion static pose, repaint isolation, same layout and accessible text. No WebView, dependencies, API, navigation, other page, merge or release changes. Existing real progress remains in its existing controls. CI/device review pending.
