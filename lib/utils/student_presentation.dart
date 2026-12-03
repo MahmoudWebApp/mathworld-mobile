@@ -11,3 +11,14 @@ StudentPresentation studentPresentation(Map<String,dynamic> track) {
   // Existing public catalog identifies stage 4 as university.
   return kind=='course'&&track['StageId']==4?StudentPresentation.professional:StudentPresentation.standard;
 }
+
+/// Only use metadata from the already fetched selection matching the report.
+StudentPresentation journeyPresentation(Map<String,dynamic>? selection,Object? stageId,Object? trackId) {
+  final track=selection?['Track'];
+  if(stageId is! int||stageId<=0||trackId is! int||trackId<=0||
+     selection?['StageId']!=stageId||selection?['TrackId']!=trackId||
+     track is! Map||track['Id']!=trackId||track['StageId']!=stageId){
+    return StudentPresentation.standard;
+  }
+  return studentPresentation(Map<String,dynamic>.from(track));
+}

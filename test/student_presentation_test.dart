@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/utils/student_presentation.dart';
 import 'package:mathworld_mobile/widgets/atlas_topic_card.dart';
+import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
 
 void main(){
   test('published metadata selects presentation, unknown stays standard',(){
@@ -20,6 +21,29 @@ void main(){
       expect(studentPresentation({'Code':code,'Kind':kind,'StageId':stage}),expected);
     }
     expect(studentPresentation({}),StudentPresentation.standard);
+  });
+  test('journey adapts only to matching report scope',(){
+    final selection=<String,dynamic>{'StageId':1,'TrackId':2,
+      'Track':{'Id':2,'StageId':1,'Code':'grade-2','Kind':'Grade'}};
+    expect(journeyPresentation(selection,1,2),StudentPresentation.early);
+    expect(journeyPresentation(selection,1,3),StudentPresentation.standard);
+    expect(journeyPresentation(selection,2,2),StudentPresentation.standard);
+    expect(journeyPresentation(null,1,2),StudentPresentation.standard);
+  });
+  testWidgets('early journey keeps actual progress and one direct recommendation',(tester)async{
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:CurrentGradeReportBody(
+      report:{'Track':{'NameEn':'Grade two'},'TrackId':2,'StageId':1,
+        'Solved':2,'ProblemsCount':20,'Points':7,
+        'Categories':[{'CategoryId':1,'NameEn':'Numbers','Solved':2,'ProblemsCount':20,'Attempts':3}]},
+      ar:false,presentation:StudentPresentation.early,onRefresh:()async{},
+    ))));
+    await tester.pumpAndSettle();
+    final action=find.byKey(const ValueKey('journey-continue'));
+    await tester.ensureVisible(action);
+    expect(find.descendant(of:action,matching:find.text('Practise')),findsOneWidget);
+    expect(find.text('Keep learning!'),findsOneWidget);
+    expect(find.text('Resume practice you have already started.'),findsNothing);
+    expect(tester.takeException(),isNull);
   });
   testWidgets('early topic has large direct practice action and retains skills',(tester)async{
     var opens=0,skills=0;
