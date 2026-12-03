@@ -197,10 +197,10 @@ class _JourneyMetric extends StatelessWidget {
   final bool isReward,onDark;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Icon(icon,color:accent,size:28),const SizedBox(width:8),
-    Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Flexible(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:onDark?Colors.white:null,shadows:isReward&&!onDark&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
       Text(label,style:Theme.of(context).textTheme.bodySmall?.copyWith(color:onDark?const Color(0xFFE6D9FF):null)),
-    ]),
+    ])),
   ]);
 }
 

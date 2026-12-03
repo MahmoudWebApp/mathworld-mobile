@@ -130,7 +130,7 @@ void main() {
       expect(find.textContaining('6 / 20'), findsOneWidget);
       await tester.scrollUntilVisible(find.text(ar?'محطات رحلتك':'Your stations'), 180);
       expect(find.text(ar?'محطات رحلتك':'Your stations'),findsOneWidget);
-      await tester.scrollUntilVisible(find.text('80.0%'), 180);
+      await tester.scrollUntilVisible(find.text('80.0%'), -180);
       expect(find.text('80.0%'), findsOneWidget);
       expect(find.text(ar?'المحاولات الأخيرة':'Recent attempts'),findsNothing);
       expect(tester.takeException(), isNull);
