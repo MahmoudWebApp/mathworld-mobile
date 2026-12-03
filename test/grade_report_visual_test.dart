@@ -8,6 +8,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
+import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
+import 'package:mathworld_mobile/widgets/student_math_scene.dart';
+import 'package:mathworld_mobile/widgets/student_grid_header.dart';
+import 'package:mathworld_mobile/utils/math_ratio.dart';
+import 'package:mathworld_mobile/config/design_tokens.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -38,11 +43,15 @@ void main() {
             theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:'VisualReview'),
             home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:Padding(
               padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                Text(ar?'تحدي اليوم':'Daily challenge'),
+                JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true),
+                const SizedBox(height:8),
+                const Center(child:SizedBox.square(dimension:56,child:ColoredBox(color:Color(0xFF991B1B),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.challenge,accent:Color(0xFFFECACA),progress:.4))))),
                 const SizedBox(height:12),
                 ChallengeStationPath(arabic:ar,states:const [ChallengeStationState.correct,ChallengeStationState.review,ChallengeStationState.current,ChallengeStationState.upcoming,ChallengeStationState.upcoming]),
-                const SizedBox(height:28),
-                Text(ar?'الامتحانات المخصصة':'Custom exams'),
+                const SizedBox(height:20),
+                JourneyMissionBanner(title:ar?'الامتحانات المخصصة':'Custom exams',subtitle:ar?'ركز على مسألة واحدة في كل خطوة.':'Focus on one question at each step.',challenge:false),
+                const SizedBox(height:8),
+                const Center(child:SizedBox.square(dimension:56,child:ColoredBox(color:Color(0xFF392064),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.exam,accent:Color(0xFFD8B4FE),progress:.6))))),
                 const SizedBox(height:12),
                 ExamJourneyPath(phase:1,arabic:ar),
               ]),
@@ -68,7 +77,7 @@ void main() {
     for (final ar in [true, false]) {
       for (final dark in [true, false]) {
         for (final width in [320.0, 390.0, 768.0]) {
-          tester.view.physicalSize = Size(width, 900);
+          tester.view.physicalSize = Size(width, capture ? 1440 : 900);
           final boundary = GlobalKey();
           await tester.pumpWidget(MaterialApp(
             locale: Locale(ar ? 'ar' : 'en'),
@@ -77,9 +86,12 @@ void main() {
             theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
               fontFamily: capture ? 'VisualReview' : null),
             home: RepaintBoundary(key: boundary, child: Scaffold(
-              appBar: AppBar(title: Text(ar ? 'رحلتي التعليمية' : 'My Learning Journey')),
-              body: CurrentGradeReportBody(
+              appBar: AppBar(),
+              body: Column(children:[
+                Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+                Expanded(child:CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
+                exportActions:TextButton.icon(onPressed:(){},icon:const Icon(Icons.file_download_outlined),label:Text(ar?'تحميل تقدمي':'Download my progress')),
                 report: {
                   'TrackId':7, 'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
                   'CompletionPercent': 30, 'Solved': 6, 'ProblemsCount': 20,
@@ -91,11 +103,17 @@ void main() {
                   ],
                   'RecentAttempts': <Map<String,dynamic>>[],
                 },
-              ),
+              )),
+              ]),
             )),
           ));
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
+          final summary=find.byKey(const ValueKey('journey-summary'));
+          final summaryBox=tester.widget<Container>(summary);
+          expect((summaryBox.decoration! as BoxDecoration).gradient,isNull);
+          expect(find.descendant(of:summary,matching:find.byType(StudentGridSurface)),findsNothing);
+          expect(find.descendant(of:summary,matching:find.text(ar?'تحميل تقدمي':'Download my progress')),findsOneWidget);
           await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), 120);
           await tester.pumpAndSettle();
           expect(find.text('80.0%'), findsWidgets);
@@ -111,10 +129,37 @@ void main() {
               expect(boxes[i].overlaps(boxes[i-1]), isFalse);
             }
           }
+          expect(find.byKey(const ValueKey('journey-map-start')),findsOneWidget);
+          final firstWorld=find.byKey(const ValueKey('world-art-1'));
+          final secondWorld=find.byKey(const ValueKey('world-art-2'));
+          await tester.scrollUntilVisible(secondWorld,100);
+          final firstX=tester.getCenter(firstWorld).dx;
+          final secondX=tester.getCenter(secondWorld).dx;
+          expect((firstX-secondX).abs(),greaterThan(width*.20));
+          expect(ar?firstX>secondX:firstX<secondX,isTrue);
+          final topicName=find.text(ar?'الجبر والمعادلات':'Algebra and equations');
+          final ratio=find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text(mathRatio(2,8)));
+          expect(ratio,findsOneWidget);
+          final caption=tester.widget<Container>(find.byKey(const ValueKey('journey-recommendation')));
+          expect(caption.color,isNull);
+          expect(caption.decoration,isNull);
+          final dock=find.byKey(const ValueKey('journey-docked-action'));
+          expect(find.descendant(of:dock,matching:find.text(ar?'استمر':'Continue')),findsOneWidget);
+          expect(tester.getCenter(dock).dx,closeTo(secondX,2));
+          expect(tester.getRect(dock).bottom,lessThanOrEqualTo(tester.getRect(topicName).top));
+          expect((tester.widget<Container>(dock).decoration! as BoxDecoration).color!.a,1.0);
+          expect(tester.widget<Text>(ratio).textAlign,TextAlign.center);
+          expect(tester.widget<Text>(ratio).textDirection,TextDirection.ltr);
+          expect(tester.getCenter(ratio).dx,tester.getCenter(topicName).dx);
+          expect((tester.getCenter(ratio).dx-secondX).abs(),lessThan(2));
+
           expect(tester.takeException(), isNull);
           if (capture) {
-            await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
+            final scrollable=find.byType(Scrollable).first;
+            tester.state<ScrollableState>(scrollable).position.jumpTo(0);
             await tester.pumpAndSettle();
+            expect(find.byType(StudentGridHeader),findsOneWidget);
+            expect(find.byKey(const ValueKey('journey-map-finish')),findsOneWidget);
             final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             expect(render.debugNeedsPaint, isFalse);
             await tester.runAsync(() async {
@@ -132,6 +177,53 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byKey(const ValueKey('journey-station-1')), findsOneWidget);
           expect(tester.takeException(), isNull);
+        }
+      }
+    }
+    // Free visual matrix: entitlement fixtures only, no production account changes.
+    for(final ar in [true,false]){
+      for(final dark in [true,false]){
+        tester.view.physicalSize=const Size(390,1800);
+        final boundary=GlobalKey();
+        await tester.pumpWidget(MaterialApp(
+          key:ValueKey('free-$ar-$dark'),
+          locale:Locale(ar?'ar':'en'),
+          supportedLocales:const [Locale('ar'),Locale('en')],
+          localizationsDelegates:GlobalMaterialLocalizations.delegates,
+          theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:capture?'VisualReview':null),
+          home:RepaintBoundary(key:boundary,child:Scaffold(appBar:AppBar(),body:Column(children:[
+            Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+            Expanded(child:CurrentGradeReportBody(ar:ar,basic:true,onRefresh:()async{},report:{
+              'TrackId':7,'StageId':2,'Track':{'NameAr':'الصف السابع','NameEn':'Grade seven'},
+              'Solved':6,'ProblemsCount':40,'Points':60,'AccuracyPercent':80,
+              'Categories':[
+                {'CategoryId':1,'NameAr':'الأعداد','NameEn':'Numbers','Solved':4,'ProblemsCount':10,'Attempts':4,'IsLocked':false,'AccessVerified':true},
+                {'CategoryId':2,'NameAr':'الجبر','NameEn':'Algebra','Solved':2,'ProblemsCount':10,'Attempts':3,'IsLocked':false,'AccessVerified':true},
+                {'CategoryId':3,'NameAr':'الهندسة','NameEn':'Geometry','Solved':0,'ProblemsCount':10,'Attempts':0,'IsLocked':true,'AccessVerified':true},
+                {'CategoryId':4,'NameAr':'القياس','NameEn':'Measurement','Solved':0,'ProblemsCount':10,'Attempts':0,'IsLocked':true,'AccessVerified':true},
+              ],
+            })),
+          ]))),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
+        expect(find.text(ar?'تحميل تقدمي':'Download my progress'),findsNothing);
+        expect(find.byKey(const ValueKey('journey-continue')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-1')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-2')),findsOneWidget);
+        expect(find.byKey(const ValueKey('world-entry-3')),findsNothing);
+        expect(find.byKey(const ValueKey('world-entry-4')),findsNothing);
+        expect(find.text('Premium'),findsNWidgets(2));
+        expect(tester.takeException(),isNull);
+        if(capture){
+          final render=boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await tester.runAsync(()async{
+            final image=await render.toImage(pixelRatio:2);
+            final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+            final dir=Directory('visual-results')..createSync(recursive:true);
+            await File('${dir.path}/grade-report-free-${ar?'ar':'en'}-${dark?'dark':'light'}-390.png').writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
         }
       }
     }

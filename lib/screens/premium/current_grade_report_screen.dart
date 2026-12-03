@@ -3,6 +3,7 @@ import '../../widgets/journey_milestone.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/student_grid_header.dart';
+import '../../widgets/student_math_scene.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
@@ -24,6 +25,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/learning_track_workspace.dart';
+import '../../widgets/student_browse_navigation.dart';
 import '../stages/stage_categories_screen.dart';
 
 class CurrentGradeReportScreen extends ConsumerWidget {
@@ -33,6 +35,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
     final ar=context.locale.languageCode=='ar';
     final entitlement=ref.watch(studentPremiumProvider);
     return Scaffold(appBar:embedded?null:AppBar(),
+      bottomNavigationBar:embedded?null:const StudentBrowseNavigation(parentIndex:1),
       body:SafeArea(top:false,child:Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
         Expanded(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
@@ -49,7 +52,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
                 :localizedErrorMessage(e);
             return AppErrorView(message:message,onRetry:(){ref.invalidate(trackSelectionProvider);ref.invalidate(currentGradeReportProvider);});
           },
-          data:(p)=>CurrentGradeReportBody(report:p,ar:ar,presentation:journeyPresentation(ref.watch(trackSelectionProvider).valueOrNull,p['StageId'],p['TrackId']),exportActions:_GradeExportActions(key:ValueKey(p['TrackId']),trackId:trackNumber(p['TrackId']),stageId:trackNumber(p['StageId'])),onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}}),
+          data:(p){final selection=ref.watch(trackSelectionProvider);return CurrentGradeReportBody(report:p,ar:ar,presentation:journeyPresentation(selection.isLoading||selection.hasError?null:selection.valueOrNull,p['StageId'],p['TrackId']),exportActions:_GradeExportActions(key:ValueKey(p['TrackId']),trackId:trackNumber(p['TrackId']),stageId:trackNumber(p['StageId'])),onRefresh:() async {try{await ref.refresh(currentGradeReportProvider.future).then((_) {});}catch(_){}});},
         ),
       )),
       ])));
@@ -93,7 +96,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final theme=Theme.of(context), colors=theme.colorScheme;
     final early=presentation==StudentPresentation.early;
     final professional=presentation==StudentPresentation.professional||presentation==StudentPresentation.independent;
-    final continueLabel=early?(ar?'تدرّب':'Practise'):professional?(ar?'تابع التدريب':'Continue practising'):(ar?'تابع رحلتك':'Continue your journey');
+    final continueLabel=ar?'استمر':'Continue';
     // Match the square MathSuper CTA in the Web journey without changing routes.
     final journeyAction=FilledButton.styleFrom(
       minimumSize:const Size(0,48),
@@ -128,61 +131,66 @@ class CurrentGradeReportBody extends StatelessWidget {
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
       physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,children:[
-        if(!basic&&exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
-        StudentGridSurface(color:const Color(0xFF251747),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Center(child:SizedBox(width:professional?88:126,height:professional?88:126,child:const CustomPaint(painter:_JourneyOrbit()))),
-          const SizedBox(height:12),
-          Text(trackText(track,'Name',ar),style:const TextStyle(color:Color(0xFFE6D9FF),fontWeight:FontWeight.w600)),
-          const SizedBox(height:8),
-          Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):early?(ar?'أحسنت، تابع التعلّم!':'Keep learning!'):professional?(ar?'تقدمك الدراسي':'Your learning progress'):solved>0?(ar?'كل مسألة تفتح لك أفقاً جديداً':'Every problem opens a new horizon'):(ar?'عالم الرياضيات بانتظارك':'Your math adventure awaits'),style:theme.textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
-          const SizedBox(height:12),
-          Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.headlineMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
-          Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
-          if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
-        ])),
-        const SizedBox(height:24),
-        JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
-        MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your discovery stations')),
-        const SizedBox(height:6),
-        if(!early&&!professional)Text(ar?'تابع من محطتك المقترحة أو استكشف أي محطة متاحة.':'Continue from your suggested station or explore any available topic.',style:theme.textTheme.bodySmall),
+        Container(key:const ValueKey('journey-summary'),
+          padding:const EdgeInsets.all(14),
+          decoration:BoxDecoration(color:colors.surface,border:Border.all(color:colors.outlineVariant),borderRadius:BorderRadius.circular(12)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Row(children:[
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(trackText(track,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700)),
+                const SizedBox(height:8),
+                Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+                    Text(ar?'مسألة منجزة':'Problems solved',style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                  ])),
+                  if(progress!=null)...[const SizedBox(width:6),Text(percent(progress*100),style:theme.textTheme.labelLarge?.copyWith(color:colors.primary,fontWeight:FontWeight.w800))],
+                ]),
+                if(progress!=null)...[const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:colors.outlineVariant,minHeight:5))],
+              ])),
+              const SizedBox(width:10),
+              Container(width:64,height:64,padding:const EdgeInsets.all(4),decoration:BoxDecoration(shape:BoxShape.circle,color:colors.primary.withValues(alpha:.08)),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.journey,accent:const Color(0xFFFF80CA),progress:progress))),
+            ]),
+            const SizedBox(height:10),
+            Divider(color:colors.outlineVariant,height:1),
+            const SizedBox(height:9),
+            Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:10,children:[
+              if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
+              _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك':'Your points',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
+            ]),
+            if(!basic&&exportActions!=null)...[
+              const SizedBox(height:8),
+              Divider(color:colors.outlineVariant,height:1),
+              Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),
+            ],
+          ]),
+        ),
         const SizedBox(height:12),
-        if(categories.isEmpty)Text(ar?'ستظهر المحطات عندما تتوفر المواضيع.':'Stations will appear when topics are available.'),
-        if(next!=null)MobilePanel(key:const ValueKey('journey-recommendation'),borderColor:colors.primary,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(ar?'خطوتك التالية':'Your next step',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
-          Text(trackText(next,'Name',ar)),
-          if(!early)Text(resumed!=null?(ar?'استكمل تدريباً بدأته ولم تنهَه بعد.':'Resume practice you have already started.'):(ar?'ابدأ أول محطة متاحة حسب ترتيب الفئات المنشورة.':'Start the first available station in the published topic order.'),style:theme.textTheme.bodySmall),
-          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),style:journeyAction,onPressed:openStation(next),child:Text(continueLabel)),
-        ])),
-        if(sequenceNext!=null&&trackNumber(sequenceNext['CategoryId'])!=nextId&&openStation(sequenceNext)!=null)...[
-          const SizedBox(height:8),
-          MobilePanel(key:const ValueKey('journey-sequence'),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(ar?'حسب ترتيب التعلّم':'Follow the topic order',style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-            Text(trackText(sequenceNext,'Name',ar)),
-            Text(ar?'يمكنك العودة إلى أول محطة غير مكتملة.':'You can return to the first unfinished available station.',style:theme.textTheme.bodySmall),
-            TextButton(onPressed:openStation(sequenceNext),child:Text(ar?'استكشف المحطة':'Explore station')),
-          ])),
-        ],
-        if(categories.isNotEmpty)Column(children:[
+        JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
+        MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your stations')),
+        const SizedBox(height:6),
+        if(categories.isEmpty)Text(ar?'لا توجد محطات بعد.':'No stations yet.'),
+        if(categories.isNotEmpty)Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:720),child:DecoratedBox(decoration:BoxDecoration(
+          gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[colors.primary.withValues(alpha:.075),colors.surface.withValues(alpha:0),const Color(0xFFFF2399).withValues(alpha:.055)]),
+        ),child:CustomPaint(painter:_JourneyMapGrid(colors.primary.withValues(alpha:.13)),child:Column(children:[
+          _JourneyEndpoint(key:const ValueKey('journey-map-start'),label:ar?'البداية':'Start',start:true,complete:false),
         for(final entry in categories.asMap().entries)
           _JourneyStation(
-            category:entry.value,ar:ar,index:entry.key,
+            category:entry.value,ar:ar,index:entry.key,presentation:presentation,continueLabel:continueLabel,
             current:nextId>0&&trackNumber(entry.value['CategoryId'])==nextId,
             onOpen:openStation(entry.value),
-            hasPrevious:entry.key>0,hasNext:entry.key<categories.length-1,
-            previousComplete:entry.key>0&&completed(entry.value)&&completed(categories[entry.key-1]),
-            nextComplete:entry.key<categories.length-1&&completed(entry.value)&&completed(categories[entry.key+1]),
+            hasPrevious:true,hasNext:true,
+            previousComplete:completed(entry.value)&&(entry.key==0||completed(categories[entry.key-1])),
+            nextComplete:completed(entry.value)&&(entry.key==categories.length-1?done:completed(categories[entry.key+1])),
           ),
-        ]),
+          _JourneyEndpoint(key:const ValueKey('journey-map-finish'),label:ar?'إنجاز الرحلة':'Journey goal',start:false,complete:done),
+        ]))))),
         const SizedBox(height:16),
-        Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
-          if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
-          _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
-        ]),
         const SizedBox(height:12),
         if(next==null||openStation(next)==null||done)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(ar?'استكشف المزيد':'Explore more',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
           const SizedBox(height:6),
-          Text(ar?'تصفح الفئات المتاحة في صفك.':'Browse the available topics in your grade.'),
+          Text(ar?'اختر فئة وتدرّب.':'Choose a topic to practise.'),
           const SizedBox(height:12),
           FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
         ])),
@@ -203,11 +211,11 @@ class _JourneyMetric extends StatelessWidget {
   final Color accent;
   final bool isReward;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
-    Icon(icon,color:accent,size:28),const SizedBox(width:8),
-    Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:null,shadows:isReward&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
+    Icon(icon,color:accent,size:20),const SizedBox(width:6),
+    Flexible(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:null,shadows:isReward&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
       Text(label,style:Theme.of(context).textTheme.bodySmall),
-    ]),
+    ])),
   ]);
 }
 
@@ -215,10 +223,12 @@ class _JourneyMetric extends StatelessWidget {
 /// The rail follows logical start in both directions and adapts to text height.
 class _JourneyStation extends StatefulWidget {
   const _JourneyStation({required this.category,required this.ar,required this.index,required this.current,
-    required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,this.onOpen});
+    required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,required this.presentation,required this.continueLabel,this.onOpen});
   final Map<String,dynamic> category;
   final bool ar,current,hasPrevious,hasNext,previousComplete,nextComplete;
   final int index;
+  final StudentPresentation presentation;
+  final String continueLabel;
   final VoidCallback? onOpen;
   @override State<_JourneyStation> createState()=>_JourneyStationState();
 }
@@ -228,86 +238,126 @@ class _JourneyStationState extends State<_JourneyStation>{
     final theme=Theme.of(context), colors=theme.colorScheme;
     final category=widget.category, ar=widget.ar, current=widget.current, onOpen=widget.onOpen;
     final solved=trackNumber(category['Solved']),total=trackNumber(category['ProblemsCount']);
-    final started=solved>0||trackNumber(category['Attempts'])>0;
-    final done=total>0&&solved>=total;
+     final done=total>0&&solved>=total;
     final locked=category['IsLocked']==true;
     final unknown=category['AccessVerified']==false;
     final dark=theme.brightness==Brightness.dark;
     final color=locked||unknown?colors.onSurfaceVariant:done?(dark?const Color(0xFF4ADE80):const Color(0xFF16803C)):current?(dark?const Color(0xFFFF9BD0):const Color(0xFFB82079)):colors.primary;
     return LayoutBuilder(builder:(context,constraints){
-      final wide=constraints.maxWidth>=600;
-      final slot=wide?132.0:88.0;
+      final width=constraints.maxWidth;
+      final clusterWidth=(width*.64).clamp(0.0,260.0).toDouble();
+      final alternate=widget.index.isOdd;
       final rtl=Directionality.of(context)==ui.TextDirection.rtl;
-      final content=Row(children:[
-        SizedBox(width:slot,child:Center(child:SizedBox(width:wide?104:78,child:JourneyWorld(
+      final x=(rtl!=alternate) ? .64 : .36;
+      final offset=width*x-clusterWidth/2;
+      final worldSize=widget.presentation==StudentPresentation.early?104.0:90.0;
+      final platformColor=Color.alphaBlend(color.withValues(alpha:current ? .20 : done ? .18 : .09),colors.surface);
+      final art=DecoratedBox(
+        decoration:BoxDecoration(
+          color:platformColor,
+          borderRadius:BorderRadius.circular(widget.presentation==StudentPresentation.professional?28:80),
+          border:Border.all(color:color.withValues(alpha:current||done ? .9 : .45),width:2),
+          boxShadow:[
+            BoxShadow(color:Color.alphaBlend(color.withValues(alpha:.65),colors.surface),offset:const Offset(0,6)),
+            if(current)BoxShadow(color:color.withValues(alpha:.16),spreadRadius:6,blurRadius:0),
+          ],
+        ),
+        child:Padding(padding:const EdgeInsets.all(8),child:SizedBox.square(dimension:worldSize,child:JourneyWorld(
           key:ValueKey('world-art-${trackNumber(category['CategoryId'])}'),categoryId:trackNumber(category['CategoryId']),current:current,complete:done,locked:locked,
           progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,pressed:_pressed,
-        )))),
-        Expanded(child:Container(
-          padding:const EdgeInsetsDirectional.fromSTEB(10,12,6,12),
+        ))),
+      );
+      final dockedArt=current&&onOpen!=null?Stack(alignment:Alignment.bottomCenter,clipBehavior:Clip.none,children:[
+        Padding(padding:const EdgeInsets.only(bottom:24),child:art),
+        Positioned(bottom:0,child:Container(
+          key:const ValueKey('journey-docked-action'),
+          constraints:const BoxConstraints(minHeight:30),
+          padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),
           decoration:BoxDecoration(
-            color:current?color.withValues(alpha:.06):null,
-            border:BorderDirectional(start:current?BorderSide(color:color,width:2):BorderSide.none,bottom:widget.hasNext?BorderSide(color:colors.outlineVariant):BorderSide.none),
+            color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),
+            border:Border.all(color:color),borderRadius:BorderRadius.circular(6),
+            boxShadow:[BoxShadow(color:Color.alphaBlend(color.withValues(alpha:.35),colors.surface),offset:const Offset(0,3))],
           ),
-          child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-            Text((ar?'محطة ':'Station ')+(widget.index+1).toString().padLeft(2,'0'),style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
-            const SizedBox(height:3),
-            Text(trackText(category,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
-            Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
-            const SizedBox(height:4),
-            Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
-            if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total)
-              Text((ar?'مسائل مسجلة كمتقنة: ':'Problems recorded as mastered: ')+trackNumber(category['Mastered']).toString(),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
-            if(onOpen!=null)Padding(padding:const EdgeInsets.only(top:6),child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'),style:TextStyle(color:colors.primary,fontWeight:FontWeight.w700,decoration:TextDecoration.underline,decorationColor:colors.primary))),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[
+            Icon(Icons.play_arrow_rounded,color:color,size:16),
+            const SizedBox(width:4),
+            Text(widget.continueLabel,textAlign:TextAlign.center,style:theme.textTheme.labelMedium?.copyWith(color:colors.onSurface,fontWeight:FontWeight.w700)),
           ]),
         )),
-      ]);
-      final entry=onOpen==null?content:Semantics(button:true,child:Material(type:MaterialType.transparency,child:InkWell(
-        key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),onTap:onOpen,
+      ]):art;
+      final details=Container(
+        key:current?const ValueKey('journey-recommendation'):null,
+        padding:const EdgeInsets.symmetric(horizontal:4),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
+          if(current||locked||unknown||done)Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا':'You are here'):(ar?'أحسنت، اكتملت!':'Completed!'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
+          Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+          const SizedBox(height:4),
+          Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
+          if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
+            Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+
+        ]),
+      );
+      final content=Padding(
+        padding:EdgeInsets.only(left:offset.clamp(0.0,width).toDouble(),right:(width-offset-clusterWidth).clamp(0.0,width).toDouble(),top:20,bottom:32),
+        child:SizedBox(width:clusterWidth,child:Column(mainAxisSize:MainAxisSize.min,children:[dockedArt,const SizedBox(height:12),details])),
+      );
+      final entry=onOpen==null?content:KeyedSubtree(key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),child:Semantics(button:true,child:Material(type:MaterialType.transparency,child:InkWell(
+        key:current?const ValueKey('journey-continue'):null,onTap:onOpen,
         onHighlightChanged:(value){if(mounted&&_pressed!=value)setState(()=>_pressed=value);},
         focusColor:color.withValues(alpha:.10),hoverColor:color.withValues(alpha:.06),splashColor:color.withValues(alpha:.12),child:content,
-      )));
+      ))));
       return CustomPaint(key:ValueKey('journey-station-${widget.index}'),
-        painter:_JourneyConnectorPainter(slot:slot,rtl:rtl,hasPrevious:widget.hasPrevious,hasNext:widget.hasNext,previousComplete:widget.previousComplete,nextComplete:widget.nextComplete,normal:colors.outlineVariant,success:dark?const Color(0xFF4ADE80):const Color(0xFF16803C)),
-        child:ConstrainedBox(constraints:const BoxConstraints(minHeight:100),child:entry),
+        painter:_JourneyConnectorPainter(slot:width*.72,rtl:rtl,alternate:alternate,hasPrevious:widget.hasPrevious,hasNext:widget.hasNext,previousComplete:widget.previousComplete,nextComplete:widget.nextComplete,normal:Color.alphaBlend(colors.primary.withValues(alpha:.34),colors.outlineVariant),surface:Color.alphaBlend(colors.primary.withValues(alpha:.10),colors.surface),success:dark?const Color(0xFF35B978):const Color(0xFF259E66)),
+        child:ConstrainedBox(constraints:BoxConstraints(minHeight:0),child:entry),
       );
     });
   }
 }
-class _JourneyConnectorPainter extends CustomPainter{
-  const _JourneyConnectorPainter({required this.slot,required this.rtl,required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,required this.normal,required this.success});
-  final double slot;
-  final bool rtl,hasPrevious,hasNext,previousComplete,nextComplete;
-  final Color normal,success;
-  @override void paint(Canvas canvas,Size size){
-    final x=rtl?size.width-slot/2:slot/2;
-    void segment(double start,double end,bool complete){
-      final ink=Paint()..color=(complete?success:normal)..strokeWidth=2..strokeCap=StrokeCap.round;
-      if(complete){canvas.drawLine(Offset(x,start),Offset(x,end),ink);return;}
-      for(double y=start;y<end;y+=8){canvas.drawLine(Offset(x,y),Offset(x,(y+4).clamp(start,end).toDouble()),ink);}
-    }
-    if(hasPrevious)segment(0,size.height/2,previousComplete);
-    if(hasNext)segment(size.height/2,size.height,nextComplete);
+class _JourneyEndpoint extends StatelessWidget {
+  const _JourneyEndpoint({super.key,required this.label,required this.start,required this.complete});
+  final String label;
+  final bool start,complete;
+  @override Widget build(BuildContext context){
+    final theme=Theme.of(context),colors=theme.colorScheme;
+    final accent=complete?const Color(0xFF259E66):colors.primary;
+    final node=Container(width:44,height:44,decoration:BoxDecoration(shape:BoxShape.circle,color:colors.surface,border:Border.all(color:accent.withValues(alpha:.65),width:2)),child:Icon(start?Icons.flag_outlined:complete?Icons.check_rounded:Icons.flag_rounded,color:accent,size:22));
+    final text=Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Text(label,style:theme.textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w700)));
+    return Column(mainAxisSize:MainAxisSize.min,children:start?[text,node]:[node,text]);
   }
-  @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>slot!=old.slot||rtl!=old.rtl||hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||success!=old.success;
 }
-
-class _JourneyOrbit extends CustomPainter {
-  const _JourneyOrbit();
+class _JourneyMapGrid extends CustomPainter{
+  const _JourneyMapGrid(this.color);
+  final Color color;
   @override void paint(Canvas canvas,Size size){
-    final center=size.center(Offset.zero),r=size.width/2;
-    final line=Paint()..color=const Color(0xFF9D82DF)..style=PaintingStyle.stroke..strokeWidth=1.2;
-    canvas.drawCircle(center,r*.82,line);
-    canvas.save();canvas.translate(center.dx,center.dy);canvas.rotate(-.5);
-    canvas.drawOval(Rect.fromCenter(center:Offset.zero,width:r*1.95,height:r*.75),line);canvas.restore();
-    final hex=Path()..moveTo(center.dx,center.dy-r*.58)..lineTo(center.dx+r*.52,center.dy-r*.3)..lineTo(center.dx+r*.52,center.dy+r*.3)..lineTo(center.dx,center.dy+r*.58)..lineTo(center.dx-r*.52,center.dy+r*.3)..lineTo(center.dx-r*.52,center.dy-r*.3)..close();
-    canvas.drawPath(hex,Paint()..shader=const LinearGradient(colors:[Color(0xFF5C24FF),Color(0xFFFF2399)]).createShader(Rect.fromCircle(center:center,radius:r)));
-    final white=Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=1.2;
-    canvas.drawPath(hex,white);
-    canvas.drawPath(Path()..moveTo(center.dx-r*.52,center.dy-r*.3)..lineTo(center.dx,center.dy)..lineTo(center.dx+r*.52,center.dy-r*.3)..moveTo(center.dx,center.dy)..lineTo(center.dx,center.dy+r*.58),white);
-    canvas.drawCircle(Offset(center.dx+r*.8,center.dy-r*.48),4,Paint()..color=const Color(0xFFFF2399));
+    final ink=Paint()..color=color;
+    for(double x=10;x<size.width;x+=20){
+      for(double y=10;y<size.height;y+=20){canvas.drawCircle(Offset(x,y),.8,ink);}
+    }
   }
-  @override bool shouldRepaint(covariant _JourneyOrbit oldDelegate)=>false;
+  @override bool shouldRepaint(covariant _JourneyMapGrid old)=>old.color!=color;
+}
+class _JourneyConnectorPainter extends CustomPainter{
+  const _JourneyConnectorPainter({required this.slot,required this.rtl,required this.alternate,required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,required this.normal,required this.surface,required this.success});
+  final double slot;
+  final bool rtl,alternate,hasPrevious,hasNext,previousComplete,nextComplete;
+  final Color normal,surface,success;
+  @override void paint(Canvas canvas,Size size){
+    final x=(rtl!=alternate)?size.width-slot/2:slot/2;
+    final center=size.width/2,h=size.height;
+    void segment(Path path,bool complete){
+      final ink=Paint()..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..color=(complete?success:normal)..strokeWidth=(complete?4:3);
+      if(complete){canvas.drawPath(path,ink);return;}
+      for(final metric in path.computeMetrics()){
+        for(double d=0;d<metric.length;d+=11){
+          canvas.drawPath(metric.extractPath(d,(d+2).clamp(0.0,metric.length).toDouble()),ink);
+        }
+      }
+    }
+    if(hasPrevious)segment(Path()..moveTo(center,0)..cubicTo(center,h*.15,x,h*.20,x,h*.32),previousComplete);
+    if(hasNext)segment(Path()..moveTo(x,h*.68)..cubicTo(x,h*.80,center,h*.85,center,h),nextComplete);
+  }
+  @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>slot!=old.slot||rtl!=old.rtl||alternate!=old.alternate||hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||surface!=old.surface||success!=old.success;
 }
 
 class _GradeExportActions extends ConsumerStatefulWidget {
@@ -358,7 +408,7 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         title:Column(children:[
           Icon(Icons.explore_outlined,color:Theme.of(dialogContext).colorScheme.primary,size:40),
           const SizedBox(height:8),
-          Text(ar?'رحلتك تستحق التوثيق':'Your journey is worth keeping',textAlign:TextAlign.center),
+          Text(ar?'تحميل تقدمي':'Download my progress',textAlign:TextAlign.center),
         ]),
         children:[
           for(final item in [('pdf',Icons.picture_as_pdf_outlined,'PDF'),('excel',Icons.table_chart_outlined,'Excel'),('print',Icons.print_outlined,ar?'طباعة':'Print')])

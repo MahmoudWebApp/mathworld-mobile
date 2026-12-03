@@ -44,9 +44,9 @@ class StudentShellBinding {
   final ValueChanged<int> onSelected;
 }
 
-List<NavigationDestination> studentNavigationDestinations()=>[
+List<NavigationDestination> studentNavigationDestinations(BuildContext context)=>[
   NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home_rounded),label:'home'.tr()),
-  NavigationDestination(icon:const Icon(Icons.route_outlined),selectedIcon:const Icon(Icons.route),label:'learning_journey'.tr()),
+  NavigationDestination(icon:const Icon(Icons.route_outlined),selectedIcon:const Icon(Icons.route),label:Localizations.localeOf(context).languageCode=='ar'?'رحلتي':'My Journey'),
   NavigationDestination(icon:const Icon(Icons.auto_stories_outlined),selectedIcon:const Icon(Icons.auto_stories_rounded),label:'active_stage_categories'.tr()),
   NavigationDestination(icon:const Icon(Icons.favorite_border_rounded),selectedIcon:const Icon(Icons.favorite_rounded),label:'favorites'.tr()),
   NavigationDestination(icon:const Icon(Icons.settings_outlined),selectedIcon:const Icon(Icons.settings_rounded),label:'settings'.tr()),
@@ -61,7 +61,7 @@ class StudentBrowseNavigation extends ConsumerWidget {
     final controller=ref.read(studentShellNavigationProvider);
     final navigator=Navigator.of(context);
     if(controller.matching(navigator,scope)==null)return const SizedBox.shrink();
-    return AtlasMobileNavigation(selectedIndex:parentIndex,destinations:studentNavigationDestinations(),onSelected:(index){
+    return AtlasMobileNavigation(selectedIndex:parentIndex,destinations:studentNavigationDestinations(context),onSelected:(index){
       if(!context.mounted||ModalRoute.of(context)?.isCurrent!=true||ref.read(studentReadScopeProvider)!=scope)return;
       controller.select(navigator,scope,index);
     });

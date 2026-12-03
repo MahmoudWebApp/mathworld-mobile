@@ -7,6 +7,7 @@ import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
 import '../utils/student_presentation.dart';
+import '../utils/category_grid_layout.dart';
 import 'problem_card.dart';
 import '../models/problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -274,7 +275,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
         else SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverLayoutBuilder(builder:(context,constraints){
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
           final width = constraints.crossAxisExtent;
-          final columns = scale > 1.3 ? 1 : width >= 980 && presentation!=StudentPresentation.early ? 3 : width >= 600 ? 2 : 1;
+          final columns = StageCategoryGridLayout.columns(width + 32, textScale: scale);
           Widget topic(int i) {
             final c = ordered[i], s = stats[trackNumber(ordered[i]['Id'])];
             final locked = s?['IsLocked'];

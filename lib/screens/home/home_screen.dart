@@ -29,7 +29,9 @@ import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
+import '../../widgets/student_math_scene.dart';
 import '../../widgets/atlas_learning_progress.dart';
+import '../../widgets/student_browse_navigation.dart';
 
 /// Show navigation immediately; independent failures must not block the home page.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -200,12 +202,12 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
   @override Widget build(BuildContext context){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
-    return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:Column(children:[
+    return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:0),body:SafeArea(top:false,child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true)),
       Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
-      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
+      data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ الآن':'No challenge yet')):ListView(padding:AppSpacing.studentPage,children:[
         DailyPracticeCard(challenge:challenge,ar:ar,onOpen:_opening?null:(id)=>_open(challenge,id)),
       ]),
     )),
@@ -232,11 +234,11 @@ class DailyPracticeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if(challenge.problems.isNotEmpty)Row(children: [
-            Icon(Icons.today_outlined, color: color),
+            SizedBox.square(dimension:56,child:ColoredBox(color:const Color(0xFF991B1B),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.challenge,accent:const Color(0xFFFECACA),progress:challenge.total>0?challenge.completed/challenge.total:null)))),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(
-              ar ? 'محطات تحديك' : 'Your challenge stations',
-              style: Theme.of(context).textTheme.titleLarge,
+              ar ? 'تقدمك اليوم' : 'Today’s progress',
+              style: Theme.of(context).textTheme.titleMedium,
             )),
             Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
               style: TextStyle(color: color, fontWeight: FontWeight.bold)),
@@ -253,7 +255,7 @@ class DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            ChallengeStationPath(arabic:ar,onCurrent:onOpen!=null&&challenge.problems.any((p)=>!p.isAnswered)?()=>onOpen!(challenge.problems.firstWhere((p)=>!p.isAnswered).id):null,states:[
+            ChallengeStationPath(arabic:ar,states:[
               for(var i=0;i<challenge.problems.length;i++)
                 challenge.problems[i].isAnswered
                   ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
@@ -294,14 +296,7 @@ class DailyPracticeCard extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RichMathText(
-                    text: waiting.getName(ar?'ar':'en'),
-                    isArabic: ar, inline: true, maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  FilledButton.icon(
+                   FilledButton.icon(
                     key: const ValueKey('daily-challenge-primary'),
                     onPressed: onOpen==null?null:() => onOpen!(waiting.id),
                     style: FilledButton.styleFrom(

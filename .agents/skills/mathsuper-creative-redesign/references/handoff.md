@@ -339,3 +339,43 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 27 — test actual daily empty-card language (2026-12-03)
 - Android #1009 run 47151486670: 295 pass / 2 fail; both new empty-card tests failed building DailyPracticeCard at EasyLocalization context.locale null assertion, because test MaterialApp has Flutter localization only. Pass explicit ar from production parent (already reads app locale), use it for bilingual question title and card; no translation or behavior change. Tests assert actual AR/EN action text in addition to original geometry and route checks. Analyzer correction ed70d648 stage 47151833616 and directional 47151833724 passed; other runs pending. Web c76f56e9 full browser 47149459768 passed including exact corrected notebook readiness/counts: cold 1108ms/11 GET, warm 89/0, due 65/1, all 43/0 (local fixture, 500ms observation tail); public hydration did not recur in that run, not proven fixed. New CI pending; no merge/deploy/backend/Aiven/bank edit.
+
+
+## Owner device correction — Flutter bottom navigation label only (2026-12-03)
+- Owner clarified after real Android 1.4.1 build 1012 screenshots: shorten ONLY the Flutter bottom tab from «رحلتي التعليمية» to «رحلتي» for consistent density. Do not change Web, public footer, journey page title, cards, or other copy in this change. Keep five destinations and existing route. Use shared destination factory with actual Flutter locale; English short equivalent My Journey. Existing long translation remains untouched for other surfaces. Add actual shared-factory rendered AR/EN navigation test. Real device acceptance rejected for previous larger UX release; separate category/journey/exam/home corrections require their own scope. Candidate tests pending; no merge or signed APK release without new approval.
+
+
+## Reopened UX — actual device feedback, first corrective batch (2026-12-03)
+- Owner rejected build 1012 screenshots of first-grade home, journey, custom exams, topic cards; daily challenge also in scope. Applies across all grades and ages; one joyful mathematical identity is acceptable if meaningful interaction and detail density fit learner. No coercive competition, pressure or fake rewards. No Web edits in this Flutter-first batch; Web parity remains open. Previous 297 passing tests did not establish visual acceptance.
+- Correct narrow bottom tab test: initial selected journey label remains visible even if fixture translation fallback triggers large-text navigation; verify same destination tap. Footer-only naming remains separate from page title. Prior run 47175380440 failed these two new fixtures; fix rather than waive.
+- Compact topic actions back in one wrapping row, restore titleSmall, normal padding, contrast-aware secondary icons. Keep age-specific labels, 48px primary and independent skills/reset gates. Journey single actual current station instead of duplicate recommendation/sequence cards; preserve published order, direct route and locked/unknown semantics. Compact real progress summary, remove duplicate mastery number; actual different mastery count retained. Standalone journey uses existing scoped bottom bar. Home put direct verified recommended category action first (fallback to existing report), remove redundant journey tool row now present in bottom bar, compact earned badge preview, preserve full collection and activity access. Daily red compact banner and single explicit next action, progress path remains state driven, no next title duplication. Exam compact banner, no decorative setup path, resume-first for confirmed unfinished (exact history row or existing history fallback), optional difficulty details, preserve start parameters and grade thresholds, existing result and certificate actions. No actual physical capture yet. All changed widgets need CI and actual visual review; do not claim finished or release.
+
+- Follow-up: run 47176874641, stage 47176874431 and compatibility 47176874629 failed on three redundant null guards in the newly narrowed exam path; geometry 47176874517 passed. Remove only redundant checks inside the confirmed non-null branch. New CI pending. Owner prioritizes these UX defects only; no unrelated tasks or release.
+
+
+## Owner scope correction — 2026-12-03
+- Only learning journey, custom exams and daily challenge may change. Restore the home and training screen exactly from pre-PR main, including Continue learning -> journey; restore original topic card and badges widget plus original regression. Preserve only the explicitly requested phone two-column category grid correction and existing Flutter bottom label approval. Keep DailyPracticeCard changes in shared home file, preserving actual review count. No unrelated changes or release without approval.
+
+
+## Three-page native math scenes — 2026-12-03
+- Match requested WebGL wireframe forms with native Flutter CustomPainter, scoped to journey/exam/challenge header art only. 700 ms finite entrance, reduced-motion static pose, repaint isolation, same layout and accessible text. No WebView, dependencies, API, navigation, other page, merge or release changes. Existing real progress remains in its existing controls. CI/device review pending.
+
+
+## Owner request: concise learner copy — 2026-12-03
+- Match concise Web wording in the three requested pages only. Home class untouched; retain actual result/review counts, access conditions, buttons, warnings, export and report semantics. Flutter bottom label remains رحلتي. CI and actual device review pending.
+
+
+## Native GPU lighting and touch — 2026-12-03
+- Add Flutter FragmentProgram/GLSL lighting shader for the existing three-page art, with local radial fallback when loading fails. Projected geometry responds to horizontal drag only, double tap resets pose, reduced motion disables entrance and rotation, vertical scroll untouched. Enlarge only these art slots (64/76 dp); shared header default unchanged. No dependency, WebView, API, reward, navigation or other page change. Shader compilation, runtime rendering and physical Android visual review pending.
+
+
+## Data-driven native progress art — 2026-12-03
+- Connect existing native scene ring to real verified completion fractions (grade solved/total, daily answered inventory, exam answered/total for entitled non-abandoned exam). Move the single journey GPU scene into its existing progress panel instead of showing duplicate artwork. No new requests, scores or text. Keep the title header's original route icon; all other screens unchanged. CI and actual-device review pending.
+
+
+## Visual acceptance fixtures — 2026-12-03
+- At af48e773 full Flutter regression job 144570786075: 303 tests passed, including native scene drag and reduced motion; analyzer passed. Signed APK job was skipped on the review PR, not built. Geometry and screenshot workflow 47195072303 passed. Existing expedition captures showed only bare path widgets, not actual banners; update the AR/EN light/dark capture fixture to use the same real JourneyMissionBanner with sample progress. Add state-change/settling test for native progress ring; fix relative test import lint. Fixture evidence is not physical Android shader or complete page acceptance. No production UI change, merge or release in this batch.
+
+
+## Owner correction: native journey map and title preservation — 2026-12-03
+- Keep the original main StudentGridHeader route icon/title unchanged. Move real accuracy and points into internal progress surface, high contrast, no change to Free visibility. Alternate topic worlds along a curved native Canvas path, mirror RTL, keep completed segments honest, preserve one actual navigation target per accessible station. Visual fixture checks alternating world centers and captures top summary. CI and visual inspection pending; no merge/release.
