@@ -32,16 +32,6 @@ void main(){
     expect(canOpenTrackStation(detail,progress(),9,1,3),isFalse);
     expect(canOpenTrackStation(null,progress(),9,1,2),isFalse);
   });
-  test('learning goals and example titles never mix stations',(){
-    final detail=<String,dynamic>{
-      'Skills':[{'Id':10,'CategoryId':1},{'Id':11,'CategoryId':2}],
-      'Examples':[{'Id':20,'CategoryId':2},{'Id':21,'CategoryId':1}],
-    };
-    expect(publishedStationRows(detail,'Skills',1).single['Id'],10);
-    expect(publishedStationRows(detail,'Examples',1).single['Id'],21);
-    expect(publishedStationRows(detail,'Skills',3),isEmpty);
-    expect(publishedStationRows({},'Examples',1),isEmpty);
-  });
   test('disabled or empty tracks preserve legacy catalog',(){
     expect(TrackCatalog.fromJson({'Enabled':false,'Items':[]}).enabled,isFalse);
     final catalog=TrackCatalog.fromJson({'Enabled':true,'Items':[{'Id':1,'ProblemsCount':0},{'Id':2,'ProblemsCount':3}]});

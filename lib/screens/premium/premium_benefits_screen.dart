@@ -43,11 +43,7 @@ class _PremiumBenefitsScreenState
     final examsEnabled=ref.watch(customExamAvailabilityProvider).valueOrNull==true;
 
     return Scaffold(
-      appBar: AppBar(title: Text(
-        premium
-            ? (ar ? 'مميزات حسابي' : 'My account benefits')
-            : (ar ? 'ترقية الحساب' : 'Upgrade account'),
-      )),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
           child: ListView(
@@ -73,7 +69,7 @@ class _PremiumBenefitsScreenState
                   onPressed: () => Navigator.pushNamed(
                     context, AppRoutes.premiumReport,
                   ),
-                  icon: const Icon(Icons.analytics_outlined),
+                  icon: const Icon(Icons.route_outlined),
                   label: Text(ar ? 'تقدم رحلتك' : 'Your journey progress'),
                 ),
                 const SizedBox(height: AppSpacing.sm),

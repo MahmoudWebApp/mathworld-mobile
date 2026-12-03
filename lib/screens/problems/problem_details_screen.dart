@@ -189,15 +189,18 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
             ),
           ),
         ),
-        title: Text(
-        loadedProblem?.stageName.isNotEmpty == true
-            ? loadedProblem!.stageName : 'problem_details'.tr(),
-        style: loadedProblem == null ? null : TextStyle(
-          color: AppColors.stageForIdentity(
-            loadedProblem.stageId, loadedProblem.stageName),
-          fontWeight: FontWeight.w800,
+        // Keep the destination title absent until its stage is known; never
+        // flash the legacy generic title before the actual stage heading.
+        title: loadedProblem == null ? null : Text(
+          loadedProblem.stageName.isNotEmpty
+              ? loadedProblem.stageName : 'problem_details'.tr(),
+          style: TextStyle(
+            color: AppColors.stageForIdentity(
+              loadedProblem.stageId, loadedProblem.stageName),
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      )),
+      ),
       body: SafeArea(
         top: false,
         child: state.problem.when(

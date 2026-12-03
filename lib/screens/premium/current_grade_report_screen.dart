@@ -86,6 +86,12 @@ class CurrentGradeReportBody extends StatelessWidget {
   String percent(Object? v)=>v is num?'${v.toStringAsFixed(1)}%':'—';
   @override Widget build(BuildContext context){
     final theme=Theme.of(context), colors=theme.colorScheme;
+    // Match the square MathSuper CTA in the Web journey without changing routes.
+    final journeyAction=FilledButton.styleFrom(
+      minimumSize:const Size(0,48),
+      shape:const RoundedRectangleBorder(),
+      // Keep the inherited label font (including Arabic glyphs).
+    );
     final track=report['Track'] is Map?Map<String,dynamic>.from(report['Track'] as Map):<String,dynamic>{};
     final categories=trackRows(report['Categories']);
     final solved=trackNumber(report['Solved']),total=trackNumber(report['ProblemsCount']);
@@ -137,7 +143,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           Text(ar?'خطوتك التالية':'Your next step',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
           Text(trackText(next,'Name',ar)),
           Text(resumed!=null?(ar?'استكمل تدريباً بدأته ولم تنهَه بعد.':'Resume practice you have already started.'):(ar?'ابدأ أول محطة متاحة حسب ترتيب الفئات المنشورة.':'Start the first available station in the published topic order.'),style:theme.textTheme.bodySmall),
-          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
+          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),style:journeyAction,onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
         ])),
         if(sequenceNext!=null&&trackNumber(sequenceNext['CategoryId'])!=nextId&&openStation(sequenceNext)!=null)...[
           const SizedBox(height:8),
@@ -148,7 +154,7 @@ class CurrentGradeReportBody extends StatelessWidget {
             TextButton(onPressed:openStation(sequenceNext),child:Text(ar?'استكشف المحطة':'Explore station')),
           ])),
         ],
-        if(categories.isNotEmpty)CustomPaint(painter:const JourneyAtlasPainter(),child:Padding(padding:const EdgeInsets.symmetric(vertical:18),child:Column(children:[
+        if(categories.isNotEmpty)Column(children:[
         for(final entry in categories.asMap().entries)
           _JourneyStation(
             category:entry.value,ar:ar,index:entry.key,
@@ -158,7 +164,7 @@ class CurrentGradeReportBody extends StatelessWidget {
             previousComplete:entry.key>0&&completed(entry.value)&&completed(categories[entry.key-1]),
             nextComplete:entry.key<categories.length-1&&completed(entry.value)&&completed(categories[entry.key+1]),
           ),
-        ]))),
+        ]),
         const SizedBox(height:16),
         Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
           if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
@@ -170,7 +176,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           const SizedBox(height:6),
           Text(ar?'تصفح الفئات المتاحة في صفك.':'Browse the available topics in your grade.'),
           const SizedBox(height:12),
-          FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'الفئات التعليمية':'Learning topics')),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
+          FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
         ])),
         if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(ar?'التحليلات المتقدمة وتحميل التقدم من مزايا Premium':'Advanced analytics and progress downloads are Premium features'),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account'))])),
         ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
@@ -197,102 +203,85 @@ class _JourneyMetric extends StatelessWidget {
   ]);
 }
 
-/// A station owns the two halves of its connector so translated labels and
-/// dynamic text size can change height without disconnecting the route.
-class _JourneyStation extends StatelessWidget {
+/// Each station is an actual route target with a data-driven progress dial.
+/// The rail follows logical start in both directions and adapts to text height.
+class _JourneyStation extends StatefulWidget {
   const _JourneyStation({required this.category,required this.ar,required this.index,required this.current,
     required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,this.onOpen});
   final Map<String,dynamic> category;
   final bool ar,current,hasPrevious,hasNext,previousComplete,nextComplete;
   final int index;
   final VoidCallback? onOpen;
+  @override State<_JourneyStation> createState()=>_JourneyStationState();
+}
+class _JourneyStationState extends State<_JourneyStation>{
+  bool _pressed=false;
   @override Widget build(BuildContext context){
-    final theme=Theme.of(context);
+    final theme=Theme.of(context), colors=theme.colorScheme;
+    final category=widget.category, ar=widget.ar, current=widget.current, onOpen=widget.onOpen;
     final solved=trackNumber(category['Solved']),total=trackNumber(category['ProblemsCount']);
     final started=solved>0||trackNumber(category['Attempts'])>0;
     final done=total>0&&solved>=total;
     final locked=category['IsLocked']==true;
     final unknown=category['AccessVerified']==false;
-    const muted=Color(0xFFD0C0E8);
-    final color=current?const Color(0xFFFF9BD0):const Color(0xFFC4A8FF);
+    final dark=theme.brightness==Brightness.dark;
+    final color=locked||unknown?colors.onSurfaceVariant:done?(dark?const Color(0xFF4ADE80):const Color(0xFF16803C)):current?(dark?const Color(0xFFFF9BD0):const Color(0xFFB82079)):colors.primary;
     return LayoutBuilder(builder:(context,constraints){
       final wide=constraints.maxWidth>=600;
+      final slot=wide?132.0:88.0;
       final rtl=Directionality.of(context)==ui.TextDirection.rtl;
-      final fraction=wide ? .5 : .7;
-      final align=index.isEven?AlignmentDirectional.centerStart:AlignmentDirectional.centerEnd;
-      final content=Column(mainAxisSize:MainAxisSize.min,children:[
-            ConstrainedBox(constraints:BoxConstraints(maxWidth:wide?216:172),child:JourneyWorld(
-              key:ValueKey('world-art-${trackNumber(category['CategoryId'])}'),categoryId:trackNumber(category['CategoryId']),current:current,complete:done,locked:locked,
-              progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,
-            )),
-            ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:DecoratedBox(
-              decoration:const BoxDecoration(gradient:RadialGradient(radius:.78,colors:[Color(0xFF1B1230),Color(0xE81B1230),Color(0x001B1230)],stops:[.26,.53,1])),
-              child:Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:3),child:Column(children:[
-                Text((ar?'محطة ':'Station ')+(index+1).toString().padLeft(2,'0'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
-                const SizedBox(height:4),
-                Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800,shadows:const [Shadow(color:Color(0xFF140B26),blurRadius:5,offset:Offset(0,2))])),
-                Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:muted)),
-                const SizedBox(height:4),
-                Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
-                if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total)
-                  Text((ar?'مسائل مسجلة كمتقنة: ':'Problems recorded as mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:muted)),
-                if(onOpen!=null)...[
-                  const SizedBox(height:2),
-                  Container(
-                    constraints:const BoxConstraints(minHeight:44),
-                    padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
-                    decoration:current?BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF5C24FF),Color(0xFFBC237C)]),border:Border.all(color:const Color(0xFFF6B8EB))):null,
-                    child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'),textAlign:TextAlign.center,
-                      style:TextStyle(color:current?Colors.white:const Color(0xFFE5CCFF),fontWeight:FontWeight.w700,decoration:current?null:TextDecoration.underline,decorationColor:const Color(0xFFE5CCFF))),
-                  ),
-                ],
-              ])),
-            )),
-          ]);
-      final entry=onOpen==null?content:Semantics(
-        button:true,
-        child:Material(type:MaterialType.transparency,child:InkWell(
-          key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),
-          onTap:onOpen,focusColor:const Color(0x33FF9BD0),hoverColor:const Color(0x16FF9BD0),splashColor:const Color(0x33FF9BD0),child:content,
+      final content=Row(children:[
+        SizedBox(width:slot,child:Center(child:SizedBox(width:wide?104:78,child:JourneyWorld(
+          key:ValueKey('world-art-${trackNumber(category['CategoryId'])}'),categoryId:trackNumber(category['CategoryId']),current:current,complete:done,locked:locked,
+          progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,pressed:_pressed,
+        )))),
+        Expanded(child:Container(
+          padding:const EdgeInsetsDirectional.fromSTEB(10,12,6,12),
+          decoration:BoxDecoration(
+            color:current?color.withValues(alpha:.06):null,
+            border:BorderDirectional(start:current?BorderSide(color:color,width:2):BorderSide.none,bottom:widget.hasNext?BorderSide(color:colors.outlineVariant):BorderSide.none),
+          ),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+            Text((ar?'محطة ':'Station ')+(widget.index+1).toString().padLeft(2,'0'),style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
+            const SizedBox(height:3),
+            Text(trackText(category,'Name',ar),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+            Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+            const SizedBox(height:4),
+            Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
+            if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total)
+              Text((ar?'مسائل مسجلة كمتقنة: ':'Problems recorded as mastered: ')+trackNumber(category['Mastered']).toString(),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+            if(onOpen!=null)Padding(padding:const EdgeInsets.only(top:6),child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'),style:TextStyle(color:colors.primary,fontWeight:FontWeight.w700,decoration:TextDecoration.underline,decorationColor:colors.primary))),
+          ]),
         )),
-      );
-      return CustomPaint(
-        key:ValueKey('journey-station-$index'),
-        painter:_JourneyConnectorPainter(index:index,wide:wide,rtl:rtl,hasPrevious:hasPrevious,hasNext:hasNext,
-          previousComplete:previousComplete,nextComplete:nextComplete,normal:const Color(0x8CBB8BFF),success:const Color(0xFF4ADE80)),
-        child:ConstrainedBox(constraints:BoxConstraints(minHeight:wide?232:210),child:Padding(
-          padding:const EdgeInsets.symmetric(vertical:6),
-          child:Align(alignment:align,child:FractionallySizedBox(widthFactor:fraction,child:entry)),
-        )),
+      ]);
+      final entry=onOpen==null?content:Semantics(button:true,child:Material(type:MaterialType.transparency,child:InkWell(
+        key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),onTap:onOpen,
+        onHighlightChanged:(value){if(mounted&&_pressed!=value)setState(()=>_pressed=value);},
+        focusColor:color.withValues(alpha:.10),hoverColor:color.withValues(alpha:.06),splashColor:color.withValues(alpha:.12),child:content,
+      )));
+      return CustomPaint(key:ValueKey('journey-station-${widget.index}'),
+        painter:_JourneyConnectorPainter(slot:slot,rtl:rtl,hasPrevious:widget.hasPrevious,hasNext:widget.hasNext,previousComplete:widget.previousComplete,nextComplete:widget.nextComplete,normal:colors.outlineVariant,success:dark?const Color(0xFF4ADE80):const Color(0xFF16803C)),
+        child:ConstrainedBox(constraints:const BoxConstraints(minHeight:100),child:entry),
       );
     });
   }
 }
-class _JourneyConnectorPainter extends CustomPainter {
-  const _JourneyConnectorPainter({required this.index,required this.wide,required this.rtl,required this.hasPrevious,
-    required this.hasNext,required this.previousComplete,required this.nextComplete,required this.normal,required this.success});
-  final int index;
-  final bool wide,rtl,hasPrevious,hasNext,previousComplete,nextComplete;
+class _JourneyConnectorPainter extends CustomPainter{
+  const _JourneyConnectorPainter({required this.slot,required this.rtl,required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,required this.normal,required this.success});
+  final double slot;
+  final bool rtl,hasPrevious,hasNext,previousComplete,nextComplete;
   final Color normal,success;
   @override void paint(Canvas canvas,Size size){
-    final h=size.height;
-    double mirror(double x)=>rtl?size.width-x:x;
-    final middle=size.width*.5;
-    final x=mirror(size.width*(wide?(index.isEven ? .25 : .75):(index.isEven ? .35 : .65)));
-    void segment(Path path,bool complete){
-      final ink=Paint()..color=(complete?success:normal)..style=PaintingStyle.stroke..strokeWidth=(complete?2.5:3)..strokeCap=StrokeCap.round;
-      if(complete){canvas.drawPath(path,ink);return;}
-      for(final metric in path.computeMetrics()){
-        for(var offset=0.0;offset<metric.length;offset+=13){
-          canvas.drawPath(metric.extractPath(offset,(offset+3).clamp(0.0,metric.length).toDouble()),ink);
-        }
-      }
+    final x=rtl?size.width-slot/2:slot/2;
+    void segment(double start,double end,bool complete){
+      final ink=Paint()..color=(complete?success:normal)..strokeWidth=2..strokeCap=StrokeCap.round;
+      if(complete){canvas.drawLine(Offset(x,start),Offset(x,end),ink);return;}
+      for(double y=start;y<end;y+=8){canvas.drawLine(Offset(x,y),Offset(x,(y+4).clamp(start,end).toDouble()),ink);}
     }
-    if(hasPrevious)segment(Path()..moveTo(middle,0)..cubicTo(middle,h*.10,x,h*.18,x,h*.35),previousComplete);
-    if(hasNext)segment(Path()..moveTo(x,h*.35)..cubicTo(x,h*.70,middle,h*.82,middle,h),nextComplete);
+    if(hasPrevious)segment(0,size.height/2,previousComplete);
+    if(hasNext)segment(size.height/2,size.height,nextComplete);
   }
-  @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>index!=old.index||wide!=old.wide||rtl!=old.rtl||
-    hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||success!=old.success;
+  @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>slot!=old.slot||rtl!=old.rtl||hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||success!=old.success;
 }
 
 class _JourneyOrbit extends CustomPainter {

@@ -320,16 +320,21 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
       );
     }
 
+    final ar=context.locale.languageCode=='ar';
+    Widget topicsPending(Widget body)=>Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'الفئات':'Topics',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined)),
+      Expanded(child:body),
+    ]);
     final trackCatalog = ref.watch(publishedTracksProvider(stageId));
     // Fetch the signed-in student's selection in parallel with the public catalog.
     ref.watch(trackSelectionProvider.select((state)=>state.isLoading));
     // An explicit disabled/legacy API response preserves existing stage UI.
     // A temporary failure must not silently switch a selected track to a stage.
     if (trackCatalog.isLoading && !trackCatalog.hasValue) {
-      return AppContentSkeleton(cards:true,title:context.locale.languageCode=='ar'?'الفئات التعليمية':'Learning topics');
+      return topicsPending(const AppContentSkeleton(cards:true));
     }
     if (trackCatalog.hasError && !trackCatalog.hasValue) {
-      return AppErrorView(onRetry: () => ref.invalidate(publishedTracksProvider(stageId)));
+      return topicsPending(AppErrorView(onRetry: () => ref.invalidate(publishedTracksProvider(stageId))));
     }
     final catalog = trackCatalog.valueOrNull;
     if (catalog != null && catalog.enabled && catalog.items.isNotEmpty) {
@@ -337,7 +342,7 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
     }
 
     return ref.watch(stagesProvider).when(
-      loading: () => AppContentSkeleton(cards:true,count:4,title:context.locale.languageCode=='ar'?'الفئات التعليمية':'Learning topics'),
+      loading: () => topicsPending(const AppContentSkeleton(cards:true,count:4)),
       error: (error, _) => AppErrorView(
         message: localizedErrorMessage(error),
         onRetry: () => ref.invalidate(stagesProvider),

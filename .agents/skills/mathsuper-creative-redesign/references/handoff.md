@@ -191,3 +191,26 @@ Baseline main 635b4081f7e0e34851812a5367e6f11f4d36e97e, pubspec 1.4.0+862. Recor
 ### XP09 compilation correction / Web counterpart (2026-12-02)
 - 78ebecb2 CI failed in main/geometry/stage/compatibility because leaderboard TextDirection.ltr resolved to intl rather than Flutter (227 tests passed, four test files failed to compile). Fixed via explicit dart:ui alias ee2b4a7b, retaining RTL behavior and all tests. Stage analyze 46913883738, geometry/analyze 46913884531, directional 46913883315 now passed; main 46913883375 and debug 46913883543 running at observation. Signed APK not produced.
 - Owner continuation after notified Web scope interpreted as implementation-only approval. Web #173 now has compact headings/collections, confirmations, certificate/result actions and shared celebration geometry, note frequencies and success points. Web baseline build/stage passed, current browser checks pending. Default sound policy still differs (Web off, Flutter candidate on); document rather than change without decision. No release, Backend, Aiven or bank edits.
+
+
+## SX correction batch 1 — 2026-12-03
+Active plan: student-experience-correction-20261203.md. SX02 removed unrequested _StationLearningGuide sheet and its guide-only helper/test/import; retained track access, selected account checks, list, search, filter, pagination, next problem and retry. Existing restart and fail-closed tests preserved. CI pending; physical acceptance and SX01 full navigation reproduction still open. SX03–06 pending mobile verification. No production or Backend/Aiven/bank changes.
+
+
+### SX01-A — Flutter category and track practice title continuity
+Use the same existing geometric Topics header during catalog/stage loading; unresolved selected track displays Topics instead of the actual grade chooser until selection is known (explicit selection-only route retains its title). TrackPracticeScreen reuses the known route category title/header and MathBackground during the existing access verification/loading/error states; no problem data or actions exposed before access gate. Actual category/grade transitions beyond this scope and widget/device validation remain open. No API or release changes.
+
+### SX01-B — Flutter problem and benefits heading continuity
+Removed generic problem-details AppBar title while signed-in problem metadata is unresolved; retain final stage heading and its color, legitimate empty-stage fallback, back navigation, and all problem/access states. Removed duplicate legacy AppBar title on membership page (canonical StudentGridHeader retained, account-specific copy and action unchanged). No claims of physical-device acceptance. Latest CI pending; further title-transition tests required.
+
+### SX03-A — Flutter journey candidate
+Native compact logical-start rail and actual hexagonal progress dials replace static dark illustrated map and oversized alternating stations. Each available station remains the real direct navigation target, with native InkWell feedback and finite scale/progress animations, disabled by reduced motion. Existing access, recommendation, metrics, ordering and content preserved. Added fixture assertions for actual topic progress/current/locked state, retained artwork tap navigation. Old painter and landscape code removed. CI and visual/device acceptance pending, no release.
+
+### SX04–05-A Flutter
+Replace scenic expedition widgets in daily and exam path with native connected hexagonal nodes. Daily current node invokes the existing onOpen continuation only; past/future nodes remain noninteractive. Exam phase reflects actual answered fraction without showing correctness or introducing navigation. Practice guided flow retains existing behavior and horizontal scrolling. Tests added for current-only tap and exam progress. Previous SX03 analyze/geometry/main CI passed; debug compatibility failed fetching Kotlin dependencies from Maven Central HTTP 429 (job 144229486486), not a proven runtime issue; no dependency/signing changes. New CI/device visual acceptance pending. No release.
+
+### SX04–05-A correction
+CI reported Dart syntax error in ExamJourneyPath's nested Center/ExcludeSemantics (jobs 144233137478, 144233138416, 144233138049). Corrected the extra closing parenthesis, with expanded indentation. New CI required; prior Maven 429 is separate from this actual source defect. No release.
+
+### SX06 — mobile journey entry icon parity
+MainShell destination and AR/EN translations already used route/learning_journey. Changed only Home and Settings journey entry icons and membership journey shortcut to Icons.route_outlined; preserve labels, actions, colors and routes. Web account menu and sidebar verified both use Route and الرحلة التعليمية canonical first-person title. No new functionality.
