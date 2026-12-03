@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
+import '../../widgets/student_browse_navigation.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
@@ -30,6 +31,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
 
     return Scaffold(
       appBar: AppBar(),
+      bottomNavigationBar: const StudentBrowseNavigation(parentIndex:1),
       body: SafeArea(
           top: false,
           child: Column(
@@ -37,6 +39,15 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
                 child: StudentGridHeader(title:'error_notebook'.tr(),color:const Color(0xFF78350F),accent:const Color(0xFFFED7AA),icon:Icons.auto_stories_outlined),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                child: NotebookReviewFilter(
+                  ar:context.locale.languageCode=='ar',
+                  selected:state.dueOnly,
+                  dueCount:state.problems.hasValue?state.dueCount:null,
+                  onSelected:notifier.setDueOnly,
+                ),
               ),
               Expanded(
                 child: state.problems.when(
@@ -46,49 +57,9 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                     message: localizedErrorMessage(error),
                     onRetry: notifier.load,
                   ),
-                  data: (problems) {
-                    final dueCount=state.dueCount;
-                    final visible=problems;
-                    final hasFilter=state.dueOnly;
-
-                    return Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md,
-                          ),
-                          child: MobilePanel(padding:const EdgeInsets.all(8),
-                            child: Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.sm,
-                              children: [
-                                FilterChip(
-                                  selected: state.dueOnly,
-                                  onSelected: notifier.setDueOnly,
-                                  label: Text(context.locale.languageCode == 'ar'
-                                      ? 'المراجعة المستحقة ($dueCount)'
-                                      : 'Due for review ($dueCount)'),
-                                  avatar: const Icon(Icons.event_repeat_rounded,
-                                      size: 17),
-                                ),
-                                if (hasFilter)
-                                  TextButton(
-                                    onPressed: () => notifier.setDueOnly(false),
-                                    child: Text(context.locale.languageCode == 'ar'
-                                        ? 'إلغاء التصفية' : 'Clear filters'),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Expanded(child: _buildNotebookList(
-                          context, visible, hasFilter, notifier,
-                          state.page,state.totalPages,
-                        )),
-                      ],
-                    );
-                  },
+                  data: (problems) => _buildNotebookList(
+                    context,problems,state.dueOnly,notifier,state.page,state.totalPages,
+                  ),
                 ),
               ),
             ],
@@ -164,6 +135,23 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
   }
 }
 
+/// Keep the filter controls in place during loading, failure and empty states.
+/// A pending count is unknown, not zero; filtering never changes account scope.
+class NotebookReviewFilter extends StatelessWidget {
+  const NotebookReviewFilter({super.key,required this.ar,required this.selected,required this.dueCount,required this.onSelected});
+  final bool ar,selected;
+  final int? dueCount;
+  final ValueChanged<bool> onSelected;
+  @override Widget build(BuildContext context)=>MobilePanel(padding:const EdgeInsets.all(8),
+    child:Wrap(crossAxisAlignment:WrapCrossAlignment.center,spacing:AppSpacing.sm,runSpacing:AppSpacing.sm,children:[
+      FilterChip(selected:selected,onSelected:onSelected,
+        label:Text(ar?'المراجعة المستحقة (${dueCount??'—'})':'Due for review (${dueCount??'—'})'),
+        avatar:const Icon(Icons.event_repeat_rounded,size:17)),
+      if(selected)TextButton(onPressed:()=>onSelected(false),child:Text(ar?'إلغاء التصفية':'Clear filters')),
+    ]),
+  );
+}
+
 class _ErrorNotebookCard extends StatelessWidget {
   final ErrorNotebookProblem problem;
   final VoidCallback onOpen;
@@ -218,11 +206,6 @@ class _ErrorNotebookCard extends StatelessWidget {
             runSpacing: AppSpacing.sm,
             children: [
               _NotebookPill(
-                icon: Icons.school_outlined,
-                label: problem.stageName,
-                color: AppColors.primary,
-              ),
-              _NotebookPill(
                 icon: Icons.category_outlined,
                 label: problem.categoryName,
                 color: AppColors.cyan,
@@ -271,6 +254,7 @@ class _ErrorNotebookCard extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.tonalIcon(
               onPressed: onOpen,
+              style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder()),
               icon: const Icon(Icons.model_training_rounded),
               label: Text('train_again'.tr()),
             ),

@@ -214,3 +214,128 @@ CI reported Dart syntax error in ExamJourneyPath's nested Center/ExcludeSemantic
 
 ### SX06 — mobile journey entry icon parity
 MainShell destination and AR/EN translations already used route/learning_journey. Changed only Home and Settings journey entry icons and membership journey shortcut to Icons.route_outlined; preserve labels, actions, colors and routes. Web account menu and sidebar verified both use Route and الرحلة التعليمية canonical first-person title. No new functionality.
+
+## Adaptive UX batch 1 — 2026-12-03
+Owner requested usability from age 7 through university, reduced copy, one stage/grade entry and identical Web/Flutter scope. Read adaptive-student-ux-20261203.md first. UX05 initial Flutter change e6e5b4c removes duplicate progress bar and technical UTC text, shortens banner, replaces ambiguous ListTile with full-width square red CTA, switches from Start to Continue once completed > 0, preserves actual station states and existing next-unanswered loop. CI and real-device visual acceptance pending. UX03 audit: Settings has two stage/grade rows; LearningStageScreen._save currently navigates home without mutation when selected stage unchanged. Do not delete grade entry until same-stage grade selection remains reachable and existing onboarding, published track, persistence, failure/cancel and access rules are verified. Next: review current CI and visual evidence, then verify the complete stage/grade flow before consolidation. No new backend/API/database/bank work, merge or production release. No age-specific profile yet; shared concise baseline only.
+
+
+## Adaptive UX batch 2 — UX08 runtime version (2026-12-03)
+- Incoming HEAD bd3c201d: stage analyze 47119797453, Android regression 47119797574 and geometry 47119797469 succeeded; debug compatibility 47119797431 in progress at observation. Existing grade-selection implementation still needs targeted behavioral tests; old settings entry retained deliberately.
+- Settings read obsolete AppConstants.appVersion (1.3.0). Reuse already installed package_info_plus via Riverpod FutureProvider to display actual version/build (e.g. 1.4.1 (983)), omit subtitle when metadata unavailable rather than invent a value. Added format regression in account_settings_contract_test.dart. No version bump, dependency or release change. Tests authored, new CI and device evidence pending.
+- Owner continuation: UX01–10 active, all recording notes remain open until evidence: header continuity including problem detail, duplicate selection title, old circular loaders, favorites infinity/04 meaning, dark View contrast, geometric controls, excessive copy, warm/cold network and cache, bottom navigation continuity except focused solving, actual package version, direct practice and solution flow; 320/390/430/768, AR/EN, light/dark, large text, free/premium, empty/error, reduced motion and accessibility. Preserve existing onboarding and data. Web-only compact journey label is separate. No merge, release, Backend, Aiven, bank or API changes.
+- Next: verify package label CI; UX03 fixture for same/new stage, empty/disabled catalog, back/cancel and request failure, verify response identity before removing duplicate setting. UX04 measurements and UX02/06/07 remain pending.
+
+
+## Adaptive UX batch 3 — UX03 Flutter selection contract (2026-12-03)
+- Incoming 0d6328e6: stage analyze 47120816266, main Android 47120816265 and geometry/analyze 47120816134 passed; compatibility 47120816206 still running at observation. Actual installed version display awaits physical-device check.
+- Reuse existing learning track provider to centralize the small published-selection API transaction, reject unknown/empty/disabled or explicitly cross-stage track before write, verify returned TrackId and StageId, require authenticated student, and avoid navigation with stale profile stage. Same-stage selection still calls the same API. Block route back while grade write is pending, retain pre-selection cancel, and show current-grade marker only for matching stage. Legacy stage-only flow remains. No API/server contract change or additional network request.
+- Four contract tests added to learning_tracks_contract_test.dart (mode distinction, exact same/new-stage PUT, no write on invalid catalog, wrong response/network failure). Tests authored, CI pending. These are isolated contract tests, not full widget route or physical-device acceptance. Do not remove duplicate Settings grade entry until targeted navigation test proves replacement. Server may accept a write before profile refresh failure; no rollback claim. Next: verify current CI, exercise actual widget route/back/error and profile refresh, then consolidate settings and check Web fixture results. No merge/deploy/signed APK/Backend/Aiven/bank edits.
+
+
+## Adaptive UX batch 4 — UX03 actual Flutter navigation fixtures (2026-12-03)
+- Incoming cbaa9efc stage analyze 47122108811 passed; main 47122108893, compatibility 47122108927 and geometry 47122108930 running at observation. New isolated widget route suite drives real LearningStageScreen and LearningTrackWorkspace with fake catalog/auth/API, same/new grade, Cancel and AppBar back, empty, legacy, failed catalog, mismatched and rejected saves; checks exact writes, one grade heading, no navigation on errors and preserved identity/plan on success. Use framework locale for these selection widgets (matches MaterialApp locale); do not change app language preference. Guard against navigating or starting a stage write after leaving the stage route during catalog load. Nine widget cases authored; results and screenshots not yet verified. Retain the old settings entry until tests demonstrate the replacement. No Backend/Aiven/bank/API changes or release.
+
+
+## Adaptive UX batch 5 — UX03 failed legacy fixture diagnosis (2026-12-03)
+- HEAD caaf337e: Android regression 47122483327 / job 144309876524 returned 261 passed, 1 failed. Same stage, different stage, cancel, back, empty, network, mismatch and rejected widget cases passed (8/9); legacy failed because HOME FIXTURE did not appear; UI showed localized unexpected_error. Original exception was swallowed by UI, root cause not yet established. Geometry 47122483264 and stage analyze 47122483728 passed; debug compatibility 47122483300 pending. No signed APK (job skipped).
+- Add test-only observation of the original AuthNotifier.chooseLearningStage exception/stack and assert actual legacy write and profile scope before navigation assertion. No production behavior changed, no test weakened. Do not remove old settings grade entry before legacy gate passes. Continue with new CI log and targeted correction, not a speculative provider refactor. No release or Backend/Aiven/bank/API changes.
+
+
+## Adaptive UX batch 6 — UX03 Riverpod circular invalidation fix (2026-12-03)
+- HEAD 1d3f79a6 Android regression run 47123180744 / job 144312343751 confirmed CircularDependencyError from AuthNotifier.chooseLearningStage at auth_provider.dart:332 (dashboardProvider watches authProvider). The legacy PUT itself succeeded, but invalidation threw before navigation; not an API or fixture failure. Stage analyze 47123174460 and geometry 47123174558 passed.
+- Fix all 56 occurrences of the same invalidation pattern within AuthNotifier (stage changes, profile refresh, session reset): use the owning Riverpod container for imperative invalidation, preserving every existing cache target, timing and account boundary. No cache invalidation removed, no auth bypass, no changes to API. Existing real widget legacy regression remains unchanged. Await full CI before removing duplicate settings entry. No merge/deploy/signed release.
+
+
+## Adaptive UX batch 7 — UX03 unified Flutter settings entry (2026-12-03)
+- Verified exact previous HEAD 0f609c36: Android regression 47123796433 / job 144314570722 reports 262 passed, zero failed, all nine actual selection scenarios including legacy. Stage analyze 47123795983 and geometry 47123796031 succeeded. Signed APK job 144316073120 skipped. Compatibility 47123796100 pending at observation.
+- Now remove duplicate direct grade row and its unused imports from settings. Single Stage and grade / المرحلة والصف entry preserves current stage subtitle and opens the existing LearningStageScreen; same-stage selection remains supported. Use extracted small settings row in actual navigation fixtures so all nine cases now start by tapping that entry, not by opening the stage screen directly. Stage route heading matches the settings entry; registration heading unchanged. Await fresh full CI and physical acceptance; no other settings changes. No merge/deploy/release/API/Backend/Aiven/bank edits.
+
+
+## Adaptive UX batch 8 — UX02 Flutter topic presentation (2026-12-03)
+- Incoming 756f9938 stage analyze 47124625937 passed; full regression 47124627472, geometry 47124625938 and compatibility 47124627659 pending at observation. Do not equate previous 262/262 with latest settings change.
+- Mirror Web published grade metadata: grade-1..3 early, 4..6 discovery, 7..12 independent; course in university stage 4 professional; unknown standard. No age input, new endpoint, inferred age, or access change. Early topic cards: larger title, max two columns, full-width 48px filled square Practise action, existing skill and reset actions retained. Professional: slightly tighter card spacing. Other profiles currently retain shared readable baseline; further UX02 journey/solve work pending. Two regression tests authored for profile mapping and early action/skills/locked/unknown access. Await CI and device visual evidence. No merge/deploy/signed APK/Backend/Aiven/bank/API modifications.
+
+
+## Adaptive UX batch 9 — UX02 journey presentation and UX03 verification (2026-12-03)
+- Previous unified settings HEAD 756f9938 Android regression 47124627472, stage analyze 47124625937 and geometry 47124625938 succeeded. Topic presentation HEAD af3d5d31 stage analyze 47125347020, geometry 47125347141 and Android regression 47125347068 passed; compatibility pending. No signed APK authorized.
+- Reuse already watched track selection for the matching grade report only, verifying StageId/TrackId and nested track IDs. Missing metadata/basic stays standard, no extra endpoint. Early: concise encouragement, Topics, direct Practise label, no duplicate explanation. Independent/professional: concise progress headline, smaller orbit. Discovery retains exploration. Remove redundant Explore more action when direct next practice exists, matching Web. Actual counts, routes, exports, access and disclosure remain. Add scope and actual widget regression tests. Latest CI and real device verification pending. No merge/deploy/API/Backend/Aiven/bank changes.
+
+
+## Adaptive UX batch 10 — UX07 Flutter solve and persistent continuation (2026-12-03)
+- Previous exact HEAD c7681529 stage analyze 47126176053, geometry 47126176285, Android test regression 47126176039, debug compatibility 47126175945 all passed. Latest change pending CI.
+- Real problem title visible as semantic heading, early profile bigger question and answer padding, direct Check my answer label. Reuse scoped presentation metadata from already verified practice selection, never an extra request; mismatched/absent scope and daily challenge use standard. Add inline continuation after correct confirmed result and dialog dismissal, including next loading/error/exhausted states and daily continuation. Existing hints, result modal, reward, retry, timing, exports and server ordering unchanged. Tests added for scope matching and continuation states. No API/Backend/Aiven/bank changes, no merge/deploy/signed APK.
+
+
+## Adaptive UX batch 11 — confirmed solve regression and continuation guard (2026-12-03)
+- HEAD 1463a04d Android regression 47131701758 succeeded: 268 tests, including all six student presentation tests; stage analyze and geometry succeeded, debug compatibility pending. Signed APK skipped.
+- Prevent repeated navigation from double tap or timer plus tap; reject stale routes and stale student scope, and re-check current next-track response instead of using retained value during loading/error. Add targeted gate test. No server ordering, reward, content, access, API, backend, database or production changes. Latest CI and physical acceptance pending.
+
+
+## Adaptive UX batch 12 — UX08 error notebook continuity (2026-12-03)
+- HEAD 6ef1fb05 stage analyze 47132984805 succeeded; full regression 47132984858, geometry 47132985009 and debug compatibility 47132984818 pending at observation.
+- Move review filter above asynchronous list so pending/error/empty states retain navigation and clear-filter action. Pending count is unknown, not fabricated zero. Remove redundant stage badge only; category, attempts, mastery and review date remain. 48px square practice CTA. Add widget filter regression and scoped page-reuse regression (existing 30-second cache, no cache policy/API modification). Await CI/physical verification; no merge/deploy/signed APK/Backend/Aiven/bank changes.
+
+
+## Adaptive UX batch 13 — canonical solve heading and navigation accessibility (2026-12-03)
+- Match Web reading-first invariant: show a localized Solve the problem heading, not the internal problem title. Actual question remains unchanged; no duplicate title or new metadata. Keep stage AppBar and current solve focus (no bottom navigation inside problem details).
+- Existing MainShell IndexedStack already retains visited tabs, fixed bottom bar and safe area. Do not rebuild routing or rename Flutter journey labels (owner's compact label request was Web only). Expose tap action on the explicit selected destination semantics node, exclude duplicate InkWell semantics, retain visual wrapping rather than truncate large text. Add 16 widget matrix cases (320/390/430/768 × Arabic/English × light/dark, scale 2, reduced motion, 24px bottom inset), actual taps incl Favorites, Journey, Settings and Home. CI pending, not device evidence. No merge/deploy/API/Backend/Aiven/bank changes.
+
+
+## Adaptive UX batch 14 — UX05 daily session continuity (2026-12-03)
+- Keep existing single primary CTA plus interactive current station (established design and tests). Guard both entry points with one screen-owned busy flag, disable while navigating; require live student scope and current daily inventory. Before every next question check same date/stage/ordered inventory and prevent repeats, stop if scope changes or server response cannot confirm next. No mutation, date policy, Premium entitlement or API changes. Add model regression for same day/stage/inventory and visited IDs. Previous navigation matrix CI pending. No merge/deploy/signed APK/Backend/Aiven/bank changes.
+
+
+## Adaptive UX batch 15 — large text navigation layout (2026-12-03)
+- Actual full regression 47134524516 failed navigation height at 320px scale 2: Arabic 327px, English 359px (both themes). Taps succeeded; height assertion retained. Measure actual label wrapping with TextPainter; when any label requires more than three lines, retain all five icon targets and full accessible labels/tooltips, put selected destination full label in a shared full-width caption. Normal layout and names remain unchanged; no text scale clamp. Test every selected destination height and visible full label. Latest CI pending; no device claim or deployment.
+
+
+## Adaptive UX batch 16 — fix navigation test syntax (2026-12-03)
+- HEAD 05cfa49b workflows failed at new test lines 36 and 38: Flutter expect reason must be a named argument. Correct both reason arguments without changing assertions, layout or test thresholds. Latest CI pending; no merge/deploy or data modifications.
+
+
+## Adaptive UX batch 17 — dispose semantics within test lifetime (2026-12-03)
+- HEAD ca2fdd84 stage analysis 47136242387, geometry 47136242362, Android compatibility 47136242476 passed. Full regression 47136242207: 272 passed, 16 failed solely at end-of-test verification: active SemanticsHandle. All 16 cases reached end after tap/label/height assertions; tester verification runs before addTearDown. Dispose in finally inside test body. No application or assertion changes; re-run full suite, no release.
+
+
+## Adaptive UX batch 18 — Free journey presentation parity (2026-12-03)
+- HEAD 5c573430 all four workflows passed: 47138151592 stage analysis, 47138151701 geometry, 47138151558 debug compatibility, 47138151871 Android regression #1001 (288/288, including 16/16 navigation matrix; signed APK skipped). Web 41a4fac3 complete responsive run 47136443500 passed.
+- Flutter Free journey already has a single recommendation and verified scoped direct practice route. Preserve those and all access checks. Use shared track-selection metadata for Free presentation only, same strict matching helper as Premium; neutral when loading/error/mismatch. May incur one shared selection read if not already cached. Add focused widget regression with unverified and locked candidates before verified topic, early CTA and no protected accuracy metric. No new endpoint, premium report query, access change, merge, deploy, APK release, Backend/Aiven/bank edit. New CI pending.
+
+
+## Adaptive UX batch 19 — discovery and independent topic presentation (2026-12-03)
+- Align Web discovery/independent labels (Explore topic / Start practice), distinct title and spacing for discovery, compact independent card, 48px primary CTA for both while retaining independent skills and restart actions. Default/legacy/professional labels unchanged. Add two actual card widget tests for independent callbacks, target height and locked suppression. No request/API/access/backend/DB/bank change. Previous Free journey CI pending at observation; latest CI pending. No merge/deploy/signed APK.
+
+
+## Adaptive UX batch 20 — explicit hints before answer (2026-12-03)
+- HEAD e29cdd71 Android regression 47141316592, stage analyze 47141316516, geometry 47141316478 succeeded; debug compatibility pending. Existing Backend hints controller read only permits Premium unsolved scoped problem before answer. Reuse existing deferred PremiumHintPanel in editable problem view, only while unsolved and not submitting; retain wrong-result panel. No hint reads until explicit expansion, no solution preview or new service. Key by problem/scope/cycle; widget test verifies lazy mount through injected panel builder. No merge/deploy/API/Backend/Aiven/bank edit. New CI pending.
+
+
+## Adaptive UX batch 21 — result dialog and challenge timer scope (2026-12-03)
+- HEAD e46377e6 all workflows passed: Android #1004 run 47142639992 (292/292, deferred hint test, Free journey and both adaptive topic tests), stage 47142640099, geometry 47142640033, compatibility 47142640012; signed APK skipped.
+- Daily auto/manual continuation now rechecks captured account/stage/plan scope, current route and confirmed correct answer before popping. Single result dialog gate spans celebration and result, releases in finally and allows reopening. After awaits verify captured student scope and current route before acting on dialog result. Existing 8-second timer, pause, next ordering, hints and entitlement unchanged. Add gate regression. Latest CI pending; no merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 22 — retained shell navigation for ordinary browsing (2026-12-03)
+- HEAD ded130f4 all workflows green: 47144120265 Android #1005 (293/293), 47144119953 compatibility, 47144120091 stage, 47144120032 geometry. Signed APK skipped. Web d156badf build/stage and both hint tests passed, full browser 47142546513 failed only public forgot-password React hydration #418; do not suppress or modify public route in student task.
+- Share exact five navigation destinations with MainShell. Register actual shell route and authenticated scope, reuse existing tab selection and pop back to that route from ordinary error notebook, solved, leaderboard, and legacy problem list. No second home shell; no navigation if no matching current-scope shell. Solved reset hides nav during mutation. Do not mount on focused solve, onboarding or account forms. Test current-scope navigation, stale scope rejection, original home retained. Track practice and other browsing surfaces still need separate verification. New CI pending; no merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 23 — scoped browsing navigation continuity (2026-12-03)
+- HEAD 80667ddb directional navigation and stage analyze passed, full Android/geometry/compatibility pending at observation. Existing retained-shell binding captured initial stage/plan; allow updating same authenticated student's scope, detach on identity/role loss; never attach another account to retained tabs. Add verified track practice loading/error/normal screens and standalone stage categories to shared navigation; embedded categories avoid duplicate bar. Keep solve focused. Revalidate complete student scope and current route before chaining track problems. Extend binding regression for stage/plan change and cross-account rejection. No merge/deploy/Backend/Aiven/bank edit. New CI pending.
+
+
+## Adaptive UX batch 24 — empty daily challenge parity (2026-12-03)
+- HEAD 16b5e45e all five workflows passed: Android #1007 47148904260 (294/294), compatibility 47148904221, directional 47148904225, stage 47148904154, geometry 47148904129. Signed APK skipped.
+- Mirror Web visual correction: hide station heading/0/0 and milestone when server inventory empty; preserve date, empty notice, existing journey destination with full-width square 48px primary CTA. Existing parsed inventory totals and daily entry/continuation unchanged. Existing empty-inventory model regression retained; new rendered widget state needs verification, no real-device acceptance. No merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 25 — daily inventory validation and rendered empty regression (2026-12-03)
+- HEAD 768135f4 stage and directional tests passed, full CI pending at observation. Web 8914ba3a build and stage passed. Add stage/date/unique positive question ID validation before caching/rendering daily response; use typed invalid-response error and existing retry UI. Model continuation also rejects invalid inventory. Existing valid empty inventory remains valid. Add two rendered empty-card widget tests (AR/EN, 320px, enlarged text, no station or milestone, sole 48px action to existing journey route), and malformed-inventory model regression. No new API or content, no production changes; new CI pending. No merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 26 — daily validation analyzer correction (2026-12-03)
+- HEAD 0f9ec131 stage run 47151486986 and compatibility run 47151486702 failed on one introduced unnecessary_null_comparison at daily_challenge_provider.dart:34. Repository returns nonnullable DailyChallenge. Remove only redundant null comparison; preserve all stage/date/ID validation and invalid-response handling. Directional run 47151486626 passed; Android #1009 and geometry pending at observation. Web 8914ba3a build/stage passed, browser pending. New CI pending. No merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 27 — test actual daily empty-card language (2026-12-03)
+- Android #1009 run 47151486670: 295 pass / 2 fail; both new empty-card tests failed building DailyPracticeCard at EasyLocalization context.locale null assertion, because test MaterialApp has Flutter localization only. Pass explicit ar from production parent (already reads app locale), use it for bilingual question title and card; no translation or behavior change. Tests assert actual AR/EN action text in addition to original geometry and route checks. Analyzer correction ed70d648 stage 47151833616 and directional 47151833724 passed; other runs pending. Web c76f56e9 full browser 47149459768 passed including exact corrected notebook readiness/counts: cold 1108ms/11 GET, warm 89/0, due 65/1, all 43/0 (local fixture, 500ms observation tail); public hydration did not recur in that run, not proven fixed. New CI pending; no merge/deploy/backend/Aiven/bank edit.

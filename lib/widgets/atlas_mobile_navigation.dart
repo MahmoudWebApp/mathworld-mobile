@@ -29,7 +29,22 @@ class AtlasMobileNavigation extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
-          child: IntrinsicHeight(child: Row(
+          child: LayoutBuilder(builder:(context,constraints){
+            final scaler=MediaQuery.textScalerOf(context);
+            final labelStyle=(theme.textTheme.labelSmall??const TextStyle(fontSize:11)).copyWith(fontWeight:FontWeight.w800);
+            final cellWidth=constraints.maxWidth/destinations.length-6;
+            // Do not shrink large text to fit five narrow columns. When any
+            // label exceeds three lines, use a full-width active caption.
+            final compact=destinations.any((destination){
+              final painter=TextPainter(text:TextSpan(text:destination.label,style:labelStyle),
+                textDirection:Directionality.of(context),textScaler:scaler,maxLines:3);
+              painter.layout(maxWidth:cellWidth.clamp(1.0,double.infinity).toDouble());
+              final exceeds=painter.didExceedMaxLines;
+              painter.dispose();
+              return exceeds;
+            });
+            return Column(mainAxisSize:MainAxisSize.min,children:[
+            IntrinsicHeight(child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var index = 0; index < destinations.length; index++)
@@ -38,6 +53,7 @@ class AtlasMobileNavigation extends StatelessWidget {
                     button: true,
                     selected: index == selectedIndex,
                     label: destinations[index].label,
+                    onTap: () => onSelected(index),
                     child: AnimatedContainer(
                       duration: duration,
                       color: index == selectedIndex
@@ -46,8 +62,10 @@ class AtlasMobileNavigation extends StatelessWidget {
                       child: Material(
                         type: MaterialType.transparency,
                         child: InkWell(
+                          excludeFromSemantics:true,
                           onTap: () => onSelected(index),
                           child: ExcludeSemantics(
+                            child: Tooltip(message:destinations[index].label,excludeFromSemantics:true,
                             child: Container(
                               constraints: const BoxConstraints(minHeight: 68),
                               padding: const EdgeInsets.fromLTRB(3, 0, 3, 8),
@@ -75,17 +93,21 @@ class AtlasMobileNavigation extends StatelessWidget {
                                     ? destinations[index].selectedIcon ?? destinations[index].icon
                                     : destinations[index].icon,
                               ),
+                              if(!compact)...[
                               const SizedBox(height: 5),
                               Text(
                                 destinations[index].label,
+                                softWrap:true,
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: index == selectedIndex ? scheme.primary : scheme.onSurfaceVariant,
                                   fontWeight: index == selectedIndex ? FontWeight.w800 : FontWeight.w500,
                                 ),
                               ),
+                              ],
                             ],
                               ),
+                            ),
                             ),
                           ),
                         ),
@@ -95,6 +117,13 @@ class AtlasMobileNavigation extends StatelessWidget {
                 ),
             ],
           )),
+          if(compact)ExcludeSemantics(child:Padding(
+            padding:const EdgeInsets.fromLTRB(12,4,12,8),
+            child:Text(destinations[selectedIndex].label,key:const ValueKey('active-navigation-caption'),
+              textAlign:TextAlign.center,style:theme.textTheme.labelLarge?.copyWith(color:scheme.primary,fontWeight:FontWeight.w800)),
+          )),
+          ]);
+          }),
         ),
       ),
     );

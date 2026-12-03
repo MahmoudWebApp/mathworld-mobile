@@ -16,6 +16,7 @@ import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../config/atlas_geometry_tokens.dart';
 import '../../utils/layout_utils.dart';
+import '../../utils/student_presentation.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
 import '../../providers/auth_provider.dart';
@@ -49,6 +50,8 @@ class ProblemDetailsScreen extends ConsumerStatefulWidget {
 class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
   bool _autoRetryTriggered = false;
   bool _challengeAdvancePaused = false;
+  final _continuationGate=ProblemContinuationGate();
+  final _resultGate=ProblemResultGate();
   Timer? _challengeAdvanceTimer;
   (ProblemPrefetch,int,int,int,bool)? _lastWarm;
 
@@ -58,9 +61,14 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     super.dispose();
   }
 
-  void _continueChallenge() {
+  void _continueChallenge(StudentReadScope owner,int problemId) {
     _challengeAdvanceTimer?.cancel();
-    if (mounted) Navigator.pop(context, true);
+    if(!mounted)return;
+    final current=ref.read(problemDetailsProvider(problemId));
+    if(!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,
+      scopeCurrent:owner.id!=null&&owner.role=='student'&&ref.read(studentReadScopeProvider)==owner,
+      ready:!current.isRetryMode&&current.answerResult?.isCorrect==true))return;
+    Navigator.pop(context,true);
   }
 
   void _pauseChallengeAdvance() {
@@ -133,6 +141,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
       );
     }
 
+    final ownerScope=ref.watch(studentReadScopeProvider);
     final state = ref.watch(problemDetailsProvider(problemId));
     final notifier = ref.read(problemDetailsProvider(problemId).notifier);
     final loadedProblem = state.problem.valueOrNull;
@@ -144,6 +153,10 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     final trackId=explicitScope?routeArguments.trackId:
         loadedProblem!=null&&trackNumber(selected?['StageId'])==loadedProblem.stageId&&selectedTrackId>0?selectedTrackId:null;
     final categoryId=explicitScope?routeArguments.categoryId:loadedProblem?.categoryId;
+    final rawArguments=ModalRoute.of(context)?.settings.arguments;
+    final rawPresentation=rawArguments is Map?rawArguments['presentationSelection']:null;
+    final displaySelection=explicitScope&&rawPresentation is Map?Map<String,dynamic>.from(rawPresentation):selected;
+    final presentation=loadedProblem==null||routeArguments.dailyChallenge?StudentPresentation.standard:problemPresentation(selection:displaySelection,stageId:loadedProblem.stageId,practiceScopeId:loadedProblem.practiceScopeId,trackId:trackId);
     final validScope=trackId!=null&&categoryId!=null&&loadedProblem?.categoryId==categoryId&&!routeArguments.dailyChallenge;
     final nextTrack=validScope
         ?ref.watch(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null;
@@ -222,17 +235,21 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
           ),
           data: (problem) => _ProblemContent(
             problem: problem,
+            presentation: presentation,
             state: state,
             allowNotebookRetry: routeArguments.retry,
             onOptionChanged: notifier.selectOption,
             isDailyChallenge: routeArguments.dailyChallenge,
             challengeAdvancePaused: _challengeAdvancePaused,
             onPauseChallengeAdvance: _pauseChallengeAdvance,
-            onContinueChallenge: _continueChallenge,
+            onContinueChallenge: () => _continueChallenge(ownerScope,problemId),
             nextTrackKey: validScope?(trackId:trackId,categoryId:categoryId,afterProblemId:problemId):null,
             onNextProblem: !validScope&&nextId==null ? null : () {
-              final fresh=validScope?ref.read(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))).valueOrNull:null;
-              if(validScope&&fresh==null)return;
+              if(!mounted)return;
+              final freshState=validScope?ref.read(nextTrackProblemProvider((trackId:trackId,categoryId:categoryId,afterProblemId:problemId))):null;
+              final fresh=freshState?.valueOrNull;
+              final ready=validScope?freshState?.isLoading==false&&freshState?.hasError==false&&fresh!=null&&fresh.id!=problemId:nextId!=null&&nextId!=problemId;
+              if(!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,scopeCurrent:ownerScope.id!=null&&ref.read(studentReadScopeProvider)==ownerScope,ready:ready))return;
               if(fresh!=null&&explicitScope){
                 Navigator.pop(context,fresh);
               }else if(fresh!=null){
@@ -261,10 +278,16 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
               if (!routeArguments.dailyChallenge || !mounted || _challengeAdvancePaused) return;
               if (ref.read(problemDetailsProvider(problemId)).answerResult?.isCorrect == true) {
                 _challengeAdvanceTimer?.cancel();
-                _challengeAdvanceTimer = Timer(const Duration(seconds:8),_continueChallenge);
+                _challengeAdvanceTimer = Timer(const Duration(seconds:8),()=>_continueChallenge(ownerScope,problemId));
               }
             },
-            onResultOpened: () => _challengeAdvanceTimer?.cancel(),
+            onResultOpened: () {
+              if(!mounted||!_resultGate.tryOpen(routeCurrent:ModalRoute.of(context)?.isCurrent==true,
+                scopeCurrent:ownerScope.id!=null&&ref.read(studentReadScopeProvider)==ownerScope))return false;
+              _challengeAdvanceTimer?.cancel();
+              return true;
+            },
+            onResultFinished: _resultGate.close,
             onStartRetry: notifier.startRetry,
             onCancelRetry: notifier.cancelRetry,
             onToggleFavorite: () =>
@@ -293,6 +316,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
 class _ProblemContent extends ConsumerWidget {
   final Problem problem;
   final ProblemDetailsState state;
+  final StudentPresentation presentation;
   final bool allowNotebookRetry;
   final bool isDailyChallenge;
   final bool challengeAdvancePaused;
@@ -300,7 +324,8 @@ class _ProblemContent extends ConsumerWidget {
   final VoidCallback onContinueChallenge;
   final VoidCallback? onNextProblem;
   final NextTrackProblemKey? nextTrackKey;
-  final VoidCallback onResultOpened,onResultClosed;
+  final bool Function() onResultOpened;
+  final VoidCallback onResultClosed,onResultFinished;
   final bool nextTrackLoading,nextTrackError,nextTrackExhausted;
   final VoidCallback? onRetryNext;
   final ValueChanged<int?> onOptionChanged;
@@ -312,6 +337,7 @@ class _ProblemContent extends ConsumerWidget {
   const _ProblemContent({
     required this.problem,
     required this.state,
+    required this.presentation,
     required this.allowNotebookRetry,
     required this.isDailyChallenge,
     required this.challengeAdvancePaused,
@@ -321,6 +347,7 @@ class _ProblemContent extends ConsumerWidget {
     required this.nextTrackKey,
     required this.onResultOpened,
     required this.onResultClosed,
+    required this.onResultFinished,
     required this.nextTrackLoading,
     required this.nextTrackError,
     required this.nextTrackExhausted,
@@ -335,12 +362,14 @@ class _ProblemContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = context.locale.languageCode == 'ar';
+    final early=presentation==StudentPresentation.early;
     final canSelect = state.answerResult == null &&
         (!problem.hasAttempted || state.isRetryMode);
     final solved=state.answerResult?.isCorrect ?? problem.isSolved;
     Future<void> openResult({bool celebrate=false}) async {
-      if(!context.mounted)return;
-      onResultOpened();
+      if(!context.mounted||!onResultOpened())return;
+      final owner=ref.read(studentReadScopeProvider);
+      try {
       final confirmedResult = ref.read(problemDetailsProvider(problem.id)).answerResult;
       final freshSuccess = celebrate && confirmedResult?.isCorrect == true;
       if (freshSuccess) {
@@ -350,7 +379,7 @@ class _ProblemContent extends ConsumerWidget {
       }
       if(freshSuccess && !MediaQuery.of(context).disableAnimations){
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
-        if(!context.mounted)return;
+        if(!context.mounted||ref.read(studentReadScopeProvider)!=owner)return;
       }
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
         builder:(dialogContext,dialogRef,_) {
@@ -426,7 +455,7 @@ class _ProblemContent extends ConsumerWidget {
                 if(solution.isEmpty&&structure==null)Text(isArabic?'الحل التفصيلي غير متوفر.':'Detailed solution unavailable.'),
               ]else ...[
                 const SizedBox(height:12),
-                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
+                DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(solved&&!isDailyChallenge)...[
                 if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
@@ -444,17 +473,22 @@ class _ProblemContent extends ConsumerWidget {
           );
         },
       ));
-      if(!context.mounted)return;
+      if(!context.mounted||ref.read(studentReadScopeProvider)!=owner||ModalRoute.of(context)?.isCurrent!=true)return;
       if(action=='retry')onStartRetry();
       else if(action=='next')onNextProblem?.call();
       else if(action=='challenge')onContinueChallenge();
       else if(action=='back')Navigator.maybePop(context);
       else if(action!='review')onResultClosed();
+      } finally {
+        onResultFinished();
+      }
     }
 
     return ListView(
       padding: AppSpacing.studentPage,
       children: [
+        Semantics(header:true,child:Text(isArabic?'حل المسألة':'Solve the problem',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
+        const SizedBox(height:AppSpacing.sm),
         _ProblemHeader(
           problem: problem,
           isFavoriteBusy: state.isFavoriteBusy,
@@ -475,7 +509,7 @@ class _ProblemContent extends ConsumerWidget {
             text: problem.questionText,
             isArabic: isArabic,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontSize: 17,
+                  fontSize: early?20:17,
                   fontWeight: FontWeight.w600,
                 ),
           ),
@@ -497,6 +531,7 @@ class _ProblemContent extends ConsumerWidget {
                 _AnswerOptionCard(
                   option: problem.options[index],
                   number: index + 1,
+                  early: early,
                   isArabic: isArabic,
                   isSelected:
                       state.selectedOptionId == problem.options[index].id,
@@ -511,6 +546,10 @@ class _ProblemContent extends ConsumerWidget {
           ),
         ),
         if (canSelect) ...[
+          if(!problem.isSolved&&!solved&&!state.isSubmitting)...[
+            const SizedBox(height:AppSpacing.md),
+            DeferredProblemHintSection(key:ValueKey(('solve-hints',problem.id,problem.practiceScopeId,problem.practiceCycleVersion)),problemId:problem.id,practiceScopeId:problem.practiceScopeId,practiceCycleVersion:problem.practiceCycleVersion,isArabic:isArabic),
+          ],
           const SizedBox(height: AppSpacing.xl),
           PremiumButton(
             onPressed: state.selectedOptionId == null ||
@@ -523,7 +562,7 @@ class _ProblemContent extends ConsumerWidget {
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
-                : 'submit_answer'.tr(),
+                : early?(isArabic?'تحقق من إجابتي':'Check my answer'):'submit_answer'.tr(),
             // A checkmark denotes submitting an answer in both RTL and LTR.
             // A paper-plane/send arrow misleadingly points the wrong way in Arabic.
             trailingIcon: Icons.check_circle_outline_rounded,
@@ -534,6 +573,7 @@ class _ProblemContent extends ConsumerWidget {
         if (state.answerResult != null && !state.isRetryMode) ...[
           const SizedBox(height:AppSpacing.lg),
           OutlinedButton.icon(onPressed:openResult,icon:Icon(solved?Icons.check_circle_outline:Icons.lightbulb_outline),label:Text(solved?(isArabic?'عرض الحل والنتيجة':'View result and solution'):(isArabic?'التلميحات وإعادة المحاولة':'Hints and retry'))),
+          if(solved)ProblemContinuationActions(ar:isArabic,daily:isDailyChallenge,loading:nextTrackLoading,error:nextTrackError,exhausted:nextTrackExhausted,onNext:onNextProblem,onRetry:onRetryNext,onChallenge:onContinueChallenge),
         ],
         if ((allowNotebookRetry || !isDailyChallenge || state.answerResult?.isCorrect == false) && problem.hasAttempted &&
             problem.isInErrorNotebook && problem.canRetry &&
@@ -627,6 +667,52 @@ class _ProblemContent extends ConsumerWidget {
 }
 
 
+/// One successful navigation per mounted problem, even if a timer and a tap
+/// arrive together. A failed readiness check must not consume the action.
+/// One result presentation per route at a time, including celebration.
+class ProblemResultGate {
+  bool _open=false;
+  bool tryOpen({required bool routeCurrent,required bool scopeCurrent}){
+    if(_open||!routeCurrent||!scopeCurrent)return false;
+    _open=true;
+    return true;
+  }
+  void close()=>_open=false;
+}
+
+class ProblemContinuationGate {
+  bool _started=false;
+  bool tryStart({required bool routeCurrent,required bool scopeCurrent,required bool ready}){
+    if(_started||!routeCurrent||!scopeCurrent||!ready)return false;
+    _started=true;
+    return true;
+  }
+}
+
+/// Keep continuation available after dismissing the result dialog.
+class ProblemContinuationActions extends StatelessWidget {
+  const ProblemContinuationActions({super.key,required this.ar,required this.daily,
+    required this.loading,required this.error,required this.exhausted,
+    this.onNext,this.onRetry,this.onChallenge});
+  final bool ar,daily,loading,error,exhausted;
+  final VoidCallback? onNext,onRetry,onChallenge;
+  @override Widget build(BuildContext context){
+    final style=FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder());
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const SizedBox(height:12),
+      if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(ar?'متابعة التحدي':'Continue challenge'))
+      else ...[
+        if(loading)Text(ar?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
+        else if(error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
+        else if(exhausted)Text(ar?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
+        FilledButton.icon(key:const ValueKey('problem-next-inline'),style:style,
+          onPressed:loading||error||exhausted?null:onNext,icon:LayoutUtils.forwardIcon(context),
+          label:Text(ar?'المسألة التالية':'Next problem')),
+      ],
+    ]);
+  }
+}
+
 /// Mount only inside a correct result dialog. The server rechecks Premium
 /// and correct current-scope progress every time a document is requested.
 class _ProblemDocumentActions extends ConsumerStatefulWidget {
@@ -678,22 +764,24 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
 }
 
 /// Defer entitlement and hint reads until the learner actually expands hints.
-class _DeferredHintSection extends StatefulWidget{
+class DeferredProblemHintSection extends StatefulWidget{
   final int problemId;
   final int? practiceScopeId;
   final String? practiceCycleVersion;
   final bool isArabic;
-  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic});
-  @override State<_DeferredHintSection> createState()=>_DeferredHintSectionState();
+  const DeferredProblemHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic,this.panelBuilder});
+  // Injectable only for widget tests; the default always uses the existing Premium API.
+  final WidgetBuilder? panelBuilder;
+  @override State<DeferredProblemHintSection> createState()=>DeferredProblemHintSectionState();
 }
-class _DeferredHintSectionState extends State<_DeferredHintSection>{
+class DeferredProblemHintSectionState extends State<DeferredProblemHintSection>{
   bool _opened=false;
   @override Widget build(BuildContext context)=>Card(child:ExpansionTile(
     leading:const Icon(Icons.lightbulb_outline_rounded,color:AppColors.rewardGold),
     title:Text(widget.isArabic?'التلميحات':'Hints'),
     maintainState:_opened,
     onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
-    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
+    children:[if(_opened)widget.panelBuilder?.call(context)??PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
   ));
 }
 
@@ -819,6 +907,7 @@ class _ProblemHeader extends StatelessWidget {
 }
 
 class _AnswerOptionCard extends StatelessWidget {
+  final bool early;
   final Option option;
   final int number;
   final bool isArabic;
@@ -830,6 +919,7 @@ class _AnswerOptionCard extends StatelessWidget {
   const _AnswerOptionCard({
     required this.option,
     required this.number,
+    required this.early,
     required this.isArabic,
     required this.isSelected,
     required this.isCorrect,
@@ -867,9 +957,9 @@ class _AnswerOptionCard extends StatelessWidget {
       child: RadioListTile<int>(
         value: option.id,
         enabled: enabled,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: 4,
+          vertical: early?10:4,
         ),
         controlAffinity: ListTileControlAffinity.leading,
         secondary: isCorrect
@@ -892,7 +982,7 @@ class _AnswerOptionCard extends StatelessWidget {
               text: option.latexCode,
               isArabic: isArabic,
               inline: true,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700,fontSize:early?20:null),
             ),
           ]),
         ),

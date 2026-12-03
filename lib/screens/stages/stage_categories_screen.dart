@@ -38,6 +38,7 @@ import '../../widgets/curriculum_framework_note.dart';
 import '../../widgets/published_stage_skills_panel.dart';
 import '../../widgets/category_skills_dialog.dart';
 import '../../widgets/learning_track_workspace.dart';
+import '../../widgets/student_browse_navigation.dart';
 import '../../providers/learning_tracks_provider.dart';
 
 /// Displays localized categories for the selected educational stage.
@@ -285,6 +286,7 @@ class StageCategoriesScreen extends ConsumerWidget {
         ? content
         : Scaffold(
             appBar: AppBar(),
+            bottomNavigationBar:const StudentBrowseNavigation(parentIndex:2),
             body: content,
           );
   }

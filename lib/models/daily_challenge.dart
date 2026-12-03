@@ -17,6 +17,26 @@ class DailyChallenge {
     required this.problems,
   });
 
+  /// Reject inconsistent inventory before rendering or opening a question.
+  bool isValidForStage(int expectedStage){
+    if(expectedStage<=0||stageId!=expectedStage||
+        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateUtc))return false;
+    final date=DateTime.tryParse(dateUtc);
+    if(date==null||date.toIso8601String().substring(0,10)!=dateUtc)return false;
+    return problems.every((p)=>p.id>0)&&problems.map((p)=>p.id).toSet().length==problems.length;
+  }
+
+  /// Continue only within the originally opened challenge and its inventory.
+  int? nextForSession(DailyChallenge original,Set<int> visited) {
+    if(!isValidForStage(original.stageId)||!original.isValidForStage(original.stageId)||dateUtc!=original.dateUtc||
+        problems.length!=original.problems.length||
+        !List.generate(problems.length,(i)=>problems[i].id==original.problems[i].id).every((same)=>same))return null;
+    for(final problem in problems){
+      if(!problem.isAnswered)return problem.id>0&&!visited.contains(problem.id)?problem.id:null;
+    }
+    return null;
+  }
+
   factory DailyChallenge.fromJson(Map<String, dynamic> json) {
     final raw = json['Problems'] ?? json['problems'];
     final problems = raw is List

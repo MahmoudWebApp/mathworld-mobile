@@ -38,3 +38,6 @@ Actual Android screenshots supersede visual approval based on fixture renders. M
 
 ## Active owner correction (2026-12-03)
 Read [student-experience-correction-20261203.md](references/student-experience-correction-20261203.md) before any further student UX work. Do not add unsolicited learning content or features; first-paint title parity and real interactive acceptance required. This plan supersedes prior journey acceptance claims.
+
+## Active adaptive UX strategy (2026-12-03)
+Read [adaptive-student-ux-20261203.md](references/adaptive-student-ux-20261203.md) and latest handoff first. Age-appropriate usability, one clear action, minimal learner-facing copy, stage/grade selection through one entry, measurable performance and meaningful real-state progress supersede visual-only acceptance. Use existing catalog metadata, not inferred personal age. Preserve data, access, bilingual behavior and reduced motion. Review and release only after evidence and owner approval.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/daily_challenge.dart';
+import '../core/errors/app_exception.dart';
 import 'auth_provider.dart';
 import 'repositories_provider.dart';
 import 'stage_category_access_provider.dart';
@@ -30,6 +31,9 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   ref.onDispose((){disposed=true;expiry?.cancel();});
   final repository=ref.watch(dashboardRepositoryProvider);
   final challenge=await repository.getDailyChallenge(stageId);
+  if(!challenge.isValidForStage(stageId)){
+    throw const AppException(type:AppExceptionType.invalidResponse,messageKey:'invalid_response');
+  }
   if(!disposed){
     final now=DateTime.now().toUtc();
     final untilMidnight=DateTime.utc(now.year,now.month,now.day+1).difference(now);

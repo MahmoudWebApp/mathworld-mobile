@@ -6,6 +6,7 @@ import 'student_grid_header.dart';
 import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
+import '../utils/student_presentation.dart';
 import 'problem_card.dart';
 import '../models/problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -17,6 +18,7 @@ import 'math_background.dart';
 import 'mathworld_pagination.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_routes.dart';
+import 'student_browse_navigation.dart';
 import '../core/network/api_envelope.dart';
 import '../core/utils/error_message.dart';
 import '../providers/auth_provider.dart';
@@ -81,15 +83,25 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
   String? _error;
   Future<void> _choose(int id) async {
     if(_busy)return;
-    final actor=ref.read(authProvider).user?.id;
+    final session=ref.read(authProvider);
+    final actor=session.user?.id;
+    if(!session.isAuthenticated||actor==null||session.user?.role.toLowerCase()!='student')return;
+    bool sameAccount(){
+      final current=ref.read(authProvider);
+      return current.isAuthenticated&&current.user?.id==actor;
+    }
     setState((){_busy=true;_error=null;});
     try{
-      final response=await ref.read(apiClientProvider).put('/users/learning-track',data:{'TrackId':id});
-      final result=ApiEnvelope.map(response.data);
-      if(trackNumber(result['TrackId'])!=id||trackNumber(result['StageId'])!=widget.stageId)throw StateError('Invalid track selection response');
-      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      await savePublishedTrackSelection(ref.read(apiClientProvider),
+        catalog:widget.catalog,stageId:widget.stageId,trackId:id);
+      if(!mounted||!sameAccount())return;
       await ref.read(authProvider.notifier).refreshProfile();
-      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      if(!mounted||!sameAccount())return;
+      if(ref.read(authProvider).user?.currentStageId!=widget.stageId){
+        // The server may have accepted the selection; do not navigate using
+        // stale profile scope. A subsequent refresh/retry can reconcile it.
+        throw StateError('Selected stage has not been confirmed in the profile');
+      }
       ref.invalidate(trackSelectionProvider);
       ref.invalidate(trackPracticeProvider);
       ref.invalidate(trackProgressProvider);
@@ -116,7 +128,7 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
   }
   @override
   Widget build(BuildContext context){
-    final ar=context.locale.languageCode=='ar';
+    final ar=Localizations.localeOf(context).languageCode=='ar';
     final selection=ref.watch(trackSelectionProvider);
     final selectionHeader=StudentGridHeader(title:ar?'اختر الصف أو المستوى':'Choose grade or level',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined);
     Widget selectionPending(Widget body)=>Column(children:[
@@ -129,19 +141,19 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
     final id=trackNumber(current?['TrackId']);
     final selected=trackNumber(current?['StageId'])==widget.stageId && widget.catalog.items.any((t)=>trackNumber(t['Id'])==id);
     if(selected&&!widget.selectionOnly)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar));
-    return ListView(padding:const EdgeInsets.all(16),children:[
+    return PopScope(canPop:!_busy,child:ListView(padding:const EdgeInsets.all(16),children:[
       selectionHeader,
       const SizedBox(height:12),
       for(final track in widget.catalog.items) Card(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkSurface : AppColors.lightSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.stageForOrder(widget.stageId).withValues(alpha: .4))), child:ListTile(
         title:Text(trackText(track,'Name',ar)),
         subtitle:Text('${trackNumber(track['ProblemsCount'])} ${ar?'مسألة':'problems'}${track['FreeProblemsCount']!=null&&trackNumber(track['FreeProblemsCount'])==0?'\n${ar?'التدريب لمشتركي Premium':'Premium practice only'}':''}'),
-        trailing:track['Id']==id?const Icon(Icons.check_circle_outline):null,
+        trailing:selected&&trackNumber(track['Id'])==id?const Icon(Icons.check_circle_outline):null,
         enabled:!_busy,onTap:()=>_choose(trackNumber(track['Id'])),
       )),
       if(_busy)const LinearProgressIndicator(),
       if(_error!=null)Text(_error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
       if(widget.selectionOnly)TextButton(onPressed:_busy?null:()=>Navigator.pop(context),child:Text(ar?'إلغاء':'Cancel')),
-    ]);
+    ]));
   }
 }
 
@@ -210,6 +222,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     final rawTrack=d['Track'];
     if(rawTrack is! Map)return pending(AppErrorView(onRetry:reload,message:ar?'تعذّر قراءة بيانات الصف أو المستوى':'Could not read grade or level data'));
     final track=Map<String,dynamic>.from(rawTrack);
+    final presentation=studentPresentation(track);
     final stats={for(final c in trackRows(p?['Categories']))trackNumber(c['CategoryId']):c};
     final percent=double.tryParse(p?['CompletionPercent']?.toString()??'')??0;
     final accent=AppColors.stageForOrder(trackNumber(track['StageId']));
@@ -261,7 +274,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
         else SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverLayoutBuilder(builder:(context,constraints){
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
           final width = constraints.crossAxisExtent;
-          final columns = scale > 1.3 ? 1 : width >= 980 ? 3 : width >= 600 ? 2 : 1;
+          final columns = scale > 1.3 ? 1 : width >= 980 && presentation!=StudentPresentation.early ? 3 : width >= 600 ? 2 : 1;
           Widget topic(int i) {
             final c = ordered[i], s = stats[trackNumber(ordered[i]['Id'])];
             final locked = s?['IsLocked'];
@@ -277,7 +290,13 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
                 status: showFreeLabels && locked == false && c['IsFree'] == true ? (ar?'مجاني':'Free') : null,
                 progressLabel: s == null ? null : '$solved/$count',
                 progress: s == null ? null : count > 0 ? solved/count : 0.0,
-                openLabel: ar?'عرض المسائل':'View questions',
+                presentation:presentation,
+                openLabel: switch(presentation){
+                  StudentPresentation.early=>ar?'تدرّب':'Practise',
+                  StudentPresentation.discovery=>ar?'استكشف الفئة':'Explore topic',
+                  StudentPresentation.independent=>ar?'ابدأ التدريب':'Start practice',
+                  _=>ar?'عرض المسائل':'View questions',
+                },
                 skillsLabel: ar?'عرض المهارات':'View skills',
                 restartLabel: ar?'إعادة تدريب الفئة':'Restart topic',
                 onOpen: locked == false ? () => open(c) : null,
@@ -354,7 +373,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final progress=ref.watch(trackProgressProvider(widget.id));
     final selection=ref.watch(trackSelectionProvider);
     final header=Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined));
-    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[header,Expanded(child:child)]))));
+    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:2),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[header,Expanded(child:child)]))));
     if(detail.hasError||progress.hasError||selection.hasError)return gate(AppErrorView(
       message:ar?'تعذّر التحقق من المحطة':'Could not verify station',
       onRetry:(){ref.invalidate(trackDetailsProvider(widget.id));ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(trackSelectionProvider);},
@@ -372,7 +391,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final data=state.valueOrNull;
     final rows=trackRows(data?['Items']);
     final visible=rows;
-    return Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
+    return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:2),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
       header,
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:TextField(
         controller:_search,maxLength:120,onChanged:_searchChanged,
@@ -394,21 +413,22 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
               var currentId=trackNumber(problem['Id']);
               var completed=false;
               var retry=false;
-              final owner=ref.read(authProvider).user?.id;
+              final owner=ref.read(studentReadScopeProvider);
               final visited=<int>{};
-              while(mounted&&owner!=null&&ref.read(authProvider).user?.id==owner&&currentId>0&&visited.add(currentId)){
+              while(mounted&&owner.id!=null&&owner.role=='student'&&ref.read(studentReadScopeProvider)==owner&&ModalRoute.of(this.context)?.isCurrent==true&&currentId>0&&visited.add(currentId)){
                 final result=await Navigator.pushNamed(this.context,AppRoutes.problemDetails,arguments:{
                   'problemId':currentId,
                   'trackId':widget.id,
                   'categoryId':widget.categoryId,
+                  'presentationSelection':selected,
                   'retry':retry,
                 });
                 completed=completed||result==true||result is NextTrackCandidate;
-                if(!mounted||ref.read(authProvider).user?.id!=owner||result is! NextTrackCandidate)break;
+                if(!mounted||ref.read(studentReadScopeProvider)!=owner||result is! NextTrackCandidate)break;
                 currentId=result.id;
                 retry=result.retry;
               }
-              if(mounted&&completed&&ref.read(authProvider).user?.id==owner){ref.invalidate(trackPracticeProvider);ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
+              if(mounted&&completed&&ref.read(studentReadScopeProvider)==owner){ref.invalidate(trackPracticeProvider);ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(dashboardProvider);ref.invalidate(learningJourneyProvider);}
             },
           );
         },
