@@ -28,6 +28,7 @@ import '../../providers/premium_analytics_provider.dart';
 import '../../providers/premium_reports_provider.dart';
 import '../../providers/leaderboard_provider.dart';
 import '../../utils/layout_utils.dart';
+import '../../utils/category_grid_layout.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/atlas_topic_card.dart';
@@ -213,7 +214,7 @@ class StageCategoriesScreen extends ConsumerWidget {
               builder: (context, constraints) {
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
                 final width = constraints.maxWidth - 2 * AppSpacing.lg;
-                final columns = scale > 1.3 ? 1 : width >= 980 ? 3 : width >= 600 ? 2 : 1;
+                final columns = StageCategoryGridLayout.columns(constraints.maxWidth, textScale: scale);
                 final cardWidth = (width - (columns - 1) * AppSpacing.md) / columns;
 
                 Widget cards(List<Category> items) => Wrap(
