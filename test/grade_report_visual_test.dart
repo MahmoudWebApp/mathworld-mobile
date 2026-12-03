@@ -11,6 +11,7 @@ import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 import 'package:mathworld_mobile/widgets/journey_mission_banner.dart';
 import 'package:mathworld_mobile/widgets/student_math_scene.dart';
 import 'package:mathworld_mobile/widgets/student_grid_header.dart';
+import 'package:mathworld_mobile/utils/math_ratio.dart';
 import 'package:mathworld_mobile/config/design_tokens.dart';
 
 void main() {
@@ -131,7 +132,7 @@ void main() {
           expect((firstX-secondX).abs(),greaterThan(width*.20));
           expect(ar?firstX>secondX:firstX<secondX,isTrue);
           final topicName=find.text(ar?'الجبر والمعادلات':'Algebra and equations');
-          final ratio=find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text('2 / 8'));
+          final ratio=find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text(mathRatio(2,8)));
           expect(ratio,findsOneWidget);
           expect(tester.widget<Text>(ratio).textAlign,TextAlign.center);
           expect(tester.widget<Text>(ratio).textDirection,TextDirection.ltr);
