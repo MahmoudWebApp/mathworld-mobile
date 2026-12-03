@@ -90,7 +90,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final journeyAction=FilledButton.styleFrom(
       minimumSize:const Size(0,48),
       shape:const RoundedRectangleBorder(),
-      textStyle:const TextStyle(fontWeight:FontWeight.w700),
+      // Keep the inherited label font (including Arabic glyphs).
     );
     final track=report['Track'] is Map?Map<String,dynamic>.from(report['Track'] as Map):<String,dynamic>{};
     final categories=trackRows(report['Categories']);
