@@ -98,8 +98,13 @@ class CurrentGradeReportBody extends StatelessWidget {
     final trackId=trackNumber(report['TrackId']);
     VoidCallback? openStation(Map<String,dynamic> c){
       final id=trackNumber(c['CategoryId']);
-      if(trackId<=0||id<=0||c['IsLocked']==true||(basic&&(c['AccessVerified']!=true||c['IsLocked']!=false)))return null;
-      return ()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:trackId,categoryId:id,name:trackText(c,'Name',ar))));
+      if(id<=0||trackNumber(c['ProblemsCount'])<=0||c['IsLocked']==true||(basic&&(c['AccessVerified']!=true||c['IsLocked']!=false)))return null;
+      if(trackId>0)return ()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:trackId,categoryId:id,name:trackText(c,'Name',ar))));
+      // The verified legacy stage journey has no track. Preserve its existing
+      // stage/category route rather than inventing a grade or redirecting away.
+      final stageId=trackNumber(report['StageId']);
+      if(!basic||stageId<=0)return null;
+      return ()=>Navigator.pushNamed(context,AppRoutes.problems,arguments:{'categoryId':id,'stageId':stageId,'title':trackText(c,'Name',ar)});
     }
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
@@ -116,17 +121,16 @@ class CurrentGradeReportBody extends StatelessWidget {
           Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
           if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
-        const SizedBox(height:12),
         const SizedBox(height:24),
         MobileSectionTitle(title:ar?'محطات رحلتك':'Your discovery stations'),
         const SizedBox(height:6),
         Text(ar?'تابع من محطتك المقترحة أو استكشف أي محطة متاحة.':'Continue from your suggested station or explore any available topic.',style:theme.textTheme.bodySmall),
         const SizedBox(height:12),
         if(categories.isEmpty)Text(ar?'ستظهر المحطات عندما تتوفر المواضيع.':'Stations will appear when topics are available.'),
-        if(next!=null)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        if(next!=null)MobilePanel(key:const ValueKey('journey-recommendation'),borderColor:colors.primary,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(ar?'خطوتك التالية':'Your next step',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
           Text(trackText(next,'Name',ar)),
-          if(openStation(next)!=null)FilledButton(onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
+          if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
         ])),
         for(final entry in categories.asMap().entries)
           IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -188,7 +192,7 @@ class _JourneyStation extends StatelessWidget {
     final unknown=category['AccessVerified']==false;
     final accent=locked?theme.colorScheme.onSurfaceVariant:done?(theme.brightness==Brightness.dark?const Color(0xFF4ADE80):const Color(0xFF16803C)):theme.colorScheme.primary;
     final symbols=['π','ƒ','%','△','∑','±','≤','∞'];
-    return MobilePanel(child:Row(children:[
+    return MobilePanel(key:ValueKey('journey-station-$index'),borderColor:current?theme.colorScheme.primary:null,child:Row(children:[
       SizedBox(width:54,height:54,child:Stack(alignment:Alignment.center,children:[
         SizedBox.expand(child:CircularProgressIndicator(value:total>0?(solved/total).clamp(0.0,1.0).toDouble():0,strokeWidth:3,color:accent,backgroundColor:accent.withValues(alpha:.13))),
         if(locked)Icon(Icons.lock_outline,color:accent)else if(done)Icon(Icons.check_rounded,color:accent)else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:23,fontWeight:FontWeight.bold)),

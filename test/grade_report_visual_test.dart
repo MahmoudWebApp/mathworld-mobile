@@ -58,6 +58,7 @@ void main() {
           ));
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
+          await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), 120);
           expect(find.text('80.0%'), findsWidgets);
           final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
           expect(metricWrap.children, hasLength(2));
@@ -85,7 +86,7 @@ void main() {
               image.dispose();
             });
           }
-          await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), 200);
+          await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), -120);
           expect(tester.takeException(), isNull);
         }
       }
