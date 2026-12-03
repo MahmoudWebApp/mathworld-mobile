@@ -221,13 +221,7 @@ class _JourneyStation extends StatelessWidget {
       final rtl=Directionality.of(context)==ui.TextDirection.rtl;
       final fraction=wide ? .5 : .7;
       final align=index.isEven?AlignmentDirectional.centerStart:AlignmentDirectional.centerEnd;
-      return CustomPaint(
-        key:ValueKey('journey-station-$index'),
-        painter:_JourneyConnectorPainter(index:index,wide:wide,rtl:rtl,hasPrevious:hasPrevious,hasNext:hasNext,
-          previousComplete:previousComplete,nextComplete:nextComplete,normal:const Color(0x8CBB8BFF),success:const Color(0xFF4ADE80)),
-        child:ConstrainedBox(constraints:BoxConstraints(minHeight:wide?232:210),child:Padding(
-          padding:const EdgeInsets.symmetric(vertical:6),
-          child:Align(alignment:align,child:FractionallySizedBox(widthFactor:fraction,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      final content=Column(mainAxisSize:MainAxisSize.min,children:[
             ConstrainedBox(constraints:BoxConstraints(maxWidth:wide?216:172),child:JourneyWorld(
               key:ValueKey('world-art-${trackNumber(category['CategoryId'])}'),categoryId:trackNumber(category['CategoryId']),current:current,complete:done,locked:locked,
               progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,
@@ -245,16 +239,31 @@ class _JourneyStation extends StatelessWidget {
                   Text((ar?'مسائل مسجلة كمتقنة: ':'Problems recorded as mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:muted)),
                 if(onOpen!=null)...[
                   const SizedBox(height:2),
-                  if(current)OutlinedButton(onPressed:onOpen,style:OutlinedButton.styleFrom(
-                    minimumSize:const Size(0,44),foregroundColor:Colors.white,backgroundColor:current?const Color(0xFF5C24FF):Colors.transparent,
-                    side:BorderSide(color:current?const Color(0xFFFF9BD0):const Color(0x66BE9DFC)),
-                    shape:const RoundedRectangleBorder(borderRadius:BorderRadius.zero),
-                  ),child:Text(ar?'تابع التدريب':'Continue practising',textAlign:TextAlign.center))
-                  else TextButton(onPressed:onOpen,style:TextButton.styleFrom(minimumSize:const Size(0,44),foregroundColor:const Color(0xFFE5CCFF),padding:const EdgeInsets.symmetric(horizontal:8,vertical:4)),child:Text(ar?'استكشف المحطة':'Explore station',textAlign:TextAlign.center,style:const TextStyle(decoration:TextDecoration.underline,decorationColor:Color(0xFFE5CCFF)))),
+                  Container(
+                    constraints:const BoxConstraints(minHeight:44),
+                    padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
+                    decoration:current?BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF5C24FF),Color(0xFFBC237C)]),border:Border.all(color:const Color(0xFFF6B8EB))):null,
+                    child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'),textAlign:TextAlign.center,
+                      style:TextStyle(color:current?Colors.white:const Color(0xFFE5CCFF),fontWeight:FontWeight.w700,decoration:current?null:TextDecoration.underline,decorationColor:const Color(0xFFE5CCFF))),
+                  ),
                 ],
               ])),
             )),
-          ]))),
+          ]);
+      final entry=onOpen==null?content:Semantics(
+        button:true,
+        child:Material(type:MaterialType.transparency,child:InkWell(
+          key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),
+          onTap:onOpen,focusColor:const Color(0x33FF9BD0),hoverColor:const Color(0x16FF9BD0),splashColor:const Color(0x33FF9BD0),child:content,
+        )),
+      );
+      return CustomPaint(
+        key:ValueKey('journey-station-$index'),
+        painter:_JourneyConnectorPainter(index:index,wide:wide,rtl:rtl,hasPrevious:hasPrevious,hasNext:hasNext,
+          previousComplete:previousComplete,nextComplete:nextComplete,normal:const Color(0x8CBB8BFF),success:const Color(0xFF4ADE80)),
+        child:ConstrainedBox(constraints:BoxConstraints(minHeight:wide?232:210),child:Padding(
+          padding:const EdgeInsets.symmetric(vertical:6),
+          child:Align(alignment:align,child:FractionallySizedBox(widthFactor:fraction,child:entry)),
         )),
       );
     });

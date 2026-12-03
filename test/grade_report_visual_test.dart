@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
+import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -23,6 +24,42 @@ void main() {
           loader.addFont(rootBundle.load((raw as Map)['asset'] as String));
         }
         await loader.load();
+      }
+    }
+    if(capture){
+      tester.view.devicePixelRatio=1;
+      for(final ar in [true,false]){
+        for(final dark in [true,false]){
+          tester.view.physicalSize=const Size(390,900);
+          final key=GlobalKey();
+          await tester.pumpWidget(MaterialApp(
+            locale:Locale(ar?'ar':'en'),supportedLocales:const [Locale('ar'),Locale('en')],
+            localizationsDelegates:GlobalMaterialLocalizations.delegates,
+            theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:'VisualReview'),
+            home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:Padding(
+              padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Text(ar?'تحدي اليوم':'Daily challenge'),
+                const SizedBox(height:12),
+                ChallengeStationPath(arabic:ar,states:const [ChallengeStationState.correct,ChallengeStationState.review,ChallengeStationState.current,ChallengeStationState.upcoming,ChallengeStationState.upcoming]),
+                const SizedBox(height:28),
+                Text(ar?'الامتحانات المخصصة':'Custom exams'),
+                const SizedBox(height:12),
+                ExamJourneyPath(phase:1,arabic:ar),
+              ]),
+            )))),
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(),isNull);
+          final render=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          expect(render.debugNeedsPaint,isFalse);
+          await tester.runAsync(()async{
+            final image=await render.toImage(pixelRatio:2);
+            final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+            final dir=Directory('visual-results')..createSync(recursive:true);
+            await File('${dir.path}/expedition-${ar?'ar':'en'}-${dark?'dark':'light'}-390.png').writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
       }
     }
     tester.view.devicePixelRatio = 1;
