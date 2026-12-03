@@ -7,6 +7,7 @@ import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
 import 'problem_card.dart';
+import 'rich_math_text.dart';
 import '../models/problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../config/design_tokens.dart';
@@ -40,6 +41,22 @@ bool showTrackFreeLabels(String? subscription,List<Map<String,dynamic>> categori
     subscription?.toLowerCase() == 'free' &&
     categories.any((c)=>c['IsFree']!=true && stats[trackNumber(c['Id'])]?['IsLocked']==true) &&
     !categories.any((c)=>c['IsFree']!=true && stats[trackNumber(c['Id'])]?['IsLocked']==false);
+
+/// Fail closed for direct journey entry as well as the category explorer.
+@visibleForTesting
+bool canOpenTrackStation(Map<String,dynamic>? detail,Map<String,dynamic>? progress,int trackId,int categoryId,int? stageId){
+  if(detail==null||progress==null||stageId==null||stageId<=0||trackId<=0||categoryId<=0)return false;
+  final track=detail['Track'];
+  if(track is! Map||trackNumber(track['Id'])!=trackId||trackNumber(track['StageId'])!=stageId||
+      trackNumber(progress['TrackId'])!=trackId||trackNumber(progress['StageId'])!=stageId)return false;
+  return trackRows(detail['Categories']).any((c)=>trackNumber(c['Id'])==categoryId&&trackNumber(c['ProblemsCount'])>0)&&
+    trackRows(progress['Categories']).any((c)=>trackNumber(c['CategoryId'])==categoryId&&c['IsLocked']==false);
+}
+
+/// Public curriculum metadata scoped to the current station. It is not mastery evidence.
+@visibleForTesting
+List<Map<String,dynamic>> publishedStationRows(Map<String,dynamic> detail,String field,int categoryId)=>
+  trackRows(detail[field]).where((row)=>trackNumber(row['CategoryId'])==categoryId).toList();
 
 /// Require confirmed completion of every accessible topic in the selected scope.
 @visibleForTesting
@@ -315,6 +332,45 @@ class _TrackTopicIcon extends StatelessWidget {
     return Container(width:44,height:44,decoration:BoxDecoration(color:accent.withValues(alpha:.1),borderRadius:radius,border:Border.all(color:accent.withValues(alpha:.25))),alignment:Alignment.center,child:ColorFiltered(colorFilter:AppColors.topicArtworkFilter(accent),child:icon));
   }
 }
+class _StationLearningGuide extends StatelessWidget{
+  const _StationLearningGuide({required this.detail,required this.categoryId,required this.ar});
+  final Map<String,dynamic> detail;
+  final int categoryId;
+  final bool ar;
+  @override Widget build(BuildContext context){
+    final category=trackRows(detail['Categories']).firstWhere((c)=>trackNumber(c['Id'])==categoryId);
+    final skills=publishedStationRows(detail,'Skills',categoryId);
+    final examples=publishedStationRows(detail,'Examples',categoryId);
+    final description=trackText(category,'Description',ar);
+    return Padding(padding:const EdgeInsets.fromLTRB(16,0,16,4),child:MobilePanel(
+      padding:const EdgeInsets.symmetric(horizontal:10,vertical:2),
+      borderColor:Theme.of(context).colorScheme.primary.withValues(alpha:.5),
+      child:MobileActionRow(icon:Icons.route_outlined,color:Theme.of(context).colorScheme.primary,
+        title:ar?'قبل أن تبدأ التدريب':'Before you practise',
+        subtitle:ar?'تعرّف على أهداف التعلّم':'Discover your learning goals',
+        onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,isScrollControlled:true,builder:(ctx)=>
+          SafeArea(child:FractionallySizedBox(heightFactor:.82,child:Column(children:[
+            Padding(padding:const EdgeInsets.all(16),child:Text(trackText(category,'Name',ar),style:Theme.of(ctx).textTheme.titleLarge)),
+            Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,0,16,16),children:[
+              if(description.isNotEmpty)...[RichMathText(text:description,isArabic:ar),const SizedBox(height:16)],
+              Text(ar?'أهداف التعلّم':'Learning goals',style:Theme.of(ctx).textTheme.titleMedium),
+              if(skills.isEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(ar?'لا توجد مهارات منشورة لهذه المحطة بعد.':'No published learning goals for this station yet.')),
+              for(final skill in skills)ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.list_alt_outlined),
+                title:RichMathText(text:trackText(skill,'Name',ar),isArabic:ar),
+                subtitle:RichMathText(text:trackText(skill,'Description',ar),isArabic:ar)),
+              if(examples.isNotEmpty)...[
+                const SizedBox(height:12),Text(ar?'أمثلة من عناوين المسائل':'Example problem titles',style:Theme.of(ctx).textTheme.titleMedium),
+                for(final example in examples)ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.calculate_outlined),
+                  title:RichMathText(text:trackText(example,'Title',ar),isArabic:ar)),
+              ],
+            ])),
+            Padding(padding:const EdgeInsets.all(16),child:SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>Navigator.pop(ctx),child:Text(ar?'ابدأ التدريب':'Start practising')))),
+          ])))),
+      ),
+    ));
+  }
+}
+
 class TrackPracticeScreen extends ConsumerStatefulWidget{
   final int id,categoryId;final String name;
   const TrackPracticeScreen({required this.id,required this.categoryId,required this.name});
@@ -338,6 +394,23 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
   @override void dispose(){_debounce?.cancel();_search.dispose();super.dispose();}
   @override Widget build(BuildContext context){
     final ar=context.locale.languageCode=='ar';
+    final account=ref.watch(authProvider.select((s)=>(id:s.user?.id,stage:s.user?.currentStageId,role:s.user?.role.toLowerCase())));
+    final detail=ref.watch(trackDetailsProvider(widget.id));
+    final progress=ref.watch(trackProgressProvider(widget.id));
+    final selection=ref.watch(trackSelectionProvider);
+    Widget gate(Widget child)=>Scaffold(appBar:AppBar(),body:SafeArea(child:child));
+    if(detail.hasError||progress.hasError||selection.hasError)return gate(AppErrorView(
+      message:ar?'تعذّر التحقق من المحطة':'Could not verify station',
+      onRetry:(){ref.invalidate(trackDetailsProvider(widget.id));ref.invalidate(trackProgressProvider(widget.id));ref.invalidate(trackSelectionProvider);},
+    ));
+    if(detail.isLoading||progress.isLoading||selection.isLoading)return gate(const AppContentSkeleton(count:3));
+    final published=detail.valueOrNull;
+    final selected=selection.valueOrNull;
+    if(account.id==null||account.role!='student'||trackNumber(selected?['TrackId'])!=widget.id||
+      trackNumber(selected?['StageId'])!=account.stage||
+      !canOpenTrackStation(published,progress.valueOrNull,widget.id,widget.categoryId,account.stage)){
+      return gate(AppEmptyView(icon:Icons.lock_outline,title:ar?'هذه المحطة غير متاحة لحسابك.':'This station is unavailable for your account.'));
+    }
     final key=(trackId:widget.id,categoryId:widget.categoryId,page:_page,hideSolved:_hideSolved,query:_query);
     final state=ref.watch(trackPracticeProvider(key));
     final data=state.valueOrNull;
@@ -345,6 +418,7 @@ class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
     final visible=rows;
     return Scaffold(appBar:AppBar(),body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:StudentGridHeader(compact:true,title:widget.name,color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.calculate_outlined)),
+      _StationLearningGuide(detail:published!,categoryId:widget.categoryId,ar:ar),
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,0),child:TextField(
         controller:_search,maxLength:120,onChanged:_searchChanged,
         textInputAction:TextInputAction.search,
