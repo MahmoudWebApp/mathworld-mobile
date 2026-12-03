@@ -246,7 +246,7 @@ class _DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            ChallengeStationPath(arabic:ar,states:[
+            ChallengeStationPath(arabic:ar,onCurrent:challenge.problems.any((p)=>!p.isAnswered)?()=>onOpen(challenge.problems.firstWhere((p)=>!p.isAnswered).id):null,states:[
               for(var i=0;i<challenge.problems.length;i++)
                 challenge.problems[i].isAnswered
                   ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)

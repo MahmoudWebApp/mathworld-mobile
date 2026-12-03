@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
-import 'package:mathworld_mobile/widgets/expedition_art.dart';
 
 void main(){
+  testWidgets('Only current daily station can invoke existing continuation',(tester)async{
+    var opened=0;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:ChallengeStationPath(arabic:false,onCurrent:()=>opened++,states:const [ChallengeStationState.correct,ChallengeStationState.current,ChallengeStationState.upcoming]))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('challenge-station-0')));
+    await tester.tap(find.byKey(const ValueKey('challenge-station-2')));
+    expect(opened,0);
+    await tester.tap(find.byKey(const ValueKey('current-challenge-entry')));
+    expect(opened,1);
+  });
+  testWidgets('Exam solving phase reflects answered fraction only',(tester)async{
+    await tester.pumpWidget(const MaterialApp(home:Scaffold(body:ExamJourneyPath(phase:1,arabic:false,progress:.4))));
+    await tester.pumpAndSettle();
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value,.4);
+    expect(find.byType(InkWell),findsNothing);
+  });
+
   testWidgets('Ten practice stations remain readable and scrollable at 320px',(tester)async{
     tester.view.physicalSize=const Size(320,720);
     tester.view.devicePixelRatio=1;
@@ -33,10 +49,8 @@ void main(){
         child:Directionality(textDirection:ar?TextDirection.rtl:TextDirection.ltr,
           child:Scaffold(body:Padding(padding:const EdgeInsets.all(24),child:ExamJourneyPath(phase:1,arabic:ar)))))));
       expect(find.bySemanticsLabel(ar?'حل المسائل، الحالية':'Solve, Current'),findsOneWidget);
-      final gates=find.byWidgetPredicate((w)=>w is CustomPaint&&w.painter is ExpeditionGatePainter);
-      expect(gates,findsNWidgets(3));
-      expect(tester.getTopLeft(gates.at(0)).dy,greaterThan(tester.getTopLeft(gates.at(1)).dy));
-      expect(tester.getTopLeft(gates.at(1)).dy,greaterThan(tester.getTopLeft(gates.at(2)).dy));
+      for(var i=0;i<3;i++)expect(find.byKey(ValueKey('exam-phase-$i')),findsOneWidget);
+      expect(find.byType(LinearProgressIndicator),findsNothing);
       expect(find.bySemanticsLabel(ar?'اختيار الامتحان، مكتملة':'Choose, Completed'),findsOneWidget);
       expect(find.byIcon(Icons.check_rounded),findsOneWidget);
       expect(tester.takeException(),isNull);
@@ -59,9 +73,7 @@ void main(){
         )));
         final first=tester.getCenter(find.byKey(const ValueKey('challenge-station-0')));
         final last=tester.getCenter(find.byKey(const ValueKey('challenge-station-4')));
-        final second=tester.getCenter(find.byKey(const ValueKey('challenge-station-1')));
-        expect(first.dy,greaterThan(second.dy));
-        expect(find.byWidgetPredicate((w)=>w is CustomPaint&&w.painter is ExpeditionGatePainter),findsNWidgets(5));
+        expect(find.byKey(const ValueKey('current-challenge-entry')),findsNothing);
         expect(ar?first.dx>last.dx:first.dx<last.dx,isTrue);
         expect(find.bySemanticsLabel(ar?'المسألة 3: الحالية':'Question 3: Current'),findsOneWidget);
         expect(find.byIcon(Icons.check_rounded),findsOneWidget);
