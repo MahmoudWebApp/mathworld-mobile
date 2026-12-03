@@ -31,7 +31,7 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   ref.onDispose((){disposed=true;expiry?.cancel();});
   final repository=ref.watch(dashboardRepositoryProvider);
   final challenge=await repository.getDailyChallenge(stageId);
-  if(challenge!=null&&!challenge.isValidForStage(stageId)){
+  if(!challenge.isValidForStage(stageId)){
     throw const AppException(type:AppExceptionType.invalidResponse,messageKey:'invalid_response');
   }
   if(!disposed){

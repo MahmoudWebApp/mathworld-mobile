@@ -331,3 +331,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 25 — daily inventory validation and rendered empty regression (2026-12-03)
 - HEAD 768135f4 stage and directional tests passed, full CI pending at observation. Web 8914ba3a build and stage passed. Add stage/date/unique positive question ID validation before caching/rendering daily response; use typed invalid-response error and existing retry UI. Model continuation also rejects invalid inventory. Existing valid empty inventory remains valid. Add two rendered empty-card widget tests (AR/EN, 320px, enlarged text, no station or milestone, sole 48px action to existing journey route), and malformed-inventory model regression. No new API or content, no production changes; new CI pending. No merge/deploy/backend/Aiven/bank edit.
+
+
+## Adaptive UX batch 26 — daily validation analyzer correction (2026-12-03)
+- HEAD 0f9ec131 stage run 47151486986 and compatibility run 47151486702 failed on one introduced unnecessary_null_comparison at daily_challenge_provider.dart:34. Repository returns nonnullable DailyChallenge. Remove only redundant null comparison; preserve all stage/date/ID validation and invalid-response handling. Directional run 47151486626 passed; Android #1009 and geometry pending at observation. Web 8914ba3a build/stage passed, browser pending. New CI pending. No merge/deploy/backend/Aiven/bank edit.
