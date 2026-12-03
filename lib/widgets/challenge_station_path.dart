@@ -4,18 +4,20 @@ enum ChallengeStationState { correct, review, current, upcoming }
 
 /// A connected, direction-aware path. No fixed text heights or clipped shapes.
 class ChallengeStationPath extends StatelessWidget {
-  const ChallengeStationPath({super.key,required this.states,required this.arabic});
+  const ChallengeStationPath({super.key,required this.states,required this.arabic,this.practice=false});
   final List<ChallengeStationState> states;
-  final bool arabic;
+  final bool arabic,practice;
   @override
   Widget build(BuildContext context){
     final scheme=Theme.of(context).colorScheme;
     final dark=Theme.of(context).brightness==Brightness.dark;
     return LayoutBuilder(builder:(context,constraints){
       if(states.isEmpty)return const SizedBox.shrink();
-      final diameter=((constraints.maxWidth-4*(states.length-1))/states.length).clamp(0.0,56.0).toDouble();
-      return Stack(alignment:Alignment.center,children:[
-        Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:const Color(0xFFB91C1C).withValues(alpha:.35))),
+      final width=constraints.maxWidth<states.length*36+(states.length-1)*4?states.length*36.0+(states.length-1)*4:constraints.maxWidth;
+      final diameter=((width-4*(states.length-1))/states.length).clamp(36.0,56.0).toDouble();
+      final tone=practice?scheme.primary:const Color(0xFFB91C1C);
+      return SingleChildScrollView(scrollDirection:Axis.horizontal,child:SizedBox(width:width,child:Stack(alignment:Alignment.center,children:[
+        Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:tone.withValues(alpha:.35))),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
           for(var i=0;i<states.length;i++)
             Builder(builder:(context){
@@ -23,7 +25,7 @@ class ChallengeStationPath extends StatelessWidget {
               final color=switch(state){
                 ChallengeStationState.correct=>dark?const Color(0xFF86EFAC):const Color(0xFF15803D),
                 ChallengeStationState.review=>dark?const Color(0xFFFCD34D):const Color(0xFFB45309),
-                ChallengeStationState.current=>const Color(0xFFB91C1C),
+                ChallengeStationState.current=>tone,
                 ChallengeStationState.upcoming=>scheme.onSurfaceVariant,
               };
               final label=switch(state){
@@ -33,7 +35,7 @@ class ChallengeStationPath extends StatelessWidget {
                 ChallengeStationState.upcoming=>arabic?'قادمة':'Upcoming',
               };
               final current=state==ChallengeStationState.current;
-              final ink=current?Colors.white:color;
+              final ink=current?(practice?scheme.onPrimary:Colors.white):color;
               return Semantics(label:arabic?'المسألة ${i+1}: $label':'Question ${i+1}: $label',child:
                 Container(key:ValueKey('challenge-station-$i'),width:diameter,height:diameter,
                   child:CustomPaint(painter:_MissionHexPainter(fill:current?color:Color.alphaBlend(color.withValues(alpha:.09),scheme.surface),stroke:state==ChallengeStationState.upcoming?scheme.outlineVariant:color),
@@ -43,7 +45,7 @@ class ChallengeStationPath extends StatelessWidget {
                   ]))))));
             }),
         ]),
-      ]);
+      ])));
     });
   }
 }

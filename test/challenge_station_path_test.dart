@@ -3,6 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 
 void main(){
+  testWidgets('Ten practice stations remain readable and scrollable at 320px',(tester)async{
+    tester.view.physicalSize=const Size(320,720);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:ChallengeStationPath(
+      arabic:false,practice:true,states:List.generate(10,(i)=>i<3?ChallengeStationState.correct:i==3?ChallengeStationState.current:ChallengeStationState.upcoming),
+    ))));
+    expect(tester.getSize(find.byKey(const ValueKey('challenge-station-0'))).width,greaterThanOrEqualTo(36));
+    expect(find.bySemanticsLabel('Question 4: Current'),findsOneWidget);
+    final scroll=tester.widget<SingleChildScrollView>(find.byType(SingleChildScrollView));
+    expect(scroll.scrollDirection,Axis.horizontal);
+    await tester.drag(find.byType(SingleChildScrollView),const Offset(-200,0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('challenge-station-9')).hitTestable(),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Exam journey shows actual phase without a score at 320px',(tester)async{
     tester.view.physicalSize=const Size(320,720);
     tester.view.devicePixelRatio=1;

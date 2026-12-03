@@ -16,6 +16,9 @@ import '../../widgets/rich_math_text.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/student_grid_header.dart';
+import '../../widgets/challenge_station_path.dart';
+import '../../widgets/journey_milestone.dart';
+import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 
 class LearningSessionScreen extends ConsumerStatefulWidget {
@@ -136,11 +139,19 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
         if(s!=null)...[
           AtlasHomePanel(accent:practice?Theme.of(context).colorScheme.primary:(Theme.of(context).brightness==Brightness.dark?const Color(0xFFFCA5A5):const Color(0xFFB91C1C)),index:'11 / ∞',child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('${tr('التقدم','Progress')}: $completed / $total',style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),LinearProgressIndicator(value:total>0?(completed/total).clamp(0.0,1.0).toDouble():0)])),
           const SizedBox(height:16),
+          if(total>0&&total<=10)...[
+            Text(tr('محطات الجلسة','Session stations'),style:Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height:8),
+            ChallengeStationPath(arabic:ar,practice:practice,states:[
+              for(var i=0;i<total;i++)i<completed?ChallengeStationState.correct:i==completed?ChallengeStationState.current:ChallengeStationState.upcoming,
+            ]),
+            const SizedBox(height:16),
+          ],
+          JourneyMilestone(kind:practice?JourneyMilestoneKind.journey:JourneyMilestoneKind.challenge,arabic:ar,scope:sessionText(s,'Id'),complete:total>0&&completed==total&&(s['IsComplete']==true||r?['IsComplete']==true)),
           if(s['IsComplete']==true&&r==null)...[
-            const Icon(Icons.emoji_events,size:52,color:AppColors.rewardGold),
             Text(tr('أحسنت! اكتملت الجلسة','Well done! Session complete'),textAlign:TextAlign.center),
             if(practice)FilledButton(onPressed:_busy?null:_begin,child:Text(tr('جلسة جديدة','New session'))),
-            OutlinedButton(onPressed:()=>Navigator.pop(context),child:Text(tr('العودة للرئيسية','Back to dashboard'))),
+            OutlinedButton(onPressed:()=>Navigator.pushReplacementNamed(context,AppRoutes.premiumReport),child:Text(tr('تابع رحلتك','Continue your journey'))),
           ]else if(q!=null)...[
             AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               RichMathText(text:sessionText(q,ar?'QuestionTextAr':'QuestionTextEn'),isArabic:ar),
