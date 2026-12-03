@@ -45,7 +45,10 @@ void main() {
     await tester.scrollUntilVisible(sequence,120);
     expect(find.descendant(of:sequence,matching:find.text('New topic')),findsOneWidget);
     final button=find.byKey(const ValueKey('journey-continue'));
+    await tester.scrollUntilVisible(button,-120);
     await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(button.hitTestable(),findsOneWidget);
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(opened,{'categoryId':4,'stageId':2,'title':'Started topic'});
