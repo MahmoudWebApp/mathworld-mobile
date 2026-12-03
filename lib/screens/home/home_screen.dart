@@ -12,10 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
-import '../../core/network/api_envelope.dart';
 import '../../models/learning_journey.dart';
 import '../../models/daily_challenge.dart';
-import '../../models/problem_search.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/learning_journey_provider.dart';
@@ -62,61 +60,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     String tr(String a,String e)=>ar?a:e;
     Future<void> resumeNextProblem() async {
       if(_resuming)return;
-      final learner = ref.read(authProvider).user;
-      final owner = ref.read(studentReadScopeProvider);
-      if(owner.id==null||owner.role!='student')return;
-      bool sameOwner()=>mounted&&ref.read(studentReadScopeProvider)==owner;
-      final stageId = learner?.currentStageId;
-      // Free students start from their unlocked categories.
-      if (learner?.subscriptionType.toLowerCase() != 'premium' ||
-          stageId == null || stageId <= 0) {
-        widget.onOpenStages();
-        return;
-      }
       setState(()=>_resuming=true);
-      try {
-        // Read the selected journey first; an active track never falls back
-        // to the whole-stage search if resume is temporarily unavailable.
-        final journey = await ref.read(learningJourneyProvider.future);
-        if (!context.mounted || !sameOwner()) return;
-        if (journey == null || journey.stageId != stageId) { widget.onOpenStages(); return; }
-        if (journey.trackId != null) {
-          final response = await ref.read(apiClientProvider).get('/users/learning-tracks/continue');
-          final payload = ApiEnvelope.map(response.data);
-          if (!context.mounted || !sameOwner()) return;
-          if (payload['TrackId'] != journey.trackId || payload['Problem'] is! Map) {
-            widget.onOpenStages(); return;
-          }
-          final id = (payload['Problem'] as Map)['Id'];
-          if (id is! int || id <= 0) { widget.onOpenStages(); return; }
-          await Navigator.pushNamed(context, AppRoutes.problemDetails, arguments: id);
-          // Confirmed submissions already invalidate progress in ProblemDetailsNotifier.
-          return;
-        }
-        // The server excludes solved work before pagination.
-        final result = await ref.read(problemsRepositoryProvider).search(
-          ProblemSearchParams(stageId: stageId, hideSolved: true, pageSize: 1),
-          context.locale.languageCode,
-        );
-        if (!context.mounted || !sameOwner()) return;
-        if (result.problems.isEmpty) {
-          showMathWorldNotice(context,context.locale.languageCode == 'ar'
-                ? 'أنجزت المسائل المتاحة في مرحلتك. يمكنك استكشاف الفئات.'
-                : 'You have completed the available questions in this stage.',kind:MathWorldNoticeKind.success);
-          widget.onOpenStages();
-          return;
-        }
-        await Navigator.pushNamed(
-          context, AppRoutes.problemDetails,
-          arguments: result.problems.first.id,
-        );
-      } catch (_) {
-        if (!context.mounted || !sameOwner()) return;
-        showMathWorldNotice(context,context.locale.languageCode == 'ar'
-              ? 'تعذّر تحديد المسألة التالية. يمكنك المتابعة من الفئات.'
-              : 'Could not load the next question. Browse your topics.',kind:MathWorldNoticeKind.error);
-        widget.onOpenStages();
-      }finally{if(mounted)setState(()=>_resuming=false);}
+      try{await Navigator.pushNamed(context,AppRoutes.premiumReport);}
+      finally{if(mounted)setState(()=>_resuming=false);}
     }
 
     final sections=<Widget>[
@@ -161,20 +107,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child:const Icon(Icons.menu_book_outlined,color:Colors.white,size:26)),
           const SizedBox(width:12),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(tr('تابع التعلم','Continue learning'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+            Text(tr('تابع رحلتك','Continue your journey'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
             const SizedBox(height:4),
             Text(user.premium?tr('تابع من المسألة المتاحة التالية','Resume with your next available problem'):tr('استكشف الفئات المتاحة لك','Explore your available topics'),
               style:Theme.of(context).textTheme.bodySmall),
           ])),
         ]),
         const SizedBox(height:12),
-        FilledButton.icon(onPressed:_resuming?null:resumeNextProblem,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:_resuming?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.menu_book_outlined,size:20),label:Text(tr('تابع التعلم','Continue learning'),style:const TextStyle(fontWeight:FontWeight.w800))),
+        FilledButton.icon(onPressed:_resuming?null:resumeNextProblem,style:FilledButton.styleFrom(backgroundColor:AppColors.brandPurple,foregroundColor:Colors.white,minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),icon:_resuming?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.menu_book_outlined,size:20),label:Text(tr('تابع رحلتك','Continue your journey'),style:const TextStyle(fontWeight:FontWeight.w800))),
       ])),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         MobileSectionTitle(title:tr('أدوات التعلم','Learning tools')),
         const SizedBox(height:8),
         MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
-          MobileActionRow(icon:Icons.insights_rounded,color:const Color(0xFF0F766E),title:tr('تقدم رحلتك','Your journey progress'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
+          MobileActionRow(icon:Icons.insights_rounded,color:const Color(0xFF0F766E),title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
           const Divider(height:1,indent:12,endIndent:12),
           MobileActionRow(icon:Icons.auto_stories_outlined,color:const Color(0xFFC2410C),title:tr('دفتر الأخطاء','Error notebook'),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
           const Divider(height:1,indent:12,endIndent:12),

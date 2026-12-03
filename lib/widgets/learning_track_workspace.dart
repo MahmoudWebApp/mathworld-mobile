@@ -227,7 +227,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
       final locked=stats[trackNumber(c['Id'])]?['IsLocked'];
       if(locked==true){Navigator.pushNamed(context,AppRoutes.premiumBenefits);return;}
       if(locked!=false){if(!progress.isLoading)ref.invalidate(trackProgressProvider(id));return;}
-      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_TrackPractice(id:id,categoryId:trackNumber(c['Id']),name:trackText(c,'Name',ar))));
+      await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:id,categoryId:trackNumber(c['Id']),name:trackText(c,'Name',ar))));
       // The practice screen invalidates progress only after a submitted answer.
     }
     return RefreshIndicator(onRefresh:()async{reload();try{await Future.wait([ref.read(trackDetailsProvider(id).future),ref.read(trackProgressProvider(id).future)]);}catch(_){}},child:CustomScrollView(
@@ -315,12 +315,12 @@ class _TrackTopicIcon extends StatelessWidget {
     return Container(width:44,height:44,decoration:BoxDecoration(color:accent.withValues(alpha:.1),borderRadius:radius,border:Border.all(color:accent.withValues(alpha:.25))),alignment:Alignment.center,child:ColorFiltered(colorFilter:AppColors.topicArtworkFilter(accent),child:icon));
   }
 }
-class _TrackPractice extends ConsumerStatefulWidget{
+class TrackPracticeScreen extends ConsumerStatefulWidget{
   final int id,categoryId;final String name;
-  const _TrackPractice({required this.id,required this.categoryId,required this.name});
-  @override ConsumerState<_TrackPractice> createState()=>_TrackPracticeState();
+  const TrackPracticeScreen({required this.id,required this.categoryId,required this.name});
+  @override ConsumerState<TrackPracticeScreen> createState()=>_TrackPracticeState();
 }
-class _TrackPracticeState extends ConsumerState<_TrackPractice>{
+class _TrackPracticeState extends ConsumerState<TrackPracticeScreen>{
   int _page=1;
   bool _hideSolved=false;
   final _search=TextEditingController();
