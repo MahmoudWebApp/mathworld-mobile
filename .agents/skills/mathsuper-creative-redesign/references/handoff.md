@@ -199,3 +199,6 @@ Active plan: student-experience-correction-20261203.md. SX02 removed unrequested
 
 ### SX01-A — Flutter category and track practice title continuity
 Use the same existing geometric Topics header during catalog/stage loading; unresolved selected track displays Topics instead of the actual grade chooser until selection is known (explicit selection-only route retains its title). TrackPracticeScreen reuses the known route category title/header and MathBackground during the existing access verification/loading/error states; no problem data or actions exposed before access gate. Actual category/grade transitions beyond this scope and widget/device validation remain open. No API or release changes.
+
+### SX01-B — Flutter problem and benefits heading continuity
+Removed generic problem-details AppBar title while signed-in problem metadata is unresolved; retain final stage heading and its color, legitimate empty-stage fallback, back navigation, and all problem/access states. Removed duplicate legacy AppBar title on membership page (canonical StudentGridHeader retained, account-specific copy and action unchanged). No claims of physical-device acceptance. Latest CI pending; further title-transition tests required.

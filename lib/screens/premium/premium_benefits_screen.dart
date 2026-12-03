@@ -43,11 +43,7 @@ class _PremiumBenefitsScreenState
     final examsEnabled=ref.watch(customExamAvailabilityProvider).valueOrNull==true;
 
     return Scaffold(
-      appBar: AppBar(title: Text(
-        premium
-            ? (ar ? 'مميزات حسابي' : 'My account benefits')
-            : (ar ? 'ترقية الحساب' : 'Upgrade account'),
-      )),
+      appBar: AppBar(),
       body: SafeArea(
           top: false,
           child: ListView(
