@@ -19,6 +19,56 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('Free journey recommends only a started, verified unlocked station and preserves legacy scope', (tester) async {
+    Object? opened;
+    await tester.pumpWidget(MaterialApp(
+      routes:{AppRoutes.problems:(context){
+        opened=ModalRoute.of(context)?.settings.arguments;
+        return const Scaffold(body:Text('Practice destination'));
+      }},
+      home:Scaffold(body:CurrentGradeReportBody(ar:false,basic:true,onRefresh:() async {},report:const {
+        'StageId':2,'Track':{'NameEn':'Primary'},'Solved':3,'ProblemsCount':25,'Points':30,
+        'Categories':[
+          {'CategoryId':1,'NameEn':'New topic','Solved':0,'ProblemsCount':5,'Attempts':0,'IsLocked':false,'AccessVerified':true},
+          {'CategoryId':2,'NameEn':'Locked topic','Solved':1,'ProblemsCount':5,'Attempts':3,'IsLocked':true,'AccessVerified':true},
+          {'CategoryId':3,'NameEn':'Unknown topic','Solved':1,'ProblemsCount':5,'Attempts':2,'IsLocked':false,'AccessVerified':false},
+          {'CategoryId':4,'NameEn':'Started topic','Solved':1,'ProblemsCount':5,'Attempts':2,'IsLocked':false,'AccessVerified':true},
+          {'CategoryId':5,'NameEn':'Empty topic','Solved':0,'ProblemsCount':0,'Attempts':0,'IsLocked':false,'AccessVerified':true},
+        ],
+      })),
+    ));
+    await tester.pumpAndSettle();
+    final recommendation=find.byKey(const ValueKey('journey-recommendation'));
+    await tester.scrollUntilVisible(recommendation,120);
+    expect(find.descendant(of:recommendation,matching:find.text('Started topic')),findsOneWidget);
+    final sequence=find.byKey(const ValueKey('journey-sequence'));
+    await tester.scrollUntilVisible(sequence,120);
+    expect(find.descendant(of:sequence,matching:find.text('New topic')),findsOneWidget);
+    final world=find.byKey(const ValueKey('world-entry-4'));
+    await tester.scrollUntilVisible(world,180);
+    await tester.pumpAndSettle();
+    final artwork=find.byKey(const ValueKey('world-art-4'));
+    await tester.ensureVisible(artwork);
+    await tester.pumpAndSettle();
+    expect(artwork.hitTestable(),findsOneWidget);
+    await tester.tap(artwork);
+    await tester.pumpAndSettle();
+    expect(opened,{'categoryId':4,'stageId':2,'title':'Started topic'});
+    Navigator.of(tester.element(find.text('Practice destination'))).pop();
+    await tester.pumpAndSettle();
+    opened=null;
+    final button=find.byKey(const ValueKey('journey-continue'));
+    await tester.scrollUntilVisible(button,-180);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(button.hitTestable(),findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(opened,{'categoryId':4,'stageId':2,'title':'Started topic'});
+    expect(find.text('Practice destination'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('canonical and legacy report routes open the same gated screen',
       (tester) async {
     final routes = AppRoutes.getRoutes();
@@ -72,10 +122,10 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.textContaining('6 / 20'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('80.0%'), 180);
-      expect(find.text('80.0%'), findsOneWidget);
       await tester.scrollUntilVisible(find.text(ar?'محطات رحلتك':'Your discovery stations'), 180);
       expect(find.text(ar?'محطات رحلتك':'Your discovery stations'),findsOneWidget);
+      await tester.scrollUntilVisible(find.text('80.0%'), 180);
+      expect(find.text('80.0%'), findsOneWidget);
       expect(find.text(ar?'المحاولات الأخيرة':'Recent attempts'),findsNothing);
       expect(tester.takeException(), isNull);
     });

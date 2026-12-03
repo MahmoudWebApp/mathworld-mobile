@@ -1,3 +1,4 @@
+import '../../widgets/journey_milestone.dart';
 import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:math';
@@ -19,6 +20,7 @@ import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
+import '../../widgets/challenge_station_path.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/exam_certificate_actions.dart';
 import '../../widgets/mathworld_feedback.dart';
@@ -202,13 +204,11 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           SizedBox(height:400,child:AppContentSkeleton(count:5,layout:widget.certificatesOnly||showHistory?AppSkeletonLayout.exam:AppSkeletonLayout.generic)),
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
-        if(!widget.certificatesOnly&&premium&&(!showHistory||e!=null))...[
-          Wrap(spacing:8,runSpacing:8,children:[
-            for(final item in [(0,tr('اختيار الامتحان','Choose')),(1,tr('حل المسائل','Solve')),(2,tr('النتيجة','Results'))])
-              Chip(avatar:CircleAvatar(child:Text('${item.$1+1}')),label:Text(item.$2),backgroundColor:item.$1==(e?['FinishedAtUtc']!=null?2:e!=null?1:0)?Theme.of(context).colorScheme.primaryContainer:null),
-          ]),
+        if(!widget.certificatesOnly&&premium&&(!showHistory||e!=null)&&e?['AbandonedAtUtc']==null)...[
+          ExamJourneyPath(phase:e?['FinishedAtUtc']!=null?2:e!=null?1:0,arabic:ar),
           const SizedBox(height:12),
         ],
+        if(!widget.certificatesOnly)JourneyMilestone(kind:JourneyMilestoneKind.exam,arabic:ar,scope:e?['Id']?.toString()??'',complete:e?['FinishedAtUtc']!=null&&e?['AbandonedAtUtc']==null,passed:e?['Passed']==true),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
@@ -217,7 +217,11 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ])),
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
-            Text("${mathRatio(e['Score'], e['Total'])} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
+            MobilePanel(borderColor:e['Passed']==true?AppColors.success:Theme.of(context).colorScheme.primary,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(e['Passed']==true?tr('أحسنت! أكملت رحلتك بنجاح.','Well done! You passed.'):tr('أنهيت رحلتك. حان وقت المراجعة.','Journey complete. Time to review.'),style:Theme.of(context).textTheme.titleMedium),
+              Text("${mathRatio(e['Score'], e['Total'])} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
+              if(!widget.certificatesOnly)TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(tr('تابع رحلتك','Continue your journey'))),
+            ])),
             ExamCertificateActions(
               showCertificate:e['CertificateIssued']==true,
               certificateLabel:tr('معاينة الشهادة','Preview certificate'),deleteLabel:tr('حذف الامتحان','Delete exam'),

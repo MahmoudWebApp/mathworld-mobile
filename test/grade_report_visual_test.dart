@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
+import 'package:mathworld_mobile/widgets/challenge_station_path.dart';
 
 void main() {
   testWidgets('Grade report renders populated bilingual visual fixtures', (tester) async {
@@ -25,6 +26,42 @@ void main() {
         await loader.load();
       }
     }
+    if(capture){
+      tester.view.devicePixelRatio=1;
+      for(final ar in [true,false]){
+        for(final dark in [true,false]){
+          tester.view.physicalSize=const Size(390,900);
+          final key=GlobalKey();
+          await tester.pumpWidget(MaterialApp(
+            locale:Locale(ar?'ar':'en'),supportedLocales:const [Locale('ar'),Locale('en')],
+            localizationsDelegates:GlobalMaterialLocalizations.delegates,
+            theme:ThemeData(brightness:dark?Brightness.dark:Brightness.light,fontFamily:'VisualReview'),
+            home:RepaintBoundary(key:key,child:Scaffold(body:SafeArea(child:Padding(
+              padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Text(ar?'تحدي اليوم':'Daily challenge'),
+                const SizedBox(height:12),
+                ChallengeStationPath(arabic:ar,states:const [ChallengeStationState.correct,ChallengeStationState.review,ChallengeStationState.current,ChallengeStationState.upcoming,ChallengeStationState.upcoming]),
+                const SizedBox(height:28),
+                Text(ar?'الامتحانات المخصصة':'Custom exams'),
+                const SizedBox(height:12),
+                ExamJourneyPath(phase:1,arabic:ar),
+              ]),
+            )))),
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(),isNull);
+          final render=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          expect(render.debugNeedsPaint,isFalse);
+          await tester.runAsync(()async{
+            final image=await render.toImage(pixelRatio:2);
+            final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+            final dir=Directory('visual-results')..createSync(recursive:true);
+            await File('${dir.path}/expedition-${ar?'ar':'en'}-${dark?'dark':'light'}-390.png').writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+      }
+    }
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
@@ -40,16 +77,17 @@ void main() {
             theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
               fontFamily: capture ? 'VisualReview' : null),
             home: RepaintBoundary(key: boundary, child: Scaffold(
-              appBar: AppBar(title: Text(ar ? 'تقرير الصف الحالي' : 'Current grade report')),
+              appBar: AppBar(title: Text(ar ? 'رحلتي التعليمية' : 'My Learning Journey')),
               body: CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
                 report: {
-                  'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
+                  'TrackId':7, 'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
                   'CompletionPercent': 30, 'Solved': 6, 'ProblemsCount': 20,
                   'AccuracyPercent': 80, 'Points': 60, 'Attempts': 10,
                   'Categories': [
-                    {'NameAr':'الجبر والمعادلات','NameEn':'Algebra and equations','Solved':6,
-                      'ProblemsCount':20,'Attempts':10,'MasteryPercent':30,'AccuracyPercent':80},
+                    {'CategoryId':1,'NameAr':'الأعداد','NameEn':'Numbers','Solved':4,'ProblemsCount':4,'Attempts':4},
+                    {'CategoryId':2,'NameAr':'الجبر والمعادلات','NameEn':'Algebra and equations','Solved':2,'ProblemsCount':8,'Attempts':6},
+                    {'CategoryId':3,'NameAr':'الهندسة','NameEn':'Geometry','Solved':0,'ProblemsCount':8,'Attempts':0},
                   ],
                   'RecentAttempts': <Map<String,dynamic>>[],
                 },
@@ -58,6 +96,8 @@ void main() {
           ));
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
+          await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), 120);
+          await tester.pumpAndSettle();
           expect(find.text('80.0%'), findsWidgets);
           final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
           expect(metricWrap.children, hasLength(2));
@@ -73,8 +113,11 @@ void main() {
           }
           expect(tester.takeException(), isNull);
           if (capture) {
+            await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
+            await tester.pumpAndSettle();
+            final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            expect(render.debugNeedsPaint, isFalse);
             await tester.runAsync(() async {
-              final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
               final image = await render.toImage(pixelRatio: 2);
               final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
               final dir = Directory('visual-results')..createSync(recursive: true);
@@ -85,7 +128,9 @@ void main() {
               image.dispose();
             });
           }
-          await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), 200);
+          if(!capture)await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const ValueKey('journey-station-1')), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
       }

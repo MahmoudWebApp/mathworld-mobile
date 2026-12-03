@@ -28,6 +28,7 @@ import '../home/learning_session_screen.dart';
 import '../../services/learning_session_api.dart';
 import '../settings/settings_screen.dart';
 import '../stages/stage_categories_screen.dart';
+import '../premium/current_grade_report_screen.dart';
 
 /// Hosts the primary sections and the fixed architectural navigation bar.
 class MainShell extends ConsumerStatefulWidget {
@@ -89,7 +90,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map && args['initialTab'] == 1) {
       // Stage onboarding returns directly to verified stage categories.
-      _selectedIndex = 1;
+      _selectedIndex = 2;
     }
   }
 
@@ -161,9 +162,10 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   }
 
   late final List<Widget> _pages = [
-    HomeScreen(onOpenStages: () => _selectTab(1)),
+    HomeScreen(onOpenStages: () => _selectTab(2)),
+    const CurrentGradeReportScreen(embedded:true),
     const CurrentStageCategoriesScreen(),
-    FavoritesScreen(embedded: true, onOpenStages: () => _selectTab(1)),
+    FavoritesScreen(embedded: true, onOpenStages: () => _selectTab(2)),
     const SettingsScreen(embedded: true),
   ];
 
@@ -257,6 +259,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
           onSelected: _selectTab,
           destinations: [
             NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: 'home'.tr()),
+            NavigationDestination(icon: const Icon(Icons.route_outlined), selectedIcon: const Icon(Icons.route), label: 'learning_journey'.tr()),
             NavigationDestination(icon: const Icon(Icons.auto_stories_outlined), selectedIcon: const Icon(Icons.auto_stories_rounded), label: 'active_stage_categories'.tr()),
             NavigationDestination(icon: const Icon(Icons.favorite_border_rounded), selectedIcon: const Icon(Icons.favorite_rounded), label: 'favorites'.tr()),
             NavigationDestination(icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings_rounded), label: 'settings'.tr()),

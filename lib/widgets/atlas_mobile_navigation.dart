@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
 
-/// Native four-destination rail. Each cell has an independent focus and
+/// Native multi-destination rail. Each cell has an independent focus and
 /// hit target; the surface extends behind the system navigation inset.
 class AtlasMobileNavigation extends StatelessWidget {
   final int selectedIndex;
