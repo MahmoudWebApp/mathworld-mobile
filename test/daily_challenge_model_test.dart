@@ -56,6 +56,17 @@ void main() {
     expect(result.problems.first.isSolved, false);
   });
 
+  test('daily continuation cannot cross day, stage, changed inventory or repeat a visited question',(){
+    DailyChallenge make({String date='2026-12-03',int stage=1,int second=22,bool answered=false})=>DailyChallenge.fromJson({
+      'DateUtc':date,'StageId':stage,'Problems':[{'Id':21,'IsAnswered':answered},{'Id':second}]});
+    final original=make();
+    expect(original.nextForSession(original,{}),21);
+    expect(original.nextForSession(original,{21}),isNull);
+    expect(make(answered:true).nextForSession(original,{21}),22);
+    expect(make(answered:true,date:'2026-12-04').nextForSession(original,{21}),isNull);
+    expect(make(answered:true,stage:2).nextForSession(original,{21}),isNull);
+    expect(make(answered:true,second:99).nextForSession(original,{21}),isNull);
+  });
   test('missing solved flag is not interpreted as solved', () {
     final result = DailyChallenge.fromJson({
       'StageId': 1,

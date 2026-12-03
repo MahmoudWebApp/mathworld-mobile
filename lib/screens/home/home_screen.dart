@@ -166,9 +166,38 @@ class _TrainingScreen extends StatelessWidget {
   const _TrainingScreen({required this.journey});
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(context.locale.languageCode=='ar'?'التدريب والتحديات':'Practice & challenges')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[LearningSessionCards(journey:journey)])));
 }
-class _DailyChallengeScreen extends ConsumerWidget {
+class _DailyChallengeScreen extends ConsumerStatefulWidget {
   const _DailyChallengeScreen();
-  @override Widget build(BuildContext context,WidgetRef ref){
+  @override ConsumerState<_DailyChallengeScreen> createState()=>_DailyChallengeScreenState();
+}
+class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
+  bool _opening=false;
+  Future<void> _open(DailyChallenge original,int requestedId) async {
+    if(_opening||!mounted)return;
+    final owner=ref.read(studentReadScopeProvider);
+    final state=ref.read(dailyChallengeProvider);
+    final initial=state.valueOrNull;
+    final visited=<int>{};
+    if(owner.id==null||owner.role!='student'||owner.stage!=original.stageId||
+        state.isLoading||state.hasError||initial?.nextForSession(original,visited)!=requestedId)return;
+    setState(()=>_opening=true);
+    try{
+      var nextId=requestedId;
+      while(mounted&&ref.read(studentReadScopeProvider)==owner&&
+          ModalRoute.of(context)?.isCurrent==true&&visited.add(nextId)&&visited.length<=original.problems.length){
+        final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
+        if(!mounted||submitted!=true||ref.read(studentReadScopeProvider)!=owner)break;
+        final latest=await ref.read(dailyChallengeProvider.future);
+        if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
+        final next=latest?.nextForSession(original,visited);
+        if(next==null)break;
+        nextId=next;
+      }
+    }catch(_){
+      if(mounted&&ref.read(studentReadScopeProvider)==owner)ref.invalidate(dailyChallengeProvider);
+    }finally{if(mounted)setState(()=>_opening=false);}
+  }
+  @override Widget build(BuildContext context){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
     return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:Column(children:[
@@ -177,21 +206,7 @@ class _DailyChallengeScreen extends ConsumerWidget {
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
-        _DailyPracticeCard(challenge:challenge,onOpen:(id)async{
-          var nextId=id;
-          for(var step=0;step<challenge.problems.length;step++){
-            final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
-            if(!context.mounted||submitted!=true)break;
-            // The confirmed answer already refreshes these providers centrally.
-            try{
-              final latest=await ref.read(dailyChallengeProvider.future);
-              if(!context.mounted||latest==null)break;
-              final waiting=latest.problems.where((p)=>!p.isAnswered);
-              if(waiting.isEmpty)break;
-              nextId=waiting.first.id;
-            }catch(_){break;}
-          }
-        }),
+        _DailyPracticeCard(challenge:challenge,onOpen:_opening?null:(id)=>_open(challenge,id),,
       ]),
     )),
     ])));
@@ -204,7 +219,7 @@ class _DailyPracticeCard extends StatelessWidget {
   });
 
   final DailyChallenge challenge;
-  final ValueChanged<int> onOpen;
+  final ValueChanged<int>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +251,7 @@ class _DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            ChallengeStationPath(arabic:ar,onCurrent:challenge.problems.any((p)=>!p.isAnswered)?()=>onOpen(challenge.problems.firstWhere((p)=>!p.isAnswered).id):null,states:[
+            ChallengeStationPath(arabic:ar,onCurrent:onOpen!=null&&challenge.problems.any((p)=>!p.isAnswered)?()=>onOpen!(challenge.problems.firstWhere((p)=>!p.isAnswered).id):null,states:[
               for(var i=0;i<challenge.problems.length;i++)
                 challenge.problems[i].isAnswered
                   ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
@@ -281,7 +296,7 @@ class _DailyPracticeCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   FilledButton.icon(
                     key: const ValueKey('daily-challenge-primary'),
-                    onPressed: () => onOpen(waiting.id),
+                    onPressed: onOpen==null?null:() => onOpen!(waiting.id),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFB91C1C),
                       foregroundColor: Colors.white,

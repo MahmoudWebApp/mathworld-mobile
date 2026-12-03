@@ -17,6 +17,17 @@ class DailyChallenge {
     required this.problems,
   });
 
+  /// Continue only within the originally opened challenge and its inventory.
+  int? nextForSession(DailyChallenge original,Set<int> visited) {
+    if(stageId!=original.stageId||dateUtc!=original.dateUtc||dateUtc.isEmpty||
+        problems.length!=original.problems.length||
+        !List.generate(problems.length,(i)=>problems[i].id==original.problems[i].id).every((same)=>same))return null;
+    for(final problem in problems){
+      if(!problem.isAnswered)return problem.id>0&&!visited.contains(problem.id)?problem.id:null;
+    }
+    return null;
+  }
+
   factory DailyChallenge.fromJson(Map<String, dynamic> json) {
     final raw = json['Problems'] ?? json['problems'];
     final problems = raw is List
