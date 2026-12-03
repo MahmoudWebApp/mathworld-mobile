@@ -22,6 +22,8 @@ import '../../services/notification_live_updates.dart';
 import '../../providers/repositories_provider.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/atlas_mobile_navigation.dart';
+import '../../widgets/student_browse_navigation.dart';
+import '../../providers/auth_provider.dart';
 import '../dashboard/favorites_screen.dart';
 import '../home/home_screen.dart';
 import '../home/learning_session_screen.dart';
@@ -46,6 +48,8 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
     if(index==_selectedIndex)return;
     setState(()=>_selectedIndex=index);
   }
+  StudentShellBinding? _navigationBinding;
+  late final StudentShellNavigation _navigationController;
   bool _initialTabApplied = false;
   Timer? _notificationRefresh;
   bool _isAppResumed = true;
@@ -85,6 +89,11 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route=ModalRoute.of(context);
+    if(route!=null&&_navigationBinding==null){
+      _navigationBinding=StudentShellBinding(route:route,scope:ref.read(studentReadScopeProvider),onSelected:_selectTab);
+      _navigationController.attach(_navigationBinding!);
+    }
     if (_initialTabApplied) return;
     _initialTabApplied = true;
     final args = ModalRoute.of(context)?.settings.arguments;
@@ -97,6 +106,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
   @override
   void initState() {
     super.initState();
+    _navigationController=ref.read(studentShellNavigationProvider);
     WidgetsBinding.instance.addObserver(this);
     _presence = ref.read(learnerPresenceServiceProvider);
     _liveNotifications = NotificationLiveUpdates(
@@ -154,6 +164,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
 
   @override
   void dispose() {
+    if(_navigationBinding!=null)_navigationController.detach(_navigationBinding!);
     WidgetsBinding.instance.removeObserver(this);
     _notificationRefresh?.cancel();
     _liveNotifications.stop();
@@ -257,13 +268,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
         bottomNavigationBar: AtlasMobileNavigation(
           selectedIndex: _selectedIndex,
           onSelected: _selectTab,
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: 'home'.tr()),
-            NavigationDestination(icon: const Icon(Icons.route_outlined), selectedIcon: const Icon(Icons.route), label: 'learning_journey'.tr()),
-            NavigationDestination(icon: const Icon(Icons.auto_stories_outlined), selectedIcon: const Icon(Icons.auto_stories_rounded), label: 'active_stage_categories'.tr()),
-            NavigationDestination(icon: const Icon(Icons.favorite_border_rounded), selectedIcon: const Icon(Icons.favorite_rounded), label: 'favorites'.tr()),
-            NavigationDestination(icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings_rounded), label: 'settings'.tr()),
-          ],
+          destinations: studentNavigationDestinations(),
         ),
       ),
     );

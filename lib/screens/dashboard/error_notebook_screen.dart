@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
+import '../../widgets/student_browse_navigation.dart';
 import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
@@ -30,6 +31,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
 
     return Scaffold(
       appBar: AppBar(),
+      bottomNavigationBar: const StudentBrowseNavigation(parentIndex:1),
       body: SafeArea(
           top: false,
           child: Column(

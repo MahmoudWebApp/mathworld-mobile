@@ -6,6 +6,7 @@ import '../../widgets/mathworld_pagination.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
+import '../../widgets/student_browse_navigation.dart';
 import '../../config/design_tokens.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/utils/error_message.dart';
@@ -106,6 +107,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
 
     return Scaffold(
       appBar: AppBar(),
+      bottomNavigationBar: const StudentBrowseNavigation(parentIndex:2),
       body: MathBackground(
         child: SafeArea(top:false,child: Column(
           children: [
