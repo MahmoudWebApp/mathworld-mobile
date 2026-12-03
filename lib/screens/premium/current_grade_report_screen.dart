@@ -137,7 +137,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(trackText(track,'Name',ar),style:const TextStyle(color:Color(0xFFE6D9FF),fontWeight:FontWeight.w600)),
           const SizedBox(height:8),
-          Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):early?(ar?'أحسنت، تابع التعلّم!':'Keep learning!'):professional?(ar?'تقدمك الدراسي':'Your learning progress'):solved>0?(ar?'كل مسألة تفتح لك أفقاً جديداً':'Every problem opens a new horizon'):(ar?'عالم الرياضيات بانتظارك':'Your math adventure awaits'),style:theme.textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):early?(ar?'أحسنت، هيا نتعلم!':'Let’s learn!'):professional?(ar?'تقدمك الدراسي':'Your learning progress'):solved>0?(ar?'خطوة جديدة!':'A new step!'):(ar?'هيا نبدأ!':'Let’s begin!'),style:theme.textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
           const SizedBox(height:8),
           Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
           Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
@@ -149,9 +149,9 @@ class CurrentGradeReportBody extends StatelessWidget {
         ])),
         const SizedBox(height:12),
         JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
-        MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your discovery stations')),
+        MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your stations')),
         const SizedBox(height:6),
-        if(categories.isEmpty)Text(ar?'ستظهر المحطات عندما تتوفر المواضيع.':'Stations will appear when topics are available.'),
+        if(categories.isEmpty)Text(ar?'لا توجد محطات بعد.':'No stations yet.'),
         if(categories.isNotEmpty)Column(children:[
         for(final entry in categories.asMap().entries)
           _JourneyStation(
@@ -166,13 +166,13 @@ class CurrentGradeReportBody extends StatelessWidget {
         const SizedBox(height:16),
         Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
           if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
-          _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
+          _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك':'Your points',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
         ]),
         const SizedBox(height:12),
         if(next==null||openStation(next)==null||done)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text(ar?'استكشف المزيد':'Explore more',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
           const SizedBox(height:6),
-          Text(ar?'تصفح الفئات المتاحة في صفك.':'Browse the available topics in your grade.'),
+          Text(ar?'اختر فئة وتدرّب.':'Choose a topic to practise.'),
           const SizedBox(height:12),
           FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
         ])),
@@ -355,7 +355,7 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         title:Column(children:[
           Icon(Icons.explore_outlined,color:Theme.of(dialogContext).colorScheme.primary,size:40),
           const SizedBox(height:8),
-          Text(ar?'رحلتك تستحق التوثيق':'Your journey is worth keeping',textAlign:TextAlign.center),
+          Text(ar?'تحميل تقدمي':'Download my progress',textAlign:TextAlign.center),
         ]),
         children:[
           for(final item in [('pdf',Icons.picture_as_pdf_outlined,'PDF'),('excel',Icons.table_chart_outlined,'Excel'),('print',Icons.print_outlined,ar?'طباعة':'Print')])

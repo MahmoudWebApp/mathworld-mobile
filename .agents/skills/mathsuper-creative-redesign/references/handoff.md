@@ -359,3 +359,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Three-page native math scenes — 2026-12-03
 - Match requested WebGL wireframe forms with native Flutter CustomPainter, scoped to journey/exam/challenge header art only. 700 ms finite entrance, reduced-motion static pose, repaint isolation, same layout and accessible text. No WebView, dependencies, API, navigation, other page, merge or release changes. Existing real progress remains in its existing controls. CI/device review pending.
+
+
+## Owner request: concise learner copy — 2026-12-03
+- Match concise Web wording in the three requested pages only. Home class untouched; retain actual result/review counts, access conditions, buttons, warnings, export and report semantics. Flutter bottom label remains رحلتي. CI and actual device review pending.

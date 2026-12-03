@@ -221,7 +221,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
             MobilePanel(borderColor:e['Passed']==true?AppColors.success:Theme.of(context).colorScheme.primary,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(e['Passed']==true?tr('أحسنت! أكملت رحلتك بنجاح.','Well done! You passed.'):tr('أنهيت رحلتك. حان وقت المراجعة.','Journey complete. Time to review.'),style:Theme.of(context).textTheme.titleMedium),
+              Text(e['Passed']==true?tr('أحسنت! نجحت.','Well done!'):tr('أحسنت المحاولة! راجع إجاباتك.','Good effort! Review your answers.'),style:Theme.of(context).textTheme.titleMedium),
               Text("${mathRatio(e['Score'], e['Total'])} — ${e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')}",style:Theme.of(context).textTheme.headlineSmall),
               if(!widget.certificatesOnly)TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(tr('تابع رحلتك','Continue your journey'))),
             ])),
@@ -273,7 +273,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Icon(Icons.play_circle_outline_rounded,size:42,color:Theme.of(context).colorScheme.primary),
             const SizedBox(height:8),
-            Text(tr('نكمل من حيث توقفنا؟','Ready to pick up where you left off?'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),
+            Text(tr('نكمل؟','Ready to continue?'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),
             const SizedBox(height:10),
             FilledButton(key:const ValueKey('exam-resume-primary'),onPressed:busy?null:unfinishedRows.length==1?()=>open(unfinishedRows.single['Id'].toString()):()=>setState(()=>showHistory=true),child:Text(tr('استئناف الامتحان السابق','Resume previous exam'))),
           ])),
@@ -297,7 +297,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
                 DropdownMenuItem(value:0,child:Text(tr('جميع المستويات','All levels'))),
                 for(final level in [1,2,3,4,5])DropdownMenuItem(value:level,enabled:available(level)>0,child:Text('${tr('المستوى','Level')} $level')),
               ],onChanged:busy?null:(v)=>setState((){difficulty=v??0;request=null;})),
-              Text(tr('التصفية تعتمد مستويات الصعوبة المراجعة فقط.','Difficulty filters use reviewed levels only.'),style:Theme.of(context).textTheme.bodySmall),
+              Text(tr('مستويات الصعوبة مراجَعة.','Only reviewed levels are used.'),style:Theme.of(context).textTheme.bodySmall),
               const SizedBox(height:12),
 
               Text("${tr('حد النجاح','Pass threshold')}: ${s['PassPercent']}%"),
