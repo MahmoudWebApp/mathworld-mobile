@@ -274,7 +274,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
         bottomNavigationBar: AtlasMobileNavigation(
           selectedIndex: _selectedIndex,
           onSelected: _selectTab,
-          destinations: studentNavigationDestinations(),
+          destinations: studentNavigationDestinations(context),
         ),
       ),
     );
