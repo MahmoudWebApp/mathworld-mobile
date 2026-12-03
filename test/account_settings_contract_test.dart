@@ -1,8 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mathworld_mobile/screens/settings/settings_screen.dart';
 import 'package:mathworld_mobile/providers/platform_contact_provider.dart';
 import 'package:mathworld_mobile/widgets/account_password_dialog.dart';
 
 void main() {
+  test('version label reflects the supplied package version and build', () {
+    expect(formatAppVersionLabel('1.4.1', '983'), '1.4.1 (983)');
+    expect(formatAppVersionLabel('2.0.0', '1042'), '2.0.0 (1042)');
+    expect(formatAppVersionLabel('2.0.0', ''), '2.0.0');
+  });
   test('password byte limit and confirmation', () {
     expect(validNewAccountPassword('correct-length-password','correct-length-password'), isTrue);
     expect(validNewAccountPassword('short','short'), isFalse);

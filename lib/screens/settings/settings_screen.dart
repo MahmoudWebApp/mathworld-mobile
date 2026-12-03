@@ -8,7 +8,7 @@ import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
-import '../../config/constants.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -25,6 +25,15 @@ import '../../widgets/app_states.dart';
 import '../../widgets/account_password_dialog.dart';
 import '../../widgets/platform_contact_card.dart';
 
+final appVersionLabelProvider = FutureProvider<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return formatAppVersionLabel(info.version, info.buildNumber);
+});
+
+@visibleForTesting
+String formatAppVersionLabel(String version, String buildNumber) =>
+    buildNumber.trim().isEmpty ? version : '$version ($buildNumber)';
+
 /// Displays appearance, language, legal, and account preferences.
 class SettingsScreen extends ConsumerWidget {
   final bool embedded;
@@ -34,6 +43,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final appVersion = ref.watch(appVersionLabelProvider).valueOrNull;
     final currentUser = ref.watch(authProvider.select((state) => state.user));
     final googleLinkState = GoogleIdentityService.available && currentUser?.role == 'Student'
         ? ref.watch(googleLinkedProvider)
@@ -192,7 +202,7 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height:16),
         group('about_and_legal'.tr(),[
           MobileActionRow(icon:Icons.shield_outlined,color:primary,title:'privacy'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.privacy)),
-          MobileActionRow(icon:Icons.info_outline_rounded,color:primary,title:'about'.tr(),subtitle:'app_version_value'.tr(namedArgs:{'version':AppConstants.appVersion})),
+          MobileActionRow(icon:Icons.info_outline_rounded,color:primary,title:'about'.tr(),subtitle:appVersion == null ? null : 'app_version_value'.tr(namedArgs:{'version':appVersion})),
         ]),
         const SizedBox(height:12),
         const PlatformContactCard(),
