@@ -206,7 +206,7 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
-        DailyPracticeCard(challenge:challenge,onOpen:_opening?null:(id)=>_open(challenge,id)),
+        DailyPracticeCard(challenge:challenge,ar:ar,onOpen:_opening?null:(id)=>_open(challenge,id)),
       ]),
     )),
     ])));
@@ -216,15 +216,16 @@ class DailyPracticeCard extends StatelessWidget {
   const DailyPracticeCard({
     super.key,
     required this.challenge,
+    required this.ar,
     required this.onOpen,
   });
 
   final DailyChallenge challenge;
+  final bool ar;
   final ValueChanged<int>? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
     final color = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
     return MobilePanel(borderColor:color.withValues(alpha:.5),
       child: Column(
@@ -294,7 +295,7 @@ class DailyPracticeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   RichMathText(
-                    text: waiting.getName(context.locale.languageCode),
+                    text: waiting.getName(ar?'ar':'en'),
                     isArabic: ar, inline: true, maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium,

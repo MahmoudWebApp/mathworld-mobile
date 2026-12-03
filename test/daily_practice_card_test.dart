@@ -23,6 +23,7 @@ void main(){
         home:Builder(builder:(context)=>MediaQuery(
           data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.3),disableAnimations:true),
           child:Scaffold(body:SingleChildScrollView(child:DailyPracticeCard(
+            ar:ar,
             challenge:DailyChallenge.fromJson({'DateUtc':'2026-12-03','StageId':1,'Total':5,'Problems':[]}),
             onOpen:(_)=>opened++,
           ))),
@@ -35,6 +36,7 @@ void main(){
       expect(find.byKey(const ValueKey('daily-challenge-primary')),findsNothing);
       final action=find.byType(FilledButton);
       expect(action,findsOneWidget);
+      expect(find.descendant(of:action,matching:find.text(ar?'تابع رحلتك':'Continue your journey')),findsOneWidget);
       expect(tester.getSize(action).height,greaterThanOrEqualTo(48));
       await tester.tap(action);
       await tester.pumpAndSettle();
