@@ -470,10 +470,8 @@ class _ProblemContent extends ConsumerWidget {
     return ListView(
       padding: AppSpacing.studentPage,
       children: [
-        if(problem.title.trim().isNotEmpty)...[
-          Semantics(header:true,child:RichMathText(text:problem.title,isArabic:isArabic,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
-          const SizedBox(height:AppSpacing.sm),
-        ],
+        Semantics(header:true,child:Text(isArabic?'حل المسألة':'Solve the problem',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
+        const SizedBox(height:AppSpacing.sm),
         _ProblemHeader(
           problem: problem,
           isFavoriteBusy: state.isFavoriteBusy,

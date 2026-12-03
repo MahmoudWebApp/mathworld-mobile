@@ -38,6 +38,7 @@ class AtlasMobileNavigation extends StatelessWidget {
                     button: true,
                     selected: index == selectedIndex,
                     label: destinations[index].label,
+                    onTap: () => onSelected(index),
                     child: AnimatedContainer(
                       duration: duration,
                       color: index == selectedIndex
@@ -46,6 +47,7 @@ class AtlasMobileNavigation extends StatelessWidget {
                       child: Material(
                         type: MaterialType.transparency,
                         child: InkWell(
+                          excludeFromSemantics:true,
                           onTap: () => onSelected(index),
                           child: ExcludeSemantics(
                             child: Container(
@@ -78,6 +80,7 @@ class AtlasMobileNavigation extends StatelessWidget {
                               const SizedBox(height: 5),
                               Text(
                                 destinations[index].label,
+                                softWrap:true,
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: index == selectedIndex ? scheme.primary : scheme.onSurfaceVariant,
