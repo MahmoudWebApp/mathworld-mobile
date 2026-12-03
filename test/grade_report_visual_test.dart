@@ -91,6 +91,7 @@ void main() {
                 Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
                 Expanded(child:CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
+                exportActions:TextButton.icon(onPressed:(){},icon:const Icon(Icons.file_download_outlined),label:Text(ar?'تحميل تقدمي':'Download my progress')),
                 report: {
                   'TrackId':7, 'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
                   'CompletionPercent': 30, 'Solved': 6, 'ProblemsCount': 20,
@@ -108,6 +109,11 @@ void main() {
           ));
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
+          final summary=find.byKey(const ValueKey('journey-summary'));
+          final summaryBox=tester.widget<Container>(summary);
+          expect((summaryBox.decoration! as BoxDecoration).gradient,isNull);
+          expect(find.descendant(of:summary,matching:find.byType(StudentGridSurface)),findsNothing);
+          expect(find.descendant(of:summary,matching:find.text(ar?'تحميل تقدمي':'Download my progress')),findsOneWidget);
           await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), 120);
           await tester.pumpAndSettle();
           expect(find.text('80.0%'), findsWidgets);

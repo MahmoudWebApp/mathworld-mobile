@@ -131,29 +131,40 @@ class CurrentGradeReportBody extends StatelessWidget {
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
       physics:const AlwaysScrollableScrollPhysics(),padding:AppSpacing.studentPage,children:[
-        if(!basic&&exportActions!=null)...[Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),const SizedBox(height:12)],
-        StudentGridSurface(color:const Color(0xFF251747),padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Row(children:[
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(trackText(track,'Name',ar),style:const TextStyle(color:Color(0xFFE6D9FF),fontWeight:FontWeight.w600)),
-          const SizedBox(height:8),
-          Text(done?(ar?'أكملت رحلتك!':'Journey complete!'):early?(ar?'أحسنت، هيا نتعلم!':'Let’s learn!'):professional?(ar?'تقدمك الدراسي':'Your learning progress'):solved>0?(ar?'خطوة جديدة!':'A new step!'):(ar?'هيا نبدأ!':'Let’s begin!'),style:theme.textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
-          const SizedBox(height:8),
-          Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
-          Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
-          ])),
-          const SizedBox(width:12),
-          SizedBox(width:76,height:76,child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.journey,accent:const Color(0xFFFF80CA),progress:progress))),
+        Container(key:const ValueKey('journey-summary'),
+          padding:const EdgeInsets.all(14),
+          decoration:BoxDecoration(color:colors.surface,border:Border.all(color:colors.outlineVariant),borderRadius:BorderRadius.circular(12)),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Row(children:[
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(trackText(track,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700)),
+                const SizedBox(height:8),
+                Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+                    Text(ar?'مسألة منجزة':'Problems solved',style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                  ])),
+                  if(progress!=null)...[const SizedBox(width:6),Text(percent(progress*100),style:theme.textTheme.labelLarge?.copyWith(color:colors.primary,fontWeight:FontWeight.w800))],
+                ]),
+                if(progress!=null)...[const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:colors.outlineVariant,minHeight:5))],
+              ])),
+              const SizedBox(width:10),
+              Container(width:64,height:64,padding:const EdgeInsets.all(4),decoration:BoxDecoration(shape:BoxShape.circle,color:colors.primary.withValues(alpha:.08)),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.journey,accent:const Color(0xFFFF80CA),progress:progress))),
+            ]),
+            const SizedBox(height:10),
+            Divider(color:colors.outlineVariant,height:1),
+            const SizedBox(height:9),
+            Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:10,children:[
+              if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
+              _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك':'Your points',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
+            ]),
+            if(!basic&&exportActions!=null)...[
+              const SizedBox(height:8),
+              Divider(color:colors.outlineVariant,height:1),
+              Align(alignment:AlignmentDirectional.centerEnd,child:exportActions!),
+            ],
           ]),
-          if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
-          const SizedBox(height:12),
-          const Divider(color:Colors.white24,height:1),
-          const SizedBox(height:10),
-        Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
-          if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:const Color(0xFFE6D9FF),onDark:true),
-          _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك':'Your points',value:'${report['Points']??'—'}',accent:const Color(0xFFFFD700),isReward:true,onDark:true),
-        ]),
-        ])),
+        ),
         const SizedBox(height:12),
         JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
         MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your stations')),
@@ -200,9 +211,9 @@ class _JourneyMetric extends StatelessWidget {
   final Color accent;
   final bool isReward,onDark;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
-    Icon(icon,color:accent,size:28),const SizedBox(width:8),
+    Icon(icon,color:accent,size:20),const SizedBox(width:6),
     Flexible(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:onDark?Colors.white:null,shadows:isReward&&!onDark&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
+      Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:onDark?Colors.white:null,shadows:isReward&&!onDark&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
       Text(label,style:Theme.of(context).textTheme.bodySmall?.copyWith(color:onDark?const Color(0xFFE6D9FF):null)),
     ])),
   ]);
@@ -267,16 +278,16 @@ class _JourneyStationState extends State<_JourneyStation>{
           Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
           if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
             Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
-          if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:6),child:Container(
+          if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:4),child:Align(alignment:Alignment.center,child:Container(
             constraints:const BoxConstraints(minHeight:44),
-            padding:const EdgeInsets.symmetric(horizontal:6,vertical:8),
-            decoration:BoxDecoration(color:colors.primary,borderRadius:BorderRadius.circular(6)),
-            child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-              Icon(Icons.play_arrow_rounded,color:colors.onPrimary,size:18),
+            padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+            decoration:BoxDecoration(color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),border:Border.all(color:color),borderRadius:BorderRadius.circular(8)),
+            child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
+              Icon(Icons.play_arrow_rounded,color:color,size:16),
               const SizedBox(width:4),
-              Flexible(child:Text(widget.continueLabel,textAlign:TextAlign.center,style:theme.textTheme.labelLarge?.copyWith(color:colors.onPrimary,fontWeight:FontWeight.w800))),
+              Flexible(child:Text(widget.continueLabel,textAlign:TextAlign.center,style:theme.textTheme.labelMedium?.copyWith(color:colors.onSurface,fontWeight:FontWeight.w700))),
             ]),
-          )),
+          ))),
         ]),
       );
       final content=Padding(
