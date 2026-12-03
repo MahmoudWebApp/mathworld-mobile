@@ -6,7 +6,6 @@ import '../../widgets/student_customization.dart';
 import '../../providers/student_customization_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
@@ -19,7 +18,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/learning_journey_provider.dart';
 import '../../providers/daily_challenge_provider.dart';
 import '../../providers/student_badges_provider.dart';
-import '../../providers/repositories_provider.dart';
 import '../../utils/layout_utils.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/student_badges_card.dart';
