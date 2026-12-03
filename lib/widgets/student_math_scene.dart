@@ -6,9 +6,11 @@ enum StudentMathSceneKind { journey, challenge, exam }
 
 /// Native counterpart of the bounded WebGL scene, not a WebView.
 class StudentMathScene extends StatefulWidget {
-  const StudentMathScene({super.key, required this.kind, required this.accent});
+  const StudentMathScene({super.key, required this.kind, required this.accent,this.progress});
   final StudentMathSceneKind kind;
   final Color accent;
+  /// Verified completion fraction; null means no available progress.
+  final double? progress;
 
   @override
   State<StudentMathScene> createState()=>_StudentMathSceneState();
@@ -55,7 +57,7 @@ class _StudentMathSceneState extends State<StudentMathScene> {
           curve: Curves.easeOutCubic,
           builder: (context, value, child) => CustomPaint(
             key:const ValueKey('student-math-scene-paint'),
-            painter: _ScenePainter(widget.kind,widget.accent,value,_yaw,_shader),
+            painter: _ScenePainter(widget.kind,widget.accent,value,_yaw,_shader,widget.progress),
           ),
         ),
       )),
@@ -67,11 +69,12 @@ typedef _Point = (double, double, double);
 typedef _Edge = (_Point, _Point);
 
 class _ScenePainter extends CustomPainter {
-  const _ScenePainter(this.kind, this.accent, this.arrival,this.yaw,this.shader);
+  const _ScenePainter(this.kind, this.accent, this.arrival,this.yaw,this.shader,this.progress);
   final StudentMathSceneKind kind;
   final Color accent;
   final double arrival,yaw;
   final ui.FragmentShader? shader;
+  final double? progress;
 
   List<_Point> ring(double radius, [double z = 0]) =>
     List.generate(6, (i) => (radius * math.cos(i * math.pi / 3), radius * math.sin(i * math.pi / 3), z));
@@ -145,6 +148,12 @@ class _ScenePainter extends CustomPainter {
       canvas.drawCircle(center,r*.82,Paint()..shader=ui.Gradient.radial(center,r*.82,[accent.withValues(alpha:.15),accent.withValues(alpha:0)]));
     }
     canvas.drawCircle(center, r*.84, Paint()..color=Colors.white.withValues(alpha:.23)..style=PaintingStyle.stroke..strokeWidth=1.5);
+    final fraction=progress;
+    if(fraction!=null&&fraction.isFinite&&fraction>0){
+      final ring=Rect.fromCircle(center:center,radius:r*.84);
+      canvas.drawArc(ring,-math.pi/2,2*math.pi*fraction.clamp(0.0,1.0).toDouble(),false,
+        Paint()..color=accent..strokeWidth=3.5..strokeCap=StrokeCap.round..style=PaintingStyle.stroke);
+    }
     final fill=Paint();
     for(final face in faces()){
       final first=project(face.first);
@@ -164,5 +173,5 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScenePainter oldDelegate) =>
-    oldDelegate.kind != kind || oldDelegate.accent != accent || oldDelegate.arrival != arrival || oldDelegate.yaw != yaw || oldDelegate.shader != shader;
+    oldDelegate.kind != kind || oldDelegate.accent != accent || oldDelegate.arrival != arrival || oldDelegate.yaw != yaw || oldDelegate.shader != shader || oldDelegate.progress != progress;
 }

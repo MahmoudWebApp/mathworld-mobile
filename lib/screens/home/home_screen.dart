@@ -201,8 +201,10 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
   @override Widget build(BuildContext context){
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
+    final verified=state.asData?.value;
+    final progress=verified!=null&&verified.total>0?verified.completed/verified.total:null;
     return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:0),body:SafeArea(top:false,child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',challenge:true,compact:true)),
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',challenge:true,compact:true,progress:progress)),
       Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),

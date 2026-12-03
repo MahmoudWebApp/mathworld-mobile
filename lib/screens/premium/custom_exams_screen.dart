@@ -175,6 +175,8 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
   @override Widget build(BuildContext context){
     final premium=ref.watch(studentPremiumProvider).valueOrNull==true;
     final e=exam,s=setup,q=asMap(e?['CurrentQuestion']);
+    final total=e?['Total'],answered=e?['Answered'];
+    final progress=premium&&e?['AbandonedAtUtc']==null&&total is num&&total>0&&answered is num?(answered/total).clamp(0.0,1.0).toDouble():null;
     final cats=rows(s?['Categories']);
     final scoped=cats.where((c)=>category==0||c['Id']==category).toList();
     int available(int level)=>scoped.fold<int>(0,(n,c)=>n+(level==0?((c['Count'] as num?)?.toInt()??0):rows(c['DifficultyCounts']).where((d)=>d['Level']==level).fold<int>(0,(sum,d)=>sum+((d['Count'] as num?)?.toInt()??0))));
@@ -190,7 +192,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         if(widget.certificatesOnly)
           StudentGridHeader(title:tr('شهادات الامتحانات','Exam certificates'),subtitle:tr('شهاداتي الصادرة','My issued certificates'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined)
         else
-          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),challenge:false,compact:true),
+          JourneyMissionBanner(title:tr('الامتحانات المخصصة','Custom exams'),challenge:false,compact:true,progress:progress),
         const SizedBox(height:12),
         if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
         if(busy&&loaded)const Center(child:Padding(padding:EdgeInsets.all(8),child:AppInlineLoader())),

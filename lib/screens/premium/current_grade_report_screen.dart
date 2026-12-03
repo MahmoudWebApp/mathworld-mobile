@@ -37,7 +37,7 @@ class CurrentGradeReportScreen extends ConsumerWidget {
     return Scaffold(appBar:embedded?null:AppBar(),
       bottomNavigationBar:embedded?null:const StudentBrowseNavigation(parentIndex:1),
       body:SafeArea(top:false,child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),artSize:76,art:const StudentMathScene(kind:StudentMathSceneKind.journey,accent:Color(0xFFFF80CA)))),
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
         Expanded(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
@@ -143,7 +143,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           Text(ar?'مسألة أنجزتها':'Problems solved',style:const TextStyle(color:Color(0xFFE6D9FF))),
           ])),
           const SizedBox(width:12),
-          SizedBox(width:70,height:70,child:const CustomPaint(painter:_JourneyOrbit())),
+          SizedBox(width:76,height:76,child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.journey,accent:const Color(0xFFFF80CA),progress:progress))),
           ]),
           if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
@@ -292,24 +292,6 @@ class _JourneyConnectorPainter extends CustomPainter{
     if(hasNext)segment(size.height/2,size.height,nextComplete);
   }
   @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>slot!=old.slot||rtl!=old.rtl||hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||success!=old.success;
-}
-
-class _JourneyOrbit extends CustomPainter {
-  const _JourneyOrbit();
-  @override void paint(Canvas canvas,Size size){
-    final center=size.center(Offset.zero),r=size.width/2;
-    final line=Paint()..color=const Color(0xFF9D82DF)..style=PaintingStyle.stroke..strokeWidth=1.2;
-    canvas.drawCircle(center,r*.82,line);
-    canvas.save();canvas.translate(center.dx,center.dy);canvas.rotate(-.5);
-    canvas.drawOval(Rect.fromCenter(center:Offset.zero,width:r*1.95,height:r*.75),line);canvas.restore();
-    final hex=Path()..moveTo(center.dx,center.dy-r*.58)..lineTo(center.dx+r*.52,center.dy-r*.3)..lineTo(center.dx+r*.52,center.dy+r*.3)..lineTo(center.dx,center.dy+r*.58)..lineTo(center.dx-r*.52,center.dy+r*.3)..lineTo(center.dx-r*.52,center.dy-r*.3)..close();
-    canvas.drawPath(hex,Paint()..shader=const LinearGradient(colors:[Color(0xFF5C24FF),Color(0xFFFF2399)]).createShader(Rect.fromCircle(center:center,radius:r)));
-    final white=Paint()..color=Colors.white..style=PaintingStyle.stroke..strokeWidth=1.2;
-    canvas.drawPath(hex,white);
-    canvas.drawPath(Path()..moveTo(center.dx-r*.52,center.dy-r*.3)..lineTo(center.dx,center.dy)..lineTo(center.dx+r*.52,center.dy-r*.3)..moveTo(center.dx,center.dy)..lineTo(center.dx,center.dy+r*.58),white);
-    canvas.drawCircle(Offset(center.dx+r*.8,center.dy-r*.48),4,Paint()..color=const Color(0xFFFF2399));
-  }
-  @override bool shouldRepaint(covariant _JourneyOrbit oldDelegate)=>false;
 }
 
 class _GradeExportActions extends ConsumerStatefulWidget {
