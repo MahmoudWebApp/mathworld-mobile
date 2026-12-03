@@ -191,3 +191,7 @@ Baseline main 635b4081f7e0e34851812a5367e6f11f4d36e97e, pubspec 1.4.0+862. Recor
 ### XP09 compilation correction / Web counterpart (2026-12-02)
 - 78ebecb2 CI failed in main/geometry/stage/compatibility because leaderboard TextDirection.ltr resolved to intl rather than Flutter (227 tests passed, four test files failed to compile). Fixed via explicit dart:ui alias ee2b4a7b, retaining RTL behavior and all tests. Stage analyze 46913883738, geometry/analyze 46913884531, directional 46913883315 now passed; main 46913883375 and debug 46913883543 running at observation. Signed APK not produced.
 - Owner continuation after notified Web scope interpreted as implementation-only approval. Web #173 now has compact headings/collections, confirmations, certificate/result actions and shared celebration geometry, note frequencies and success points. Web baseline build/stage passed, current browser checks pending. Default sound policy still differs (Web off, Flutter candidate on); document rather than change without decision. No release, Backend, Aiven or bank edits.
+
+
+## SX correction batch 1 — 2026-12-03
+Active plan: student-experience-correction-20261203.md. SX02 removed unrequested _StationLearningGuide sheet and its guide-only helper/test/import; retained track access, selected account checks, list, search, filter, pagination, next problem and retry. Existing restart and fail-closed tests preserved. CI pending; physical acceptance and SX01 full navigation reproduction still open. SX03–06 pending mobile verification. No production or Backend/Aiven/bank changes.

@@ -34,3 +34,7 @@ Retain animated purple/pink title accents on the public web; respect reduced mot
 
 ## Owner clarification — mobile v2 and visual parity (2026-12-01)
 Actual Android screenshots supersede visual approval based on fixture renders. Mobile must reach the web's design quality with a native composition, not repeated top-color rules or default Material layouts. Preserve the original web title wave; use meaningful native motion with reduced-motion support. Repeated surfaces use one canonical component per platform, matched tokens, semantic colors, labels, states and verified feature contracts. Prioritize SafeArea and dialog action visibility, correct math rendering, actual device evidence. Never mark an item closed without its acceptance evidence. See M01–M12 in roadmap.
+
+
+## Active owner correction (2026-12-03)
+Read [student-experience-correction-20261203.md](references/student-experience-correction-20261203.md) before any further student UX work. Do not add unsolicited learning content or features; first-paint title parity and real interactive acceptance required. This plan supersedes prior journey acceptance claims.
