@@ -225,31 +225,32 @@ class _JourneyStation extends StatelessWidget {
         key:ValueKey('journey-station-$index'),
         painter:_JourneyConnectorPainter(index:index,wide:wide,rtl:rtl,hasPrevious:hasPrevious,hasNext:hasNext,
           previousComplete:previousComplete,nextComplete:nextComplete,normal:const Color(0x8CBB8BFF),success:const Color(0xFF4ADE80)),
-        child:ConstrainedBox(constraints:BoxConstraints(minHeight:wide?294:245),child:Padding(
-          padding:const EdgeInsets.symmetric(vertical:12),
+        child:ConstrainedBox(constraints:BoxConstraints(minHeight:wide?232:210),child:Padding(
+          padding:const EdgeInsets.symmetric(vertical:6),
           child:Align(alignment:align,child:FractionallySizedBox(widthFactor:fraction,child:Column(mainAxisSize:MainAxisSize.min,children:[
-            ConstrainedBox(constraints:BoxConstraints(maxWidth:wide?240:182),child:JourneyWorld(
+            ConstrainedBox(constraints:BoxConstraints(maxWidth:wide?216:172),child:JourneyWorld(
               key:ValueKey('world-art-${trackNumber(category['CategoryId'])}'),categoryId:trackNumber(category['CategoryId']),current:current,complete:done,locked:locked,
               progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,
             )),
             ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:DecoratedBox(
-              decoration:BoxDecoration(color:current?const Color(0xE828183C):const Color(0xE81B1230)),
-              child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:8),child:Column(children:[
+              decoration:const BoxDecoration(gradient:RadialGradient(radius:.78,colors:[Color(0xFF1B1230),Color(0xE81B1230),Color(0x001B1230)],stops:[.26,.53,1])),
+              child:Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:3),child:Column(children:[
                 Text((ar?'محطة ':'Station ')+(index+1).toString().padLeft(2,'0'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
                 const SizedBox(height:4),
-                Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleLarge?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+                Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.w800,shadows:const [Shadow(color:Color(0xFF140B26),blurRadius:5,offset:Offset(0,2))])),
                 Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:muted)),
                 const SizedBox(height:4),
                 Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(color:Colors.white,fontWeight:FontWeight.bold)),
                 if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total)
                   Text((ar?'مسائل مسجلة كمتقنة: ':'Problems recorded as mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:muted)),
                 if(onOpen!=null)...[
-                  const SizedBox(height:6),
-                  OutlinedButton(onPressed:onOpen,style:OutlinedButton.styleFrom(
+                  const SizedBox(height:2),
+                  if(current)OutlinedButton(onPressed:onOpen,style:OutlinedButton.styleFrom(
                     minimumSize:const Size(0,44),foregroundColor:Colors.white,backgroundColor:current?const Color(0xFF5C24FF):Colors.transparent,
                     side:BorderSide(color:current?const Color(0xFFFF9BD0):const Color(0x66BE9DFC)),
                     shape:const RoundedRectangleBorder(borderRadius:BorderRadius.zero),
-                  ),child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'),textAlign:TextAlign.center)),
+                  ),child:Text(ar?'تابع التدريب':'Continue practising',textAlign:TextAlign.center))
+                  else TextButton(onPressed:onOpen,style:TextButton.styleFrom(minimumSize:const Size(0,44),foregroundColor:const Color(0xFFE5CCFF),padding:const EdgeInsets.symmetric(horizontal:8,vertical:4)),child:Text(ar?'استكشف المحطة':'Explore station',textAlign:TextAlign.center,style:const TextStyle(decoration:TextDecoration.underline,decorationColor:Color(0xFFE5CCFF)))),
                 ],
               ])),
             )),

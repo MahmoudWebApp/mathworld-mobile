@@ -40,7 +40,7 @@ void main() {
             theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light,
               fontFamily: capture ? 'VisualReview' : null),
             home: RepaintBoundary(key: boundary, child: Scaffold(
-              appBar: AppBar(title: Text(ar ? 'تقرير الصف الحالي' : 'Current grade report')),
+              appBar: AppBar(title: Text(ar ? 'رحلتي التعليمية' : 'My Learning Journey')),
               body: CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
                 report: {
