@@ -206,7 +206,7 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ متاح حالياً':'No challenge currently available')):ListView(padding:AppSpacing.studentPage,children:[
-        _DailyPracticeCard(challenge:challenge,onOpen:_opening?null:(id)=>_open(challenge,id),,
+        _DailyPracticeCard(challenge:challenge,onOpen:_opening?null:(id)=>_open(challenge,id)),
       ]),
     )),
     ])));
