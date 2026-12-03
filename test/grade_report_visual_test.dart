@@ -140,6 +140,10 @@ void main() {
           final topicName=find.text(ar?'الجبر والمعادلات':'Algebra and equations');
           final ratio=find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text(mathRatio(2,8)));
           expect(ratio,findsOneWidget);
+          final caption=tester.widget<Container>(find.byKey(const ValueKey('journey-recommendation')));
+          expect(caption.color,isNull);
+          expect(caption.decoration,isNull);
+          expect(find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text(ar?'استمر':'Continue')),findsOneWidget);
           expect(tester.widget<Text>(ratio).textAlign,TextAlign.center);
           expect(tester.widget<Text>(ratio).textDirection,TextDirection.ltr);
           expect(tester.getCenter(ratio).dx,tester.getCenter(topicName).dx);

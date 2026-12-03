@@ -96,7 +96,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final theme=Theme.of(context), colors=theme.colorScheme;
     final early=presentation==StudentPresentation.early;
     final professional=presentation==StudentPresentation.professional||presentation==StudentPresentation.independent;
-    final continueLabel=early?(ar?'تدرّب':'Practise'):professional?(ar?'تابع التدريب':'Continue practising'):(ar?'تابع رحلتك':'Continue your journey');
+    final continueLabel=ar?'استمر':'Continue';
     // Match the square MathSuper CTA in the Web journey without changing routes.
     final journeyAction=FilledButton.styleFrom(
       minimumSize:const Size(0,48),
@@ -269,8 +269,7 @@ class _JourneyStationState extends State<_JourneyStation>{
       );
       final details=Container(
         key:current?const ValueKey('journey-recommendation'):null,
-        color:theme.scaffoldBackgroundColor,
-        padding:const EdgeInsets.symmetric(horizontal:4,vertical:7),
+        padding:const EdgeInsets.symmetric(horizontal:4),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
           if(current||locked||unknown||done)Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا':'You are here'):(ar?'أحسنت، اكتملت!':'Completed!'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
           Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
@@ -279,9 +278,9 @@ class _JourneyStationState extends State<_JourneyStation>{
           if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
             Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
           if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:4),child:Align(alignment:Alignment.center,child:Container(
-            constraints:const BoxConstraints(minHeight:44),
-            padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
-            decoration:BoxDecoration(color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),border:Border.all(color:color),borderRadius:BorderRadius.circular(8)),
+            constraints:const BoxConstraints(minHeight:30),
+            padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),
+            decoration:BoxDecoration(color:color.withValues(alpha:.10),border:Border.all(color:color),borderRadius:BorderRadius.circular(6)),
             child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
               Icon(Icons.play_arrow_rounded,color:color,size:16),
               const SizedBox(width:4),

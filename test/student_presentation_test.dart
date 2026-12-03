@@ -99,7 +99,7 @@ void main(){
     await tester.pumpAndSettle();
     final action=find.byKey(const ValueKey('journey-continue'));
     await tester.ensureVisible(action);
-    expect(find.descendant(of:action,matching:find.text('Practise')),findsOneWidget);
+    expect(find.descendant(of:action,matching:find.text('Continue')),findsOneWidget);
     expect(find.text('Let’s learn!'),findsOneWidget);
     expect(find.text('Resume practice you have already started.'),findsNothing);
     expect(tester.takeException(),isNull);
@@ -121,7 +121,7 @@ void main(){
     final recommendation=find.byKey(const ValueKey('journey-recommendation'));
     expect(recommendation,findsOneWidget);
     expect(find.descendant(of:recommendation,matching:find.text('Numbers')),findsOneWidget);
-    expect(find.descendant(of:recommendation,matching:find.text('Practise')),findsOneWidget);
+    expect(find.descendant(of:recommendation,matching:find.text('Continue')),findsOneWidget);
     expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
     expect(tester.takeException(),isNull);
   });
