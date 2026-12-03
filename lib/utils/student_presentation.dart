@@ -1,0 +1,13 @@
+/// Presentation only; no age inference, personal data or entitlement changes.
+enum StudentPresentation { early, discovery, independent, professional, standard }
+
+StudentPresentation studentPresentation(Map<String,dynamic> track) {
+  final kind=track['Kind']?.toString().toLowerCase();
+  final match=kind=='grade'?RegExp(r'^grade-([1-9]|1[0-2])$').firstMatch(track['Code']?.toString()??''):null;
+  if(match!=null){
+    final grade=int.parse(match.group(1)!);
+    return grade<=3?StudentPresentation.early:grade<=6?StudentPresentation.discovery:StudentPresentation.independent;
+  }
+  // Existing public catalog identifies stage 4 as university.
+  return kind=='course'&&track['StageId']==4?StudentPresentation.professional:StudentPresentation.standard;
+}

@@ -6,6 +6,7 @@ import 'student_grid_header.dart';
 import 'atlas_topic_card.dart';
 import 'topic_geometry_glyph.dart';
 import '../config/atlas_geometry_tokens.dart';
+import '../utils/student_presentation.dart';
 import 'problem_card.dart';
 import '../models/problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -220,6 +221,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
     final rawTrack=d['Track'];
     if(rawTrack is! Map)return pending(AppErrorView(onRetry:reload,message:ar?'تعذّر قراءة بيانات الصف أو المستوى':'Could not read grade or level data'));
     final track=Map<String,dynamic>.from(rawTrack);
+    final presentation=studentPresentation(track);
     final stats={for(final c in trackRows(p?['Categories']))trackNumber(c['CategoryId']):c};
     final percent=double.tryParse(p?['CompletionPercent']?.toString()??'')??0;
     final accent=AppColors.stageForOrder(trackNumber(track['StageId']));
@@ -271,7 +273,7 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
         else SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverLayoutBuilder(builder:(context,constraints){
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
           final width = constraints.crossAxisExtent;
-          final columns = scale > 1.3 ? 1 : width >= 980 ? 3 : width >= 600 ? 2 : 1;
+          final columns = scale > 1.3 ? 1 : width >= 980 && presentation!=StudentPresentation.early ? 3 : width >= 600 ? 2 : 1;
           Widget topic(int i) {
             final c = ordered[i], s = stats[trackNumber(ordered[i]['Id'])];
             final locked = s?['IsLocked'];
@@ -287,7 +289,8 @@ class _TrackContentState extends ConsumerState<_TrackContent>{
                 status: showFreeLabels && locked == false && c['IsFree'] == true ? (ar?'مجاني':'Free') : null,
                 progressLabel: s == null ? null : '$solved/$count',
                 progress: s == null ? null : count > 0 ? solved/count : 0.0,
-                openLabel: ar?'عرض المسائل':'View questions',
+                presentation:presentation,
+                openLabel: presentation==StudentPresentation.early?(ar?'تدرّب':'Practise'):(ar?'عرض المسائل':'View questions'),
                 skillsLabel: ar?'عرض المهارات':'View skills',
                 restartLabel: ar?'إعادة تدريب الفئة':'Restart topic',
                 onOpen: locked == false ? () => open(c) : null,

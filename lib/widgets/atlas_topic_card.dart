@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
 import 'mobile_section.dart';
+import '../utils/student_presentation.dart';
 
 /// Intrinsic-height topic surface shared by stage and grade catalogs.
 /// Access decisions and all navigation remain owned by the caller.
@@ -20,6 +21,7 @@ class AtlasTopicCard extends StatelessWidget {
   final VoidCallback? onSkills;
   final VoidCallback? onRestart;
   final bool locked;
+  final StudentPresentation presentation;
 
   const AtlasTopicCard({
     super.key,
@@ -38,12 +40,15 @@ class AtlasTopicCard extends StatelessWidget {
     this.onSkills,
     this.onRestart,
     this.locked = false,
+    this.presentation = StudentPresentation.standard,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final early=presentation==StudentPresentation.early;
+    final professional=presentation==StudentPresentation.professional;
     return Material(
       color: scheme.surface,
       shape: RoundedRectangleBorder(
@@ -54,7 +59,7 @@ class AtlasTopicCard extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: locked ? 156 : 0),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: early?14:professional?8:9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,7 +78,7 @@ class AtlasTopicCard extends StatelessWidget {
                     if (locked) Icon(Icons.lock_outline_rounded, color: accent, size: 20),
                   ]),
                   const SizedBox(height: 6),
-                  Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.2)),
+                  Text(title, style: (early?theme.textTheme.titleLarge:theme.textTheme.titleSmall)?.copyWith(fontWeight: FontWeight.w800, height: 1.2)),
                 ]),
               ),
               if (progressLabel != null || progress != null) ...[
@@ -88,13 +93,18 @@ class AtlasTopicCard extends StatelessWidget {
               if (!locked) ...[
                 const SizedBox(height: 6),
                 const Divider(height: 1),
+                if(early)Padding(padding:const EdgeInsets.only(top:8),child:FilledButton.icon(
+                  key:const ValueKey('early-practice-action'),
+                  onPressed:onOpen,icon:const Icon(Icons.menu_book_outlined,size:18),label:Text(openLabel),
+                  style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder()),
+                )),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 4,
                   runSpacing: 4,
                   children: [
-                    TextButton.icon(
+                    if(!early)TextButton.icon(
                       onPressed: onOpen,
                       icon: const Icon(Icons.menu_book_outlined, size: 18),
                       label: Text(openLabel),
