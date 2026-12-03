@@ -33,6 +33,9 @@ void main(){
             await tester.tap(destination);
             await tester.pumpAndSettle();
             expect(find.text('PAGE $i'),findsOneWidget);
+            expect(find.text(labels[i]),findsOneWidget,'Full selected label stays visible');
+            final bar=tester.getRect(find.byType(AtlasMobileNavigation));
+            expect(bar.height,lessThan(280),'Keep content area available for every selected tab');
             expect(tester.takeException(),isNull);
           }
           final bar=tester.getRect(find.byType(AtlasMobileNavigation));

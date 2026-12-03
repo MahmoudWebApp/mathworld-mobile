@@ -283,3 +283,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 14 — UX05 daily session continuity (2026-12-03)
 - Keep existing single primary CTA plus interactive current station (established design and tests). Guard both entry points with one screen-owned busy flag, disable while navigating; require live student scope and current daily inventory. Before every next question check same date/stage/ordered inventory and prevent repeats, stop if scope changes or server response cannot confirm next. No mutation, date policy, Premium entitlement or API changes. Add model regression for same day/stage/inventory and visited IDs. Previous navigation matrix CI pending. No merge/deploy/signed APK/Backend/Aiven/bank changes.
+
+
+## Adaptive UX batch 15 — large text navigation layout (2026-12-03)
+- Actual full regression 47134524516 failed navigation height at 320px scale 2: Arabic 327px, English 359px (both themes). Taps succeeded; height assertion retained. Measure actual label wrapping with TextPainter; when any label requires more than three lines, retain all five icon targets and full accessible labels/tooltips, put selected destination full label in a shared full-width caption. Normal layout and names remain unchanged; no text scale clamp. Test every selected destination height and visible full label. Latest CI pending; no device claim or deployment.
