@@ -205,16 +205,16 @@ class CurrentGradeReportBody extends StatelessWidget {
 }
 
 class _JourneyMetric extends StatelessWidget {
-  const _JourneyMetric({super.key,required this.icon,required this.label,required this.value,required this.accent,this.isReward=false,this.onDark=false});
+  const _JourneyMetric({super.key,required this.icon,required this.label,required this.value,required this.accent,this.isReward=false});
   final IconData icon;
   final String label,value;
   final Color accent;
-  final bool isReward,onDark;
+  final bool isReward;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Icon(icon,color:accent,size:20),const SizedBox(width:6),
     Flexible(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:onDark?Colors.white:null,shadows:isReward&&!onDark&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
-      Text(label,style:Theme.of(context).textTheme.bodySmall?.copyWith(color:onDark?const Color(0xFFE6D9FF):null)),
+      Text(value,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,color:isReward?accent:null,shadows:isReward&&Theme.of(context).brightness==Brightness.light?AppColors.rewardKeyline:null)),
+      Text(label,style:Theme.of(context).textTheme.bodySmall),
     ])),
   ]);
 }
