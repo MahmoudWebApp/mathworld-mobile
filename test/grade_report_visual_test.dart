@@ -44,12 +44,13 @@ void main() {
               body: CurrentGradeReportBody(
                 ar: ar, onRefresh: () async {},
                 report: {
-                  'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
+                  'TrackId':7, 'StageId': 2, 'Track': {'StageId': 2, 'NameAr': 'الصف السابع', 'NameEn': 'Grade seven'},
                   'CompletionPercent': 30, 'Solved': 6, 'ProblemsCount': 20,
                   'AccuracyPercent': 80, 'Points': 60, 'Attempts': 10,
                   'Categories': [
-                    {'NameAr':'الجبر والمعادلات','NameEn':'Algebra and equations','Solved':6,
-                      'ProblemsCount':20,'Attempts':10,'MasteryPercent':30,'AccuracyPercent':80},
+                    {'CategoryId':1,'NameAr':'الأعداد','NameEn':'Numbers','Solved':4,'ProblemsCount':4,'Attempts':4},
+                    {'CategoryId':2,'NameAr':'الجبر والمعادلات','NameEn':'Algebra and equations','Solved':2,'ProblemsCount':8,'Attempts':6},
+                    {'CategoryId':3,'NameAr':'الهندسة','NameEn':'Geometry','Solved':0,'ProblemsCount':8,'Attempts':0},
                   ],
                   'RecentAttempts': <Map<String,dynamic>>[],
                 },
@@ -59,6 +60,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('30.0%'), findsWidgets);
           await tester.scrollUntilVisible(find.byKey(const ValueKey('grade-report-metrics')), 120);
+          await tester.pumpAndSettle();
           expect(find.text('80.0%'), findsWidgets);
           final metricWrap=tester.widget<Wrap>(find.byKey(const ValueKey('grade-report-metrics')));
           expect(metricWrap.children, hasLength(2));
@@ -74,8 +76,11 @@ void main() {
           }
           expect(tester.takeException(), isNull);
           if (capture) {
+            await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
+            await tester.pumpAndSettle();
+            final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            expect(render.debugNeedsPaint, isFalse);
             await tester.runAsync(() async {
-              final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
               final image = await render.toImage(pixelRatio: 2);
               final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
               final dir = Directory('visual-results')..createSync(recursive: true);
@@ -86,7 +91,9 @@ void main() {
               image.dispose();
             });
           }
-          await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), -120);
+          if(!capture)await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), -120);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const ValueKey('journey-station-1')), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
       }

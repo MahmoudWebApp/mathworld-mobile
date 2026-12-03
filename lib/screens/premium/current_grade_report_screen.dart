@@ -91,6 +91,7 @@ class CurrentGradeReportBody extends StatelessWidget {
     final progress=total>0?(solved/total).clamp(0.0,1.0).toDouble():null;
     final done=total>0&&solved>=total;
     bool available(Map<String,dynamic> c)=>trackNumber(c['CategoryId'])>0&&(basic?c['AccessVerified']==true&&c['IsLocked']==false:c['IsLocked']!=true)&&trackNumber(c['ProblemsCount'])>0&&trackNumber(c['Solved'])<trackNumber(c['ProblemsCount']);
+    bool completed(Map<String,dynamic> c)=>trackNumber(c['ProblemsCount'])>0&&trackNumber(c['Solved'])>=trackNumber(c['ProblemsCount']);
     final candidates=categories.where(available).toList();
     final started=candidates.where((c)=>trackNumber(c['Attempts'])>0||trackNumber(c['Solved'])>0).toList();
     final next=started.isNotEmpty?started.first:candidates.isNotEmpty?candidates.first:null;
@@ -133,13 +134,15 @@ class CurrentGradeReportBody extends StatelessWidget {
           if(openStation(next)!=null)FilledButton(key:const ValueKey('journey-continue'),onPressed:openStation(next),child:Text(ar?'تابع رحلتك':'Continue your journey')),
         ])),
         for(final entry in categories.asMap().entries)
-          IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-            SizedBox(width:28,child:Column(children:[
-              Container(width:12,height:12,decoration:BoxDecoration(shape:BoxShape.circle,color:trackNumber(entry.value['CategoryId'])==nextId&&nextId>0?colors.primary:colors.outline)),
-              if(entry.key<categories.length-1)Expanded(child:Container(width:2,color:colors.primary.withValues(alpha:.28))),
-            ])),
-            Expanded(child:Padding(padding:const EdgeInsets.only(bottom:16),child:_JourneyStation(category:entry.value,ar:ar,index:entry.key,current:nextId>0&&trackNumber(entry.value['CategoryId'])==nextId,onOpen:openStation(entry.value)))),
-          ])),
+          _JourneyStation(
+            category:entry.value,ar:ar,index:entry.key,
+            current:nextId>0&&trackNumber(entry.value['CategoryId'])==nextId,
+            onOpen:openStation(entry.value),
+            hasPrevious:entry.key>0,hasNext:entry.key<categories.length-1,
+            previousComplete:entry.key>0&&completed(entry.value)&&completed(categories[entry.key-1]),
+            nextComplete:entry.key<categories.length-1&&completed(entry.value)&&completed(categories[entry.key+1]),
+          ),
+        const SizedBox(height:16),
         Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:12,children:[
           if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
           _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك المكتسبة':'Points earned',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
@@ -176,37 +179,117 @@ class _JourneyMetric extends StatelessWidget {
   ]);
 }
 
+/// A station owns the two halves of its connector so translated labels and
+/// dynamic text size can change height without disconnecting the route.
 class _JourneyStation extends StatelessWidget {
-  const _JourneyStation({required this.category,required this.ar,required this.index,required this.current,this.onOpen});
+  const _JourneyStation({required this.category,required this.ar,required this.index,required this.current,
+    required this.hasPrevious,required this.hasNext,required this.previousComplete,required this.nextComplete,this.onOpen});
   final Map<String,dynamic> category;
-  final bool ar;
+  final bool ar,current,hasPrevious,hasNext,previousComplete,nextComplete;
   final int index;
-  final bool current;
   final VoidCallback? onOpen;
   @override Widget build(BuildContext context){
-    final theme=Theme.of(context);
+    final theme=Theme.of(context), colors=Theme.of(context).colorScheme;
     final solved=trackNumber(category['Solved']),total=trackNumber(category['ProblemsCount']);
     final started=solved>0||trackNumber(category['Attempts'])>0;
     final done=total>0&&solved>=total;
     final locked=category['IsLocked']==true;
     final unknown=category['AccessVerified']==false;
-    final accent=locked?theme.colorScheme.onSurfaceVariant:done?(theme.brightness==Brightness.dark?const Color(0xFF4ADE80):const Color(0xFF16803C)):theme.colorScheme.primary;
+    final success=theme.brightness==Brightness.dark?const Color(0xFF4ADE80):const Color(0xFF16803C);
+    final accent=locked||unknown?colors.onSurfaceVariant:done?success:current||started?colors.primary:colors.onSurfaceVariant;
     final symbols=['π','ƒ','%','△','∑','±','≤','∞'];
-    return MobilePanel(key:ValueKey('journey-station-$index'),borderColor:current?theme.colorScheme.primary:null,child:Row(children:[
-      SizedBox(width:54,height:54,child:Stack(alignment:Alignment.center,children:[
-        SizedBox.expand(child:CircularProgressIndicator(value:total>0?(solved/total).clamp(0.0,1.0).toDouble():0,strokeWidth:3,color:accent,backgroundColor:accent.withValues(alpha:.13))),
-        if(locked)Icon(Icons.lock_outline,color:accent)else if(done)Icon(Icons.check_rounded,color:accent)else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:23,fontWeight:FontWeight.bold)),
-      ])),
-      const SizedBox(width:12),
-      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(trackText(category,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-        Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
-        const SizedBox(height:4),
-        Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
-        if(onOpen!=null)TextButton(onPressed:onOpen,child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'))),
-      ])),
-    ]));
+    return LayoutBuilder(builder:(context,constraints){
+      final wide=constraints.maxWidth>=600;
+      final size=wide?76.0:52.0;
+      final rtl=Directionality.of(context)==ui.TextDirection.rtl;
+      Widget mark=ExcludeSemantics(child:SizedBox.square(dimension:size,child:CustomPaint(
+        painter:_JourneyNodePainter(surface:colors.surface,accent:accent,current:current),
+        child:Padding(padding:EdgeInsets.all(size*.15),child:Stack(alignment:Alignment.center,children:[
+          SizedBox.expand(child:CircularProgressIndicator(value:total>0?(solved/total).clamp(0.0,1.0).toDouble():0,strokeWidth:2.5,color:accent,backgroundColor:accent.withValues(alpha:.14))),
+          if(unknown)Text('?',style:TextStyle(color:accent,fontWeight:FontWeight.w800,fontSize:size*.32))
+          else if(locked)Icon(Icons.lock_outline,color:accent,size:size*.35)
+          else if(done)Icon(Icons.check_rounded,color:accent,size:size*.4)
+          else Text(symbols[index%symbols.length],style:TextStyle(color:accent,fontSize:size*.32,fontWeight:FontWeight.bold)),
+        ])),
+      )));
+      if(current&&!MediaQuery.disableAnimationsOf(context)&&TickerMode.of(context)){
+        mark=TweenAnimationBuilder<double>(tween:Tween(begin:.88,end:1),duration:const Duration(milliseconds:420),curve:Curves.easeOutCubic,
+          child:mark,builder:(_,value,child)=>Transform.scale(scale:value,child:child));
+      }
+      final details=DecoratedBox(
+        decoration:BoxDecoration(
+          color:current?Color.alphaBlend(colors.primary.withValues(alpha:.07),colors.surface):colors.surface,
+          border:BorderDirectional(start:BorderSide(color:current?colors.primary:colors.outlineVariant,width:2)),
+        ),
+        child:Padding(padding:const EdgeInsetsDirectional.fromSTEB(12,10,12,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text((ar?'محطة ':'Station ')+(index+1).toString().padLeft(2,'0'),style:theme.textTheme.labelSmall),
+          const SizedBox(height:4),
+          Text(trackText(category,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا · المحطة المقترحة':'You are here · Suggested station'):done?(ar?'محطة مكتملة':'Station complete'):started?(ar?'رحلتك مستمرة':'Exploration underway'):(ar?'بانتظار اكتشافك':'Ready to explore'),style:theme.textTheme.bodySmall),
+          const SizedBox(height:4),
+          Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
+          if(onOpen!=null)TextButton(onPressed:onOpen,child:Text(current?(ar?'تابع التدريب':'Continue practising'):(ar?'استكشف المحطة':'Explore station'))),
+        ])),
+      );
+      return CustomPaint(
+        key:ValueKey('journey-station-$index'),
+        painter:_JourneyConnectorPainter(index:index,wide:wide,rtl:rtl,hasPrevious:hasPrevious,hasNext:hasNext,
+          previousComplete:previousComplete,nextComplete:nextComplete,normal:colors.primary.withValues(alpha:.45),success:success),
+        child:ConstrainedBox(constraints:const BoxConstraints(minHeight:132),child:Padding(
+          padding:const EdgeInsets.symmetric(vertical:12),
+          child:Row(children:wide?[
+            Expanded(child:index.isEven?Center(child:mark):details),
+            Expanded(child:index.isEven?details:Center(child:mark)),
+          ]:[
+            SizedBox(width:76,child:Align(alignment:index.isEven?AlignmentDirectional.centerStart:AlignmentDirectional.centerEnd,child:mark)),
+            Expanded(child:details),
+          ]),
+        )),
+      );
+    });
   }
+}
+
+class _JourneyConnectorPainter extends CustomPainter {
+  const _JourneyConnectorPainter({required this.index,required this.wide,required this.rtl,required this.hasPrevious,
+    required this.hasNext,required this.previousComplete,required this.nextComplete,required this.normal,required this.success});
+  final int index;
+  final bool wide,rtl,hasPrevious,hasNext,previousComplete,nextComplete;
+  final Color normal,success;
+  @override void paint(Canvas canvas,Size size){
+    final h=size.height;
+    double mirror(double x)=>rtl?size.width-x:x;
+    final middle=mirror(wide?size.width*.5:38);
+    final x=mirror(wide?size.width*(index.isEven ? .25 : .75):(index.isEven?26:50));
+    void segment(Path path,bool complete){
+      final ink=Paint()..color=(complete?success:normal)..style=PaintingStyle.stroke..strokeWidth=(complete?2.5:2)..strokeCap=StrokeCap.round;
+      if(complete){canvas.drawPath(path,ink);return;}
+      for(final metric in path.computeMetrics()){
+        for(var offset=0.0;offset<metric.length;offset+=11){
+          final end=offset+5>metric.length?metric.length:offset+5;
+          canvas.drawPath(metric.extractPath(offset,end),ink);
+        }
+      }
+    }
+    if(hasPrevious)segment(Path()..moveTo(middle,0)..cubicTo(middle,h*.24,x,h*.26,x,h*.5),previousComplete);
+    if(hasNext)segment(Path()..moveTo(x,h*.5)..cubicTo(x,h*.74,middle,h*.76,middle,h),nextComplete);
+  }
+  @override bool shouldRepaint(covariant _JourneyConnectorPainter old)=>index!=old.index||wide!=old.wide||rtl!=old.rtl||
+    hasPrevious!=old.hasPrevious||hasNext!=old.hasNext||previousComplete!=old.previousComplete||nextComplete!=old.nextComplete||normal!=old.normal||success!=old.success;
+}
+
+class _JourneyNodePainter extends CustomPainter {
+  const _JourneyNodePainter({required this.surface,required this.accent,required this.current});
+  final Color surface,accent;
+  final bool current;
+  @override void paint(Canvas canvas,Size size){
+    final w=size.width,h=size.height;
+    final hex=Path()..moveTo(w*.5,h*.03)..lineTo(w*.91,h*.26)..lineTo(w*.91,h*.74)
+      ..lineTo(w*.5,h*.97)..lineTo(w*.09,h*.74)..lineTo(w*.09,h*.26)..close();
+    canvas.drawPath(hex,Paint()..color=Color.alphaBlend(accent.withValues(alpha:current ? .15 : .07),surface));
+    canvas.drawPath(hex,Paint()..color=accent..style=PaintingStyle.stroke..strokeWidth=(current?2.5:1.5));
+  }
+  @override bool shouldRepaint(covariant _JourneyNodePainter old)=>surface!=old.surface||accent!=old.accent||current!=old.current;
 }
 
 class _JourneyOrbit extends CustomPainter {
