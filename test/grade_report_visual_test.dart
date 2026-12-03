@@ -91,7 +91,7 @@ void main() {
               image.dispose();
             });
           }
-          if(!capture)await tester.scrollUntilVisible(find.text(ar?'الجبر والمعادلات':'Algebra and equations'), -120);
+          if(!capture)await tester.scrollUntilVisible(find.byKey(const ValueKey('journey-station-1')), -120);
           await tester.pumpAndSettle();
           expect(find.byKey(const ValueKey('journey-station-1')), findsOneWidget);
           expect(tester.takeException(), isNull);
