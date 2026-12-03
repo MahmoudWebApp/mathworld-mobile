@@ -51,6 +51,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
   bool _autoRetryTriggered = false;
   bool _challengeAdvancePaused = false;
   final _continuationGate=ProblemContinuationGate();
+  final _resultGate=ProblemResultGate();
   Timer? _challengeAdvanceTimer;
   (ProblemPrefetch,int,int,int,bool)? _lastWarm;
 
@@ -60,9 +61,13 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
     super.dispose();
   }
 
-  void _continueChallenge() {
+  void _continueChallenge(StudentReadScope owner,int problemId) {
     _challengeAdvanceTimer?.cancel();
-    if(!mounted||!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,scopeCurrent:true,ready:true))return;
+    if(!mounted)return;
+    final current=ref.read(problemDetailsProvider(problemId));
+    if(!_continuationGate.tryStart(routeCurrent:ModalRoute.of(context)?.isCurrent==true,
+      scopeCurrent:owner.id!=null&&owner.role=='student'&&ref.read(studentReadScopeProvider)==owner,
+      ready:!current.isRetryMode&&current.answerResult?.isCorrect==true))return;
     Navigator.pop(context,true);
   }
 
@@ -237,7 +242,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
             isDailyChallenge: routeArguments.dailyChallenge,
             challengeAdvancePaused: _challengeAdvancePaused,
             onPauseChallengeAdvance: _pauseChallengeAdvance,
-            onContinueChallenge: _continueChallenge,
+            onContinueChallenge: () => _continueChallenge(ownerScope,problemId),
             nextTrackKey: validScope?(trackId:trackId,categoryId:categoryId,afterProblemId:problemId):null,
             onNextProblem: !validScope&&nextId==null ? null : () {
               if(!mounted)return;
@@ -273,10 +278,16 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
               if (!routeArguments.dailyChallenge || !mounted || _challengeAdvancePaused) return;
               if (ref.read(problemDetailsProvider(problemId)).answerResult?.isCorrect == true) {
                 _challengeAdvanceTimer?.cancel();
-                _challengeAdvanceTimer = Timer(const Duration(seconds:8),_continueChallenge);
+                _challengeAdvanceTimer = Timer(const Duration(seconds:8),()=>_continueChallenge(ownerScope,problemId));
               }
             },
-            onResultOpened: () => _challengeAdvanceTimer?.cancel(),
+            onResultOpened: () {
+              if(!mounted||!_resultGate.tryOpen(routeCurrent:ModalRoute.of(context)?.isCurrent==true,
+                scopeCurrent:ownerScope.id!=null&&ref.read(studentReadScopeProvider)==ownerScope))return false;
+              _challengeAdvanceTimer?.cancel();
+              return true;
+            },
+            onResultFinished: _resultGate.close,
             onStartRetry: notifier.startRetry,
             onCancelRetry: notifier.cancelRetry,
             onToggleFavorite: () =>
@@ -313,7 +324,8 @@ class _ProblemContent extends ConsumerWidget {
   final VoidCallback onContinueChallenge;
   final VoidCallback? onNextProblem;
   final NextTrackProblemKey? nextTrackKey;
-  final VoidCallback onResultOpened,onResultClosed;
+  final bool Function() onResultOpened;
+  final VoidCallback onResultClosed,onResultFinished;
   final bool nextTrackLoading,nextTrackError,nextTrackExhausted;
   final VoidCallback? onRetryNext;
   final ValueChanged<int?> onOptionChanged;
@@ -335,6 +347,7 @@ class _ProblemContent extends ConsumerWidget {
     required this.nextTrackKey,
     required this.onResultOpened,
     required this.onResultClosed,
+    required this.onResultFinished,
     required this.nextTrackLoading,
     required this.nextTrackError,
     required this.nextTrackExhausted,
@@ -354,8 +367,9 @@ class _ProblemContent extends ConsumerWidget {
         (!problem.hasAttempted || state.isRetryMode);
     final solved=state.answerResult?.isCorrect ?? problem.isSolved;
     Future<void> openResult({bool celebrate=false}) async {
-      if(!context.mounted)return;
-      onResultOpened();
+      if(!context.mounted||!onResultOpened())return;
+      final owner=ref.read(studentReadScopeProvider);
+      try {
       final confirmedResult = ref.read(problemDetailsProvider(problem.id)).answerResult;
       final freshSuccess = celebrate && confirmedResult?.isCorrect == true;
       if (freshSuccess) {
@@ -365,7 +379,7 @@ class _ProblemContent extends ConsumerWidget {
       }
       if(freshSuccess && !MediaQuery.of(context).disableAnimations){
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
-        if(!context.mounted)return;
+        if(!context.mounted||ref.read(studentReadScopeProvider)!=owner)return;
       }
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
         builder:(dialogContext,dialogRef,_) {
@@ -459,12 +473,15 @@ class _ProblemContent extends ConsumerWidget {
           );
         },
       ));
-      if(!context.mounted)return;
+      if(!context.mounted||ref.read(studentReadScopeProvider)!=owner||ModalRoute.of(context)?.isCurrent!=true)return;
       if(action=='retry')onStartRetry();
       else if(action=='next')onNextProblem?.call();
       else if(action=='challenge')onContinueChallenge();
       else if(action=='back')Navigator.maybePop(context);
       else if(action!='review')onResultClosed();
+      } finally {
+        onResultFinished();
+      }
     }
 
     return ListView(
@@ -652,6 +669,17 @@ class _ProblemContent extends ConsumerWidget {
 
 /// One successful navigation per mounted problem, even if a timer and a tap
 /// arrive together. A failed readiness check must not consume the action.
+/// One result presentation per route at a time, including celebration.
+class ProblemResultGate {
+  bool _open=false;
+  bool tryOpen({required bool routeCurrent,required bool scopeCurrent}){
+    if(_open||!routeCurrent||!scopeCurrent)return false;
+    _open=true;
+    return true;
+  }
+  void close()=>_open=false;
+}
+
 class ProblemContinuationGate {
   bool _started=false;
   bool tryStart({required bool routeCurrent,required bool scopeCurrent,required bool ready}){

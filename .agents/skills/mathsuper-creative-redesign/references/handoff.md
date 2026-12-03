@@ -308,3 +308,8 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 20 — explicit hints before answer (2026-12-03)
 - HEAD e29cdd71 Android regression 47141316592, stage analyze 47141316516, geometry 47141316478 succeeded; debug compatibility pending. Existing Backend hints controller read only permits Premium unsolved scoped problem before answer. Reuse existing deferred PremiumHintPanel in editable problem view, only while unsolved and not submitting; retain wrong-result panel. No hint reads until explicit expansion, no solution preview or new service. Key by problem/scope/cycle; widget test verifies lazy mount through injected panel builder. No merge/deploy/API/Backend/Aiven/bank edit. New CI pending.
+
+
+## Adaptive UX batch 21 — result dialog and challenge timer scope (2026-12-03)
+- HEAD e46377e6 all workflows passed: Android #1004 run 47142639992 (292/292, deferred hint test, Free journey and both adaptive topic tests), stage 47142640099, geometry 47142640033, compatibility 47142640012; signed APK skipped.
+- Daily auto/manual continuation now rechecks captured account/stage/plan scope, current route and confirmed correct answer before popping. Single result dialog gate spans celebration and result, releases in finally and allows reopening. After awaits verify captured student scope and current route before acting on dialog result. Existing 8-second timer, pause, next ordering, hints and entitlement unchanged. Add gate regression. Latest CI pending; no merge/deploy/backend/Aiven/bank edit.

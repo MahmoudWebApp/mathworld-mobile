@@ -36,6 +36,16 @@ void main(){
     expect(builds,greaterThan(0));
     expect(find.text('Fixture hint controls'),findsOneWidget);
   });
+  test('result gate permits only one current-scope dialog and allows reopening after dismissal',(){
+    final gate=ProblemResultGate();
+    expect(gate.tryOpen(routeCurrent:false,scopeCurrent:true),isFalse);
+    expect(gate.tryOpen(routeCurrent:true,scopeCurrent:false),isFalse);
+    expect(gate.tryOpen(routeCurrent:true,scopeCurrent:true),isTrue);
+    expect(gate.tryOpen(routeCurrent:true,scopeCurrent:true),isFalse);
+    gate.close();
+    expect(gate.tryOpen(routeCurrent:true,scopeCurrent:true),isTrue);
+    gate.close();
+  });
   test('continuation gate blocks stale routes, stale scope and duplicate navigation',(){
     final gate=ProblemContinuationGate();
     expect(gate.tryStart(routeCurrent:false,scopeCurrent:true,ready:true),isFalse);
