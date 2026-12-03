@@ -59,6 +59,30 @@ class _ScenePainter extends CustomPainter {
     }
   }
 
+  List<List<_Point>> faces() {
+    List<List<_Point>> prism(List<_Point> a,List<_Point> b) => [
+      a,b,for(int i=0;i<a.length;i++) [a[i],a[(i+1)%a.length],b[(i+1)%a.length],b[i]],
+    ];
+    switch(kind){
+      case StudentMathSceneKind.journey:
+        return prism(ring(.57,-.40),ring(.57,.40));
+      case StudentMathSceneKind.challenge:
+        final a=ring(.73);
+        return [for(int i=0;i<a.length;i++) ...[
+          <_Point>[a[i],a[(i+1)%a.length],(0.0,0.0,.64)],
+          <_Point>[a[i],a[(i+1)%a.length],(0.0,0.0,-.64)],
+        ]];
+      case StudentMathSceneKind.exam:
+        final surfaces=<List<_Point>>[];
+        for(int i=0;i<3;i++){
+          final x=-.61+i*.44,y=-.64+i*.40;
+          final a=<_Point>[(x,y,-.27),(x+.38,y,-.27),(x+.38,y+.32,-.27),(x,y+.32,-.27)];
+          surfaces.addAll(prism(a,a.map((p)=>(p.$1,p.$2,.27)).toList()));
+        }
+        return surfaces;
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero), r = size.shortestSide / 2;
@@ -70,6 +94,13 @@ class _ScenePainter extends CustomPainter {
       return center + Offset(x*scale, -(t*y-u*z)*scale);
     }
     canvas.drawCircle(center, r*.84, Paint()..color=Colors.white.withValues(alpha:.23)..style=PaintingStyle.stroke..strokeWidth=1.5);
+    final fill=Paint()..color=accent.withValues(alpha:.15);
+    for(final face in faces()){
+      final first=project(face.first);
+      final shape=Path()..moveTo(first.dx,first.dy);
+      for(final p in face.skip(1)){final q=project(p);shape.lineTo(q.dx,q.dy);}
+      canvas.drawPath(shape..close(),fill);
+    }
     final line = Paint()..color=accent..strokeWidth=2.2..strokeCap=StrokeCap.round;
     final dot = Paint()..color=Colors.white.withValues(alpha:.85);
     for (final edge in geometry()) {
