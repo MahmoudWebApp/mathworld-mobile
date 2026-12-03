@@ -172,7 +172,7 @@ class _DailyChallengeScreen extends ConsumerWidget {
     final state=ref.watch(dailyChallengeProvider);
     final ar=context.locale.languageCode=='ar';
     return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم. اكتشف الحل بعد كل إجابة.':'A new adventure every day. Discover the solution after each answer.',challenge:true)),
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true)),
       Expanded(child:state.when(
       loading:()=>const AppContentSkeleton(count:3),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
@@ -224,16 +224,6 @@ class _DailyPracticeCard extends StatelessWidget {
             Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
               style: TextStyle(color: color, fontWeight: FontWeight.bold)),
           ]),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
-            value: challenge.total > 0 ? (challenge.completed / challenge.total).clamp(0.0,1.0).toDouble() : 0,
-            minHeight: 6, color: color, backgroundColor: AppColors.progressTrack(context),
-          )),
-          const SizedBox(height: AppSpacing.sm),
-          Text(ar
-            ? 'مسائل متنوعة من فئات مرحلتك تتجدد كل يوم بتوقيت UTC. التدريب العادي غير محدود.'
-            : 'Questions across your stage, refreshed daily at UTC midnight. Regular practice remains unlimited.',
-            style: Theme.of(context).textTheme.bodySmall),
           if (challenge.dateUtc.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -279,23 +269,31 @@ class _DailyPracticeCard extends StatelessWidget {
           else
             Builder(builder: (context) {
               final waiting = challenge.problems.where((p) => !p.isAnswered).first;
-              final index = challenge.problems.indexWhere((p) => p.id == waiting.id);
-              return ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-                ),
-                title: RichMathText(
-                  text: waiting.getName(context.locale.languageCode),
-                  isArabic: ar, inline: true, maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                subtitle: Text(ar
-                  ? 'المسألة ${index + 1} من ${challenge.total} · ابدأ التحدي'
-                  : 'Problem ${index + 1} of ${challenge.total} · Start challenge'),
-                trailing: LayoutUtils.forwardIcon(context, color: color),
-                onTap: () => onOpen(waiting.id),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RichMathText(
+                    text: waiting.getName(context.locale.languageCode),
+                    isArabic: ar, inline: true, maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FilledButton.icon(
+                    key: const ValueKey('daily-challenge-primary'),
+                    onPressed: () => onOpen(waiting.id),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFB91C1C),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0,48),
+                      shape: const RoundedRectangleBorder(),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(challenge.completed > 0
+                      ? (ar ? 'تابع التحدي' : 'Continue challenge')
+                      : (ar ? 'ابدأ التحدي' : 'Start challenge')),
+                  ),
+                ],
               );
             }),
         ],
