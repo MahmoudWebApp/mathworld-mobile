@@ -4,6 +4,7 @@ import 'package:mathworld_mobile/config/app_routes.dart';
 import 'package:mathworld_mobile/screens/auth/student_onboarding_gate.dart';
 import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dart';
 import 'package:mathworld_mobile/widgets/atlas_report_metrics.dart';
+import 'package:mathworld_mobile/widgets/journey_world.dart';
 
 void main() {
   testWidgets('Basic journey hides protected accuracy and exports', (tester) async {
@@ -51,6 +52,10 @@ void main() {
     await tester.ensureVisible(artwork);
     await tester.pumpAndSettle();
     expect(artwork.hitTestable(),findsOneWidget);
+    final dial=tester.widget<JourneyWorld>(artwork);
+    expect(dial.progress, closeTo(.2, .0001));
+    expect(dial.current,isTrue);
+    expect(dial.locked,isFalse);
     await tester.tap(artwork);
     await tester.pumpAndSettle();
     expect(opened,{'categoryId':4,'stageId':2,'title':'Started topic'});

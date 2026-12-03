@@ -202,3 +202,6 @@ Use the same existing geometric Topics header during catalog/stage loading; unre
 
 ### SX01-B — Flutter problem and benefits heading continuity
 Removed generic problem-details AppBar title while signed-in problem metadata is unresolved; retain final stage heading and its color, legitimate empty-stage fallback, back navigation, and all problem/access states. Removed duplicate legacy AppBar title on membership page (canonical StudentGridHeader retained, account-specific copy and action unchanged). No claims of physical-device acceptance. Latest CI pending; further title-transition tests required.
+
+### SX03-A — Flutter journey candidate
+Native compact logical-start rail and actual hexagonal progress dials replace static dark illustrated map and oversized alternating stations. Each available station remains the real direct navigation target, with native InkWell feedback and finite scale/progress animations, disabled by reduced motion. Existing access, recommendation, metrics, ordering and content preserved. Added fixture assertions for actual topic progress/current/locked state, retained artwork tap navigation. Old painter and landscape code removed. CI and visual/device acceptance pending, no release.
