@@ -53,6 +53,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final selection=j==null?null:ref.watch(trackSelectionProvider);
     final profile=journeyPresentation(selection==null||selection.isLoading||selection.hasError?null:selection.valueOrNull,j?.stageId,j?.trackId);
     final young=profile==StudentPresentation.early||profile==StudentPresentation.discovery;
+    final practiceColor=profile==StudentPresentation.early?const Color(0xFF49208A):profile==StudentPresentation.discovery?const Color(0xFF392071):const Color(0xFF251747);
+    final practiceIcon=profile==StudentPresentation.early?Icons.extension_outlined:profile==StudentPresentation.discovery?Icons.explore_outlined:profile==StudentPresentation.professional?Icons.school_outlined:Icons.auto_stories_outlined;
     final recommended=j?.recommendedCategory;
     final dashboardState=ref.watch(dashboardProvider);
     final dashboard=dashboardState.valueOrNull;
@@ -99,7 +101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text([if(j!=null)j.getName(context.locale.languageCode),user.premium?'Premium':'Free'].join(' · '),style:Theme.of(context).textTheme.bodySmall?.copyWith(color:stageAccent,fontWeight:FontWeight.w700)),
         ])),
       ]),
-      StudentGridSurface(color:const Color(0xFF251747),padding:const EdgeInsets.all(14),
+      StudentGridSurface(color:practiceColor,padding:const EdgeInsets.all(14),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(children:[
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -107,7 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if(recommended!=null)Text(recommended.getName(ar?'ar':'en'),style:const TextStyle(color:Color(0xFFE6D9FF))),
             ])),
             const SizedBox(width:12),
-            const Icon(Icons.auto_stories_outlined,color:Color(0xFFFF80CA),size:40),
+            Icon(practiceIcon,color:const Color(0xFFFF80CA),size:profile==StudentPresentation.early?44:36),
           ]),
           const SizedBox(height:10),
           FilledButton.icon(key:const ValueKey('home-practice-action'),onPressed:_resuming?null:resumeNextProblem,
