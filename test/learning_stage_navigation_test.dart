@@ -52,6 +52,24 @@ class _Repository implements AuthRepository {
   @override
   dynamic noSuchMethod(Invocation invocation)=>super.noSuchMethod(invocation);
 }
+// Observe the real auth transaction without replacing it. The selection UI
+// localizes errors, so keep the fixture's original exception and stack for CI.
+class _ObservedAuthNotifier extends AuthNotifier {
+  _ObservedAuthNotifier(Ref ref,AuthRepository repository,ApiClient api)
+      : super(ref,repository,api);
+  Object? selectionError;
+  StackTrace? selectionStack;
+  @override
+  Future<void> chooseLearningStage(int stageId) async {
+    try {
+      await super.chooseLearningStage(stageId);
+    } catch (error,stack) {
+      selectionError=error;
+      selectionStack=stack;
+      rethrow;
+    }
+  }
+}
 const _stages=[
   Stage(id:1,nameAr:'ابتدائية',nameEn:'Primary',order:1),
   Stage(id:2,nameAr:'إعدادية',nameEn:'Middle',order:2),
@@ -74,7 +92,9 @@ void main(){
         ..reject=(scenario=='rejected')
         ..mismatch=(scenario=='mismatch');
       final repo=_Repository(api);
+      late _ObservedAuthNotifier observed;
       final container=ProviderContainer(overrides:[
+        authProvider.overrideWith((ref)=>observed=_ObservedAuthNotifier(ref,repo,api)),
         apiClientProvider.overrideWithValue(api),
         authRepositoryProvider.overrideWithValue(repo),
         stagesProvider.overrideWith((ref)async=>_stages),
@@ -111,8 +131,10 @@ void main(){
         expect(repo.legacyWrites,isEmpty);
         expect(api.stage,1);
       }else if(scenario=='legacy'){
-        expect(find.text('HOME FIXTURE'),findsOneWidget);
         expect(repo.legacyWrites,[2]);
+        expect(observed.selectionError,isNull,reason:'Original legacy stage exception: ${observed.selectionError}\n${observed.selectionStack}');
+        expect(container.read(authProvider).user?.currentStageId,2);
+        expect(find.text('HOME FIXTURE'),findsOneWidget);
       }else{
         expect(find.byType(LearningTrackWorkspace),findsOneWidget);
         expect(find.text(ar?'اختر الصف أو المستوى':'Choose grade or level'),findsOneWidget);
