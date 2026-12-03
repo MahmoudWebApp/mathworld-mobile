@@ -130,6 +130,14 @@ void main() {
           final secondX=tester.getCenter(secondWorld).dx;
           expect((firstX-secondX).abs(),greaterThan(width*.20));
           expect(ar?firstX>secondX:firstX<secondX,isTrue);
+          final topicName=find.text(ar?'الجبر والمعادلات':'Algebra and equations');
+          final ratio=find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text('2 / 8'));
+          expect(ratio,findsOneWidget);
+          expect(tester.widget<Text>(ratio).textAlign,TextAlign.center);
+          expect(tester.widget<Text>(ratio).textDirection,TextDirection.ltr);
+          expect(tester.getCenter(ratio).dx,tester.getCenter(topicName).dx);
+          expect((tester.getCenter(ratio).dx-secondX).abs(),lessThan(2));
+
           expect(tester.takeException(), isNull);
           if (capture) {
             final scrollable=find.byType(Scrollable).first;
