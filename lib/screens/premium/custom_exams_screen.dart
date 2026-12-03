@@ -1,3 +1,4 @@
+import '../../widgets/journey_milestone.dart';
 import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:math';
@@ -207,6 +208,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           ExamJourneyPath(phase:e?['FinishedAtUtc']!=null?2:e!=null?1:0,arabic:ar),
           const SizedBox(height:12),
         ],
+        if(!widget.certificatesOnly)JourneyMilestone(kind:JourneyMilestoneKind.exam,arabic:ar,scope:e?['Id']?.toString()??'',complete:e?['FinishedAtUtc']!=null&&e?['AbandonedAtUtc']==null,passed:e?['Passed']==true),
         if(e!=null&&e['AbandonedAtUtc']==null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),

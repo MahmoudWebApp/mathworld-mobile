@@ -1,3 +1,4 @@
+import '../../widgets/journey_milestone.dart';
 import 'dart:ui' as ui;
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/challenge_station_path.dart';
@@ -253,6 +254,7 @@ class _DailyPracticeCard extends StatelessWidget {
             ]),
           ],
           const SizedBox(height: AppSpacing.md),
+          JourneyMilestone(kind:JourneyMilestoneKind.challenge,arabic:ar,scope:'${challenge.dateUtc}:${challenge.stageId}:${challenge.problems.map((p)=>p.id).join(',')}',complete:challenge.total>0&&challenge.completed==challenge.total&&challenge.problems.length==challenge.total&&challenge.problems.every((p)=>p.isAnswered)),
           if (challenge.problems.isEmpty)
             Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(ar?'لا توجد مسائل جديدة لتحدي اليوم.':'No new challenge questions are available today.'),

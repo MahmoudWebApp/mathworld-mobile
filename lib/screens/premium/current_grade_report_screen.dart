@@ -1,3 +1,4 @@
+import '../../widgets/journey_milestone.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/student_grid_header.dart';
@@ -123,6 +124,7 @@ class CurrentGradeReportBody extends StatelessWidget {
           if(progress!=null)...[const SizedBox(height:8),Text(percent(progress*100),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),const SizedBox(height:6),LinearProgressIndicator(value:progress,color:const Color(0xFFFF2399),backgroundColor:const Color(0xFF493366),minHeight:6)],
         ])),
         const SizedBox(height:24),
+        JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
         MobileSectionTitle(title:ar?'محطات رحلتك':'Your discovery stations'),
         const SizedBox(height:6),
         Text(ar?'تابع من محطتك المقترحة أو استكشف أي محطة متاحة.':'Continue from your suggested station or explore any available topic.',style:theme.textTheme.bodySmall),
