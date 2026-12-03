@@ -23,6 +23,19 @@ void main(){
     }
     expect(studentPresentation({}),StudentPresentation.standard);
   });
+  testWidgets('solver hint panel is mounted only after explicit expansion',(tester)async{
+    var builds=0;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:DeferredProblemHintSection(
+      problemId:1,practiceScopeId:2,practiceCycleVersion:'fixture-cycle',isArabic:false,
+      panelBuilder:(_){builds++;return const Text('Fixture hint controls');},
+    ))));
+    expect(builds,0);
+    expect(find.text('Fixture hint controls'),findsNothing);
+    await tester.tap(find.text('Hints'));
+    await tester.pumpAndSettle();
+    expect(builds,greaterThan(0));
+    expect(find.text('Fixture hint controls'),findsOneWidget);
+  });
   test('continuation gate blocks stale routes, stale scope and duplicate navigation',(){
     final gate=ProblemContinuationGate();
     expect(gate.tryStart(routeCurrent:false,scopeCurrent:true,ready:true),isFalse);

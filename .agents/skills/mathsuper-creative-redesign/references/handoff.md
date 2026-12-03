@@ -304,3 +304,7 @@ Owner requested usability from age 7 through university, reduced copy, one stage
 
 ## Adaptive UX batch 19 — discovery and independent topic presentation (2026-12-03)
 - Align Web discovery/independent labels (Explore topic / Start practice), distinct title and spacing for discovery, compact independent card, 48px primary CTA for both while retaining independent skills and restart actions. Default/legacy/professional labels unchanged. Add two actual card widget tests for independent callbacks, target height and locked suppression. No request/API/access/backend/DB/bank change. Previous Free journey CI pending at observation; latest CI pending. No merge/deploy/signed APK.
+
+
+## Adaptive UX batch 20 — explicit hints before answer (2026-12-03)
+- HEAD e29cdd71 Android regression 47141316592, stage analyze 47141316516, geometry 47141316478 succeeded; debug compatibility pending. Existing Backend hints controller read only permits Premium unsolved scoped problem before answer. Reuse existing deferred PremiumHintPanel in editable problem view, only while unsolved and not submitting; retain wrong-result panel. No hint reads until explicit expansion, no solution preview or new service. Key by problem/scope/cycle; widget test verifies lazy mount through injected panel builder. No merge/deploy/API/Backend/Aiven/bank edit. New CI pending.

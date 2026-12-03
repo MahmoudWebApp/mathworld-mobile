@@ -441,7 +441,7 @@ class _ProblemContent extends ConsumerWidget {
                 if(solution.isEmpty&&structure==null)Text(isArabic?'الحل التفصيلي غير متوفر.':'Detailed solution unavailable.'),
               ]else ...[
                 const SizedBox(height:12),
-                _DeferredHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
+                DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(solved&&!isDailyChallenge)...[
                 if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
@@ -529,6 +529,10 @@ class _ProblemContent extends ConsumerWidget {
           ),
         ),
         if (canSelect) ...[
+          if(!problem.isSolved&&!solved&&!state.isSubmitting)...[
+            const SizedBox(height:AppSpacing.md),
+            DeferredProblemHintSection(key:ValueKey(('solve-hints',problem.id,problem.practiceScopeId,problem.practiceCycleVersion)),problemId:problem.id,practiceScopeId:problem.practiceScopeId,practiceCycleVersion:problem.practiceCycleVersion,isArabic:isArabic),
+          ],
           const SizedBox(height: AppSpacing.xl),
           PremiumButton(
             onPressed: state.selectedOptionId == null ||
@@ -732,22 +736,24 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
 }
 
 /// Defer entitlement and hint reads until the learner actually expands hints.
-class _DeferredHintSection extends StatefulWidget{
+class DeferredProblemHintSection extends StatefulWidget{
   final int problemId;
   final int? practiceScopeId;
   final String? practiceCycleVersion;
   final bool isArabic;
-  const _DeferredHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic});
-  @override State<_DeferredHintSection> createState()=>_DeferredHintSectionState();
+  const DeferredProblemHintSection({super.key,required this.problemId,this.practiceScopeId,this.practiceCycleVersion,required this.isArabic,this.panelBuilder});
+  // Injectable only for widget tests; the default always uses the existing Premium API.
+  final WidgetBuilder? panelBuilder;
+  @override State<DeferredProblemHintSection> createState()=>DeferredProblemHintSectionState();
 }
-class _DeferredHintSectionState extends State<_DeferredHintSection>{
+class DeferredProblemHintSectionState extends State<DeferredProblemHintSection>{
   bool _opened=false;
   @override Widget build(BuildContext context)=>Card(child:ExpansionTile(
     leading:const Icon(Icons.lightbulb_outline_rounded,color:AppColors.rewardGold),
     title:Text(widget.isArabic?'التلميحات':'Hints'),
     maintainState:_opened,
     onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
-    children:[if(_opened)PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
+    children:[if(_opened)widget.panelBuilder?.call(context)??PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
   ));
 }
 
