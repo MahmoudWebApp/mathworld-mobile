@@ -141,7 +141,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
               Checkbox(value:_all,onChanged:_busy||(_page?.totalCount??0)==0?null:(v)=>setState((){_all=v==true;_selected.clear();})),
               Text(tr('تحديد الكل','Select all')),
             ]),
-            Text('$_count '+tr('محدد','selected')),
+            Text('$_count ${tr('محدد','selected')}'),
             TextButton.icon(onPressed:_busy||_count==0?null:_delete,icon:Icon(Icons.delete_outline,color:scheme.error),label:Text(tr('حذف','Delete'),style:TextStyle(color:scheme.error))),
             TextButton.icon(onPressed:_busy||_items.isEmpty?null:_readAll,icon:const Icon(Icons.done_all),label:Text(tr('قراءة الكل','Read all'))),
           ],

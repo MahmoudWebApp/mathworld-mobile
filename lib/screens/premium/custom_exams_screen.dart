@@ -213,13 +213,13 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(name(e,'Title'),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:AppColors.stageForOrder((e['StageId'] as num?)?.toInt()??(asMap(s?['Track'])?['StageId'] as num?)?.toInt()??0),fontWeight:FontWeight.w800)),
             const SizedBox(height:12),
-            if(e['FinishedAtUtc']==null)...[Text(tr('الأسئلة المجاب عنها','Answered questions')+" · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:(e['Total'] is num && (e['Total'] as num)>0 && e['Answered'] is num)?((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble():0,height:8)],
+            if(e['FinishedAtUtc']==null)...[Text("${tr('الأسئلة المجاب عنها','Answered questions')} · ${mathRatio(e['Answered'], e['Total'])}"),const SizedBox(height:8),LearningProgressBar(value:(e['Total'] is num && (e['Total'] as num)>0 && e['Answered'] is num)?((e['Answered'] as num)/(e['Total'] as num)).clamp(0.0,1.0).toDouble():0,height:8)],
           ])),
           const SizedBox(height:20),
           if(e['FinishedAtUtc']!=null)...[
             MobilePanel(borderColor:e['Passed']==true?AppColors.success:Theme.of(context).colorScheme.primary,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(e['Passed']==true?tr('أحسنت! أكملت رحلتك بنجاح.','Well done! You passed.'):tr('أنهيت رحلتك. حان وقت المراجعة.','Journey complete. Time to review.'),style:Theme.of(context).textTheme.titleMedium),
-              Text("${mathRatio(e['Score'], e['Total'])} — "+(e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')),style:Theme.of(context).textTheme.headlineSmall),
+              Text("${mathRatio(e['Score'], e['Total'])} — ${e['Passed']==true?tr('ناجح','Passed'):tr('لم تجتز','Not passed')}",style:Theme.of(context).textTheme.headlineSmall),
               if(!widget.certificatesOnly)TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumReport),child:Text(tr('تابع رحلتك','Continue your journey'))),
             ])),
             ExamCertificateActions(
@@ -277,13 +277,13 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
           const SizedBox(height:12),
           DropdownButtonFormField<int>(initialValue:difficulty,isExpanded:true,decoration:InputDecoration(labelText:tr('مستوى الصعوبة (اختياري)','Difficulty (optional)')),items:[
             DropdownMenuItem(value:0,child:Text(tr('جميع المستويات','All levels'))),
-            for(final level in [1,2,3,4,5])DropdownMenuItem(value:level,enabled:available(level)>0,child:Text(tr('المستوى','Level')+' $level')),
+            for(final level in [1,2,3,4,5])DropdownMenuItem(value:level,enabled:available(level)>0,child:Text('${tr('المستوى','Level')} $level')),
           ],onChanged:busy?null:(v)=>setState((){difficulty=v??0;request=null;})),
           Text(tr('التصفية تعتمد مستويات الصعوبة المراجعة فقط.','Difficulty filters use reviewed levels only.'),style:Theme.of(context).textTheme.bodySmall),
           const SizedBox(height:12),
           DropdownButtonFormField<int>(initialValue:count,decoration:InputDecoration(labelText:tr('عدد الأسئلة','Questions')),items:[for(final n in [5,10,15,20])DropdownMenuItem(value:n,enabled:n<=max,child:Text('$n'))],onChanged:busy?null:(v)=>setState((){count=v??10;request=null;})),
           const SizedBox(height:12),
-          Text(tr('حد النجاح','Pass threshold')+": ${s['PassPercent']}%"),
+          Text("${tr('حد النجاح','Pass threshold')}: ${s['PassPercent']}%"),
           const SizedBox(height:12),
           FilledButton(onPressed:busy||unfinished||count>max?null:start,child:Text(tr('ابدأ الامتحان','Start exam'))),
           if(unfinished)TextButton(onPressed:()=>setState(()=>showHistory=true),child:Text(tr('استئناف الامتحان السابق','Resume previous exam'))),

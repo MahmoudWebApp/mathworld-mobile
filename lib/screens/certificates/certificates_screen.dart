@@ -153,7 +153,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen>{
     final pages=(sessionInt(_list?['Total'])+AppConstants.pageSize-1)~/AppConstants.pageSize;
     final e=_eligibility;
     return Scaffold(appBar:AppBar(),body:SafeArea(top:false,child:ListView(padding:AppSpacing.studentPage,children:[
-      StudentGridHeader(title:tr('شهاداتي التعليمية','My learning certificates'),kicker:tr('سجل الإنجاز الأكاديمي','Academic record'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined,meta:Text(tr('الشهادات الصادرة','Issued certificates')+' · '+(_list==null?'—':'${sessionInt(_list?['Total'])}'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),
+      StudentGridHeader(title:tr('شهاداتي التعليمية','My learning certificates'),kicker:tr('سجل الإنجاز الأكاديمي','Academic record'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined,meta:Text('${tr('الشهادات الصادرة','Issued certificates')} · ${_list==null?'—':'${sessionInt(_list?['Total'])}'}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800))),
       const SizedBox(height:16),
       if((_busy&&_list!=null&&!_preparingPdf)||_checking)const LinearProgressIndicator(),
       if(_error)Card(child:ListTile(title:Text(tr('تعذّر إكمال الطلب. أعد المحاولة.','Request failed. Please retry.')),trailing:IconButton(onPressed:_busy||_checking?null:() async{await _load(refresh:true);if(mounted&&_choice!=null)await _check(_choice);},icon:const Icon(Icons.refresh)))),
