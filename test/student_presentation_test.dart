@@ -124,7 +124,7 @@ void main(){
     final recommendation=find.byKey(const ValueKey('journey-recommendation'));
     expect(recommendation,findsOneWidget);
     expect(find.descendant(of:recommendation,matching:find.text('Numbers')),findsOneWidget);
-    expect(find.descendant(of:recommendation,matching:find.text('Continue')),findsOneWidget);
+    expect(find.descendant(of:action,matching:find.text('Continue')),findsOneWidget);
     expect(find.byKey(const ValueKey('journey-accuracy')),findsNothing);
     expect(tester.takeException(),isNull);
   });

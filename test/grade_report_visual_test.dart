@@ -143,7 +143,11 @@ void main() {
           final caption=tester.widget<Container>(find.byKey(const ValueKey('journey-recommendation')));
           expect(caption.color,isNull);
           expect(caption.decoration,isNull);
-          expect(find.descendant(of:find.byKey(const ValueKey('journey-recommendation')),matching:find.text(ar?'استمر':'Continue')),findsOneWidget);
+          final dock=find.byKey(const ValueKey('journey-docked-action'));
+          expect(find.descendant(of:dock,matching:find.text(ar?'استمر':'Continue')),findsOneWidget);
+          expect(tester.getCenter(dock).dx,closeTo(secondX,2));
+          expect(tester.getRect(dock).bottom,lessThanOrEqualTo(tester.getRect(topicName).top));
+          expect((tester.widget<Container>(dock).decoration! as BoxDecoration).color!.a,1.0);
           expect(tester.widget<Text>(ratio).textAlign,TextAlign.center);
           expect(tester.widget<Text>(ratio).textDirection,TextDirection.ltr);
           expect(tester.getCenter(ratio).dx,tester.getCenter(topicName).dx);

@@ -267,6 +267,24 @@ class _JourneyStationState extends State<_JourneyStation>{
           progress:total>0?(solved/total).clamp(0.0,1.0).toDouble():null,pressed:_pressed,
         ))),
       );
+      final dockedArt=current&&onOpen!=null?Stack(alignment:Alignment.bottomCenter,clipBehavior:Clip.none,children:[
+        Padding(padding:const EdgeInsets.only(bottom:24),child:art),
+        Positioned(bottom:0,child:Container(
+          key:const ValueKey('journey-docked-action'),
+          constraints:const BoxConstraints(minHeight:30),
+          padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),
+          decoration:BoxDecoration(
+            color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),
+            border:Border.all(color:color),borderRadius:BorderRadius.circular(6),
+            boxShadow:[BoxShadow(color:Color.alphaBlend(color.withValues(alpha:.35),colors.surface),offset:const Offset(0,3))],
+          ),
+          child:Row(mainAxisSize:MainAxisSize.min,children:[
+            Icon(Icons.play_arrow_rounded,color:color,size:16),
+            const SizedBox(width:4),
+            Text(widget.continueLabel,textAlign:TextAlign.center,style:theme.textTheme.labelMedium?.copyWith(color:colors.onSurface,fontWeight:FontWeight.w700)),
+          ]),
+        )),
+      ]):art;
       final details=Container(
         key:current?const ValueKey('journey-recommendation'):null,
         padding:const EdgeInsets.symmetric(horizontal:4),
@@ -277,21 +295,12 @@ class _JourneyStationState extends State<_JourneyStation>{
           Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
           if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
             Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
-          if(current&&onOpen!=null)Padding(padding:const EdgeInsets.only(top:4),child:Align(alignment:Alignment.center,child:Container(
-            constraints:const BoxConstraints(minHeight:30),
-            padding:const EdgeInsets.symmetric(horizontal:10,vertical:4),
-            decoration:BoxDecoration(color:Color.alphaBlend(color.withValues(alpha:.10),colors.surface),border:Border.all(color:color),borderRadius:BorderRadius.circular(6)),
-            child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
-              Icon(Icons.play_arrow_rounded,color:color,size:16),
-              const SizedBox(width:4),
-              Flexible(child:Text(widget.continueLabel,textAlign:TextAlign.center,style:theme.textTheme.labelMedium?.copyWith(color:colors.onSurface,fontWeight:FontWeight.w700))),
-            ]),
-          ))),
+
         ]),
       );
       final content=Padding(
         padding:EdgeInsets.only(left:offset.clamp(0.0,width).toDouble(),right:(width-offset-clusterWidth).clamp(0.0,width).toDouble(),top:20,bottom:32),
-        child:SizedBox(width:clusterWidth,child:Column(mainAxisSize:MainAxisSize.min,children:[art,const SizedBox(height:12),details])),
+        child:SizedBox(width:clusterWidth,child:Column(mainAxisSize:MainAxisSize.min,children:[dockedArt,const SizedBox(height:12),details])),
       );
       final entry=onOpen==null?content:KeyedSubtree(key:ValueKey('world-entry-${trackNumber(category['CategoryId'])}'),child:Semantics(button:true,child:Material(type:MaterialType.transparency,child:InkWell(
         key:current?const ValueKey('journey-continue'):null,onTap:onOpen,
