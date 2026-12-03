@@ -75,8 +75,8 @@ class ExamJourneyPath extends StatelessWidget{
     final theme=Theme.of(context);
     final labels=arabic?['اختيار الامتحان','حل المسائل','النتيجة']:['Choose','Solve','Results'];
     return CustomPaint(painter:ExpeditionScenery(exam:true,count:3,rtl:Directionality.of(context)==TextDirection.rtl),
-      child:Padding(padding:const EdgeInsets.fromLTRB(5,12,5,12),child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
-        for(var i=0;i<3;i++)Expanded(child:Padding(padding:EdgeInsets.only(bottom:i*24.0),child:Semantics(
+      child:Padding(padding:const EdgeInsets.fromLTRB(5,12,5,12),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        for(var i=0;i<3;i++)Expanded(child:Padding(padding:EdgeInsets.only(top:(2-i)*24.0),child:Semantics(
           label:labels[i]+(i==phase?(arabic?'، الحالية':', Current'):i<phase?(arabic?'، مكتملة':', Completed'):''),
           child:ExcludeSemantics(child:Column(mainAxisSize:MainAxisSize.min,children:[
             ConstrainedBox(constraints:const BoxConstraints(maxWidth:134),child:AspectRatio(aspectRatio:100/106,child:CustomPaint(
