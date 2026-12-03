@@ -208,7 +208,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
         ]else ...[
         if(!premium&&!showHistory&&e==null)Card(child:ListTile(leading:const Icon(Icons.workspace_premium_outlined),title:Text(tr('الامتحانات الجديدة لحساب Premium','New exams require Premium')),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
         if(!widget.certificatesOnly&&premium&&e!=null&&e['AbandonedAtUtc']==null)...[
-          ExamJourneyPath(phase:e?['FinishedAtUtc']!=null?2:e!=null?1:0,arabic:ar,progress:e!=null&&e['FinishedAtUtc']==null&&e['Total'] is num&&(e['Total'] as num)>0&&e['Answered'] is num?(e['Answered'] as num)/(e['Total'] as num):null),
+          ExamJourneyPath(phase:e['FinishedAtUtc']!=null?2:1,arabic:ar,progress:e['FinishedAtUtc']==null&&e['Total'] is num&&(e['Total'] as num)>0&&e['Answered'] is num?(e['Answered'] as num)/(e['Total'] as num):null),
           const SizedBox(height:12),
         ],
         if(!widget.certificatesOnly)JourneyMilestone(kind:JourneyMilestoneKind.exam,arabic:ar,scope:e?['Id']?.toString()??'',complete:e?['FinishedAtUtc']!=null&&e?['AbandonedAtUtc']==null,passed:e?['Passed']==true),
