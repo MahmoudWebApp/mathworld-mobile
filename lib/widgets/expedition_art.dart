@@ -52,10 +52,18 @@ class ExpeditionGatePainter extends CustomPainter{
     poly(const [Offset(5,81),Offset(50,61),Offset(95,81),Offset(50,103)],fill:const Color(0xFF24152E));
     poly(const [Offset(5,81),Offset(5,88),Offset(50,105),Offset(95,88),Offset(95,81)],closed:false);
     if(!exam){
-      if(current){canvas.drawOval(const Rect.fromLTWH(8,1,84,86),Paint()..color=ink.withValues(alpha:.23)..style=PaintingStyle.stroke..strokeWidth=6);}
-      canvas.drawOval(const Rect.fromLTWH(11,3,78,80),pen);
-      poly(const [Offset(50,7),Offset(82,25),Offset(82,65),Offset(50,84),Offset(18,65),Offset(18,25)],fill:const Color(0xFF431D35));
-      poly(const [Offset(50,16),Offset(74,30),Offset(74,60),Offset(50,75),Offset(26,60),Offset(26,30)]);
+      if(current){
+        canvas.drawOval(const Rect.fromLTWH(8,1,84,86),Paint()..color=const Color(0xFFFF9BAC).withValues(alpha:.23)..style=PaintingStyle.stroke..strokeWidth=6);
+        canvas.drawOval(const Rect.fromLTWH(8,2,84,82),pen..color=const Color(0xFFFF9BAC)..strokeWidth=2);
+      }else{
+        canvas.drawOval(const Rect.fromLTWH(11,3,78,80),pen);
+      }
+      pen.color=current?const Color(0xFFFFD3D9):ink;
+      pen.strokeWidth=current?2:1.4;
+      poly(const [Offset(50,7),Offset(82,25),Offset(82,65),Offset(50,84),Offset(18,65),Offset(18,25)],fill:current?const Color(0xFF8C2342):const Color(0xFF431D35));
+      pen.color=current?const Color(0xFFFFB4BC):ink;
+      pen.strokeWidth=current?1.6:1.4;
+      poly(const [Offset(50,16),Offset(74,30),Offset(74,60),Offset(50,75),Offset(26,60),Offset(26,30)],fill:current?const Color(0xFFB72B50):null);
     }else if(index==0){
       poly(const [Offset(20,75),Offset(20,42),Offset(50,26),Offset(80,42),Offset(80,75),Offset(50,90)],fill:const Color(0xFF33214E));
       poly(const [Offset(20,42),Offset(50,57),Offset(80,42)],closed:false);canvas.drawLine(const Offset(50,57),const Offset(50,90),pen);

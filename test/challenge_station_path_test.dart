@@ -66,6 +66,7 @@ void main(){
         expect(find.bySemanticsLabel(ar?'المسألة 3: الحالية':'Question 3: Current'),findsOneWidget);
         expect(find.byIcon(Icons.check_rounded),findsOneWidget);
         expect(find.byIcon(Icons.priority_high_rounded),findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow_rounded),findsOneWidget);
         expect(tester.takeException(),isNull);
       });
     }

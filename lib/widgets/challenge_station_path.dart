@@ -38,13 +38,13 @@ class ChallengeStationPath extends StatelessWidget {
                 ChallengeStationState.upcoming=>arabic?'قادمة':'Upcoming',
               };
               final current=state==ChallengeStationState.current;
-              final ink=practice?(current?scheme.onPrimary:color):switch(state){ChallengeStationState.correct=>const Color(0xFF86EFAC),ChallengeStationState.review=>const Color(0xFFFCD34D),ChallengeStationState.current=>Colors.white,_=>const Color(0xFFF5DBE6)};
+              final ink=practice?(current?scheme.onPrimary:color):switch(state){ChallengeStationState.correct=>const Color(0xFF86EFAC),ChallengeStationState.review=>const Color(0xFFFCD34D),ChallengeStationState.current=>Colors.white,_=>const Color(0xFFE0C3D0)};
               return Semantics(label:arabic?'المسألة ${i+1}: $label':'Question ${i+1}: $label',child:
                 Padding(padding:EdgeInsets.only(top:!practice&&i.isEven?20:0,bottom:!practice&&i.isOdd?20:0),child:Container(key:ValueKey('challenge-station-$i'),width:diameter,height:practice?diameter:diameter*1.06,
-                  child:CustomPaint(painter:practice?_MissionHexPainter(fill:current?color:Color.alphaBlend(color.withValues(alpha:.09),scheme.surface),stroke:state==ChallengeStationState.upcoming?scheme.outlineVariant:color):ExpeditionGatePainter(index:i,exam:false,ink:current?const Color(0xFFFFB4BC):state==ChallengeStationState.upcoming?const Color(0xFFE2899D):ink,current:current),
+                  child:CustomPaint(painter:practice?_MissionHexPainter(fill:current?color:Color.alphaBlend(color.withValues(alpha:.09),scheme.surface),stroke:state==ChallengeStationState.upcoming?scheme.outlineVariant:color):ExpeditionGatePainter(index:i,exam:false,ink:current?const Color(0xFFFFB4BC):state==ChallengeStationState.upcoming?const Color(0xFFA76B85):ink,current:current),
                   child:Center(child:ExcludeSemantics(child:Column(mainAxisSize:MainAxisSize.min,children:[
                     Text('${i+1}',maxLines:1,textScaler:TextScaler.noScaling,style:TextStyle(fontSize:diameter*.31,fontWeight:FontWeight.w800,color:ink)),
-                    Icon(switch(state){ChallengeStationState.correct=>Icons.check_rounded,ChallengeStationState.review=>Icons.priority_high_rounded,_=>Icons.circle_outlined},size:diameter*.26,color:ink),
+                    Icon(switch(state){ChallengeStationState.correct=>Icons.check_rounded,ChallengeStationState.review=>Icons.priority_high_rounded,ChallengeStationState.current=>practice?Icons.circle_outlined:Icons.play_arrow_rounded,_=>Icons.circle_outlined},size:diameter*.26,color:ink),
                   ])))))));
             }),
         ]),
