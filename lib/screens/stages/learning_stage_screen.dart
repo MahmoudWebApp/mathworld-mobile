@@ -54,8 +54,9 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       }
       return;
     }
-    final actor = ref.read(authProvider).user;
-    if (actor == null) return;
+    final session = ref.read(authProvider);
+    final actor = session.user;
+    if (!session.isAuthenticated || actor == null || actor.role.toLowerCase() != 'student') return;
     setState(() => _saving = true);
     try {
       // Like Web, check the published catalog before changing the account.
@@ -63,7 +64,8 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       // Back/cancel before selecting a grade must not change stage or progress.
       final catalog = await ref.read(publishedTracksProvider(id).future);
       if (!mounted || ref.read(authProvider).user?.id != actor.id) return;
-      if (catalog.enabled && catalog.items.isNotEmpty) {
+      final mode = stageSelectionMode(catalog);
+      if (mode == StageSelectionMode.publishedTracks) {
         await Navigator.push(context, MaterialPageRoute<void>(
           builder: (_) => Scaffold(
             appBar: AppBar(),
@@ -76,7 +78,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       }
       // Preserve the legacy stage-only flow when the catalog is unavailable
       // by design (disabled or 404); an actual request failure is not fallback.
-      if (catalog.enabled) {
+      if (mode == StageSelectionMode.noPublishedTracks) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
           context.locale.languageCode=='ar'
             ? 'لا توجد صفوف أو مستويات منشورة حالياً.'

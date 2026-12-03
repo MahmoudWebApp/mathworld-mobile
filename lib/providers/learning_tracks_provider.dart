@@ -2,6 +2,7 @@ import 'dart:async';
 import '../config/constants.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/errors/app_exception.dart';
+import '../core/network/api_client.dart';
 import '../core/network/api_envelope.dart';
 import 'auth_provider.dart';
 import 'repositories_provider.dart';
@@ -20,6 +21,36 @@ class TrackCatalog {
   factory TrackCatalog.fromJson(Map<String,dynamic> json) => TrackCatalog(
     json['Enabled']==true, trackRows(json['Items']).where((x)=>trackNumber(x['Id'])>0&&trackNumber(x['ProblemsCount'])>0).toList(),
   );
+}
+
+enum StageSelectionMode { publishedTracks, noPublishedTracks, legacyStage }
+
+StageSelectionMode stageSelectionMode(TrackCatalog catalog) {
+  if (!catalog.enabled) return StageSelectionMode.legacyStage;
+  return catalog.items.isEmpty
+      ? StageSelectionMode.noPublishedTracks
+      : StageSelectionMode.publishedTracks;
+}
+
+/// The stage/track identity must be confirmed by the existing selection API.
+Future<void> savePublishedTrackSelection(ApiClient client, {
+  required TrackCatalog catalog,
+  required int stageId,
+  required int trackId,
+}) async {
+  final offered = stageId > 0 && trackId > 0 && catalog.enabled &&
+      catalog.items.any((row) => trackNumber(row['Id']) == trackId &&
+          trackNumber(row['ProblemsCount']) > 0 &&
+          (row['StageId'] == null || trackNumber(row['StageId']) == stageId));
+  if (!offered) {
+    throw const AppException(type: AppExceptionType.invalidResponse, messageKey: 'invalid_response');
+  }
+  final response = await client.put('/users/learning-track', data: {'TrackId': trackId});
+  final result = ApiEnvelope.map(response.data);
+  if (trackNumber(result['TrackId']) != trackId ||
+      trackNumber(result['StageId']) != stageId) {
+    throw const AppException(type: AppExceptionType.invalidResponse, messageKey: 'invalid_response');
+  }
 }
 
 final publishedTracksProvider=FutureProvider.autoDispose.family<TrackCatalog,int>((ref,stageId) async {

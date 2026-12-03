@@ -81,15 +81,25 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
   String? _error;
   Future<void> _choose(int id) async {
     if(_busy)return;
-    final actor=ref.read(authProvider).user?.id;
+    final session=ref.read(authProvider);
+    final actor=session.user?.id;
+    if(!session.isAuthenticated||actor==null||session.user?.role.toLowerCase()!='student')return;
+    bool sameAccount(){
+      final current=ref.read(authProvider);
+      return current.isAuthenticated&&current.user?.id==actor;
+    }
     setState((){_busy=true;_error=null;});
     try{
-      final response=await ref.read(apiClientProvider).put('/users/learning-track',data:{'TrackId':id});
-      final result=ApiEnvelope.map(response.data);
-      if(trackNumber(result['TrackId'])!=id||trackNumber(result['StageId'])!=widget.stageId)throw StateError('Invalid track selection response');
-      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      await savePublishedTrackSelection(ref.read(apiClientProvider),
+        catalog:widget.catalog,stageId:widget.stageId,trackId:id);
+      if(!mounted||!sameAccount())return;
       await ref.read(authProvider.notifier).refreshProfile();
-      if(!mounted||ref.read(authProvider).user?.id!=actor)return;
+      if(!mounted||!sameAccount())return;
+      if(ref.read(authProvider).user?.currentStageId!=widget.stageId){
+        // The server may have accepted the selection; do not navigate using
+        // stale profile scope. A subsequent refresh/retry can reconcile it.
+        throw StateError('Selected stage has not been confirmed in the profile');
+      }
       ref.invalidate(trackSelectionProvider);
       ref.invalidate(trackPracticeProvider);
       ref.invalidate(trackProgressProvider);
@@ -129,19 +139,19 @@ class _LearningTrackWorkspaceState extends ConsumerState<LearningTrackWorkspace>
     final id=trackNumber(current?['TrackId']);
     final selected=trackNumber(current?['StageId'])==widget.stageId && widget.catalog.items.any((t)=>trackNumber(t['Id'])==id);
     if(selected&&!widget.selectionOnly)return _TrackContent(key:ValueKey(id),id:id,title:trackText(widget.catalog.items.firstWhere((t)=>trackNumber(t['Id'])==id),'Name',ar));
-    return ListView(padding:const EdgeInsets.all(16),children:[
+    return PopScope(canPop:!_busy,child:ListView(padding:const EdgeInsets.all(16),children:[
       selectionHeader,
       const SizedBox(height:12),
       for(final track in widget.catalog.items) Card(color: Theme.of(context).brightness == Brightness.dark ? AppColors.darkSurface : AppColors.lightSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.stageForOrder(widget.stageId).withValues(alpha: .4))), child:ListTile(
         title:Text(trackText(track,'Name',ar)),
         subtitle:Text('${trackNumber(track['ProblemsCount'])} ${ar?'مسألة':'problems'}${track['FreeProblemsCount']!=null&&trackNumber(track['FreeProblemsCount'])==0?'\n${ar?'التدريب لمشتركي Premium':'Premium practice only'}':''}'),
-        trailing:track['Id']==id?const Icon(Icons.check_circle_outline):null,
+        trailing:selected&&trackNumber(track['Id'])==id?const Icon(Icons.check_circle_outline):null,
         enabled:!_busy,onTap:()=>_choose(trackNumber(track['Id'])),
       )),
       if(_busy)const LinearProgressIndicator(),
       if(_error!=null)Text(_error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
       if(widget.selectionOnly)TextButton(onPressed:_busy?null:()=>Navigator.pop(context),child:Text(ar?'إلغاء':'Cancel')),
-    ]);
+    ]));
   }
 }
 
