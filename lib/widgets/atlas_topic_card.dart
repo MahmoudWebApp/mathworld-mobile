@@ -51,7 +51,6 @@ class AtlasTopicCard extends StatelessWidget {
     final professional=presentation==StudentPresentation.professional;
     final discovery=presentation==StudentPresentation.discovery;
     final independent=presentation==StudentPresentation.independent;
-    final prominent=early||discovery||independent;
     return Material(
       color: scheme.surface,
       shape: RoundedRectangleBorder(
@@ -81,7 +80,10 @@ class AtlasTopicCard extends StatelessWidget {
                     if (locked) Icon(Icons.lock_outline_rounded, color: accent, size: 20),
                   ]),
                   const SizedBox(height: 6),
-                  Text(title, style: (early?theme.textTheme.titleLarge:discovery?theme.textTheme.titleMedium:theme.textTheme.titleSmall)?.copyWith(fontWeight: FontWeight.w800, height: 1.2)),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(16)*1.35*3),
+                    child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontSize:16,fontWeight:FontWeight.w800,height:1.35)),
+                  ),
                 ]),
               ),
               if (progressLabel != null || progress != null) ...[
@@ -96,29 +98,33 @@ class AtlasTopicCard extends StatelessWidget {
               if (!locked) ...[
                 const SizedBox(height: 6),
                 const Divider(height: 1),
-                if(prominent)Padding(padding:const EdgeInsets.only(top:8),child:FilledButton.icon(
-                  key:ValueKey(early?'early-practice-action':'adaptive-practice-action'),
-                  onPressed:onOpen,icon:const Icon(Icons.menu_book_outlined,size:18),label:Text(openLabel),
-                  style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder()),
-                )),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    if(!prominent)TextButton.icon(
-                      onPressed: onOpen,
-                      icon: const Icon(Icons.menu_book_outlined, size: 18),
-                      label: Text(openLabel),
-                      style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-                    ),
-                    if (onSkills != null)
-                      IconButton(tooltip: skillsLabel, onPressed: onSkills, icon: Icon(Icons.fact_check_outlined, color: accent)),
-                    if (onRestart != null)
-                      IconButton(tooltip: restartLabel, onPressed: onRestart, icon: Icon(Icons.restart_alt_rounded, color: accent)),
-                  ],
-                ),
+                const SizedBox(height:8),
+                LayoutBuilder(builder:(context,constraints){
+                  final compact=constraints.maxWidth<220;
+                  final ar=Directionality.of(context)==TextDirection.rtl;
+                  final practice=compact?(ar?'تدرّب':'Practice'):openLabel;
+                  final skills=compact?(ar?'مهارات':'Skills'):skillsLabel;
+                  final primary=FilledButton(
+                    key:ValueKey(early?'early-practice-action':'adaptive-practice-action'),
+                    onPressed:onOpen,
+                    style:FilledButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),shape:const RoundedRectangleBorder(),textStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+                    child:Text(practice,textAlign:TextAlign.center),
+                  );
+                  return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+                    Expanded(child:primary),
+                    if(onSkills!=null)...[
+                      const SizedBox(width:4),
+                      Expanded(child:Tooltip(message:skillsLabel,child:OutlinedButton(
+                        key:const ValueKey('topic-skills-action'),
+                        onPressed:onSkills,
+                        style:OutlinedButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),foregroundColor:accent,side:BorderSide(color:accent),shape:const RoundedRectangleBorder(),textStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+                        child:Text(skills,textAlign:TextAlign.center),
+                      ))),
+                    ],
+                  ]);
+                }),
+                if(onRestart!=null)
+                  Align(alignment:AlignmentDirectional.centerEnd,child:IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent))),
               ],
             ],
           ),
