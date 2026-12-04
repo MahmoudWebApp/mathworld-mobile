@@ -12,6 +12,7 @@ import '../../config/design_tokens.dart';
 import '../../utils/math_ratio.dart';
 import '../../core/network/api_envelope.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/learning_journey_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../widgets/app_states.dart';
@@ -45,7 +46,9 @@ final customExamAvailabilityProvider=FutureProvider.autoDispose<bool>((ref) asyn
   return enabled;
 });
 final customExamHistoryProvider=FutureProvider.autoDispose.family<Map<String,dynamic>,({int owner,int page,bool certificatesOnly})>((ref,key) async{
-  if(ref.watch(authProvider.select((s)=>s.user?.id))!=key.owner)return {};
+  if(ref.watch(studentReadScopeProvider).id!=key.owner)return {};
+  // Track switches may occur inside the same stage; invalidate the cached page too.
+  ref.watch(learningJourneyProvider.select((value)=>value.valueOrNull?.trackId));
   final lease=ref.keepAlive();
   final expiry=Timer(const Duration(seconds:60),lease.close);
   ref.onDispose(expiry.cancel);
@@ -69,7 +72,9 @@ class CustomExamsScreen extends ConsumerWidget{
   const CustomExamsScreen({super.key,this.certificatesOnly=false});
   @override Widget build(BuildContext context,WidgetRef ref){
     final uid=ref.watch(authProvider.select((s)=>s.user?.id));
-    return uid==null?const Scaffold():_ExamWorkspace(key:ValueKey((uid,certificatesOnly)),owner:uid,certificatesOnly:certificatesOnly);
+    final scope=ref.watch(studentReadScopeProvider);
+    final track=ref.watch(learningJourneyProvider.select((value)=>value.valueOrNull?.trackId));
+    return uid==null?const Scaffold():_ExamWorkspace(key:ValueKey((uid,scope.stage,track,certificatesOnly)),owner:uid,certificatesOnly:certificatesOnly);
   }
 }
 class _ExamWorkspace extends ConsumerStatefulWidget{
