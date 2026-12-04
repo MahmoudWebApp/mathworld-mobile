@@ -22,7 +22,8 @@ class ChallengeStationPath extends StatelessWidget {
       final tone=practice?scheme.primary:const Color(0xFFB91C1C);
       final currentIndex=states.indexOf(ChallengeStationState.current);
       return SingleChildScrollView(scrollDirection:Axis.horizontal,child:SizedBox(width:width,child:Stack(alignment:Alignment.center,children:[
-        Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:tone.withValues(alpha:.35))),
+        if(practice)Positioned(left:diameter/2,right:diameter/2,child:Container(height:2,color:tone.withValues(alpha:.35)))
+        else Positioned.fill(child:CustomPaint(painter:_DailyTrailPainter(count:states.length,diameter:diameter,rtl:Directionality.of(context)==TextDirection.rtl,color:tone.withValues(alpha:.40)))),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
           for(var i=0;i<states.length;i++)
             Builder(builder:(context){
@@ -51,12 +52,34 @@ class ChallengeStationPath extends StatelessWidget {
               ));
               final shown=current&&!motion?TweenAnimationBuilder<double>(tween:Tween(begin:.9,end:1),duration:const Duration(milliseconds:350),child:node,builder:(_,scale,child)=>Transform.scale(scale:scale,child:child)):node;
               return Semantics(label:arabic?'المسألة ${i+1}: $label':'Question ${i+1}: $label',button:actionable?true:null,
-                child:actionable?Material(type:MaterialType.transparency,child:InkWell(key:const ValueKey('current-challenge-entry'),onTap:onCurrent,child:shown)):shown);
+                child:Padding(padding:practice?EdgeInsets.zero:EdgeInsets.only(top:i.isOdd?16:0,bottom:i.isEven?16:0),child:actionable?Material(type:MaterialType.transparency,child:InkWell(key:const ValueKey('current-challenge-entry'),onTap:onCurrent,child:shown)):shown));
             }),
         ]),
       ])));
     });
   }
+}
+
+class _DailyTrailPainter extends CustomPainter{
+  const _DailyTrailPainter({required this.count,required this.diameter,required this.rtl,required this.color});
+  final int count;
+  final double diameter;
+  final bool rtl;
+  final Color color;
+  @override void paint(Canvas canvas,Size size){
+    if(count<2)return;
+    final path=Path();
+    for(var i=0;i<count;i++){
+      final x=diameter/2+(size.width-diameter)*i/(count-1);
+      final y=size.height/2+(i.isOdd?8:-8);
+      if(i==0){path.moveTo(rtl?size.width-x:x,y);}else{path.lineTo(rtl?size.width-x:x,y);}
+    }
+    final paint=Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=2..strokeCap=StrokeCap.round;
+    for(final metric in path.computeMetrics()){
+      for(double offset=0;offset<metric.length;offset+=9){canvas.drawPath(metric.extractPath(offset,(offset+4).clamp(0.0,metric.length).toDouble()),paint);}
+    }
+  }
+  @override bool shouldRepaint(covariant _DailyTrailPainter old)=>old.count!=count||old.diameter!=diameter||old.rtl!=rtl||old.color!=color;
 }
 
 class _MissionHexPainter extends CustomPainter{

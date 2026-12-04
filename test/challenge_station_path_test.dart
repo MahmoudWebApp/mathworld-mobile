@@ -73,6 +73,9 @@ void main(){
         )));
         final first=tester.getCenter(find.byKey(const ValueKey('challenge-station-0')));
         final last=tester.getCenter(find.byKey(const ValueKey('challenge-station-4')));
+        final second=tester.getCenter(find.byKey(const ValueKey('challenge-station-1')));
+        expect(second.dy,greaterThan(first.dy));
+        expect(last.dy,closeTo(first.dy,1));
         expect(find.byKey(const ValueKey('current-challenge-entry')),findsNothing);
         expect(ar?first.dx>last.dx:first.dx<last.dx,isTrue);
         expect(find.bySemanticsLabel(ar?'المسألة 3: الحالية':'Question 3: Current'),findsOneWidget);
