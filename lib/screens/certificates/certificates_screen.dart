@@ -7,6 +7,7 @@ import '../../widgets/student_grid_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/learning_journey.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/learning_journey_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
 import '../../core/network/api_envelope.dart';
@@ -20,7 +21,8 @@ import '../../config/constants.dart';
 import '../premium/custom_exams_screen.dart';
 
 final certificateListProvider=FutureProvider.autoDispose.family<Map<String,dynamic>,({int owner,int page})>((ref,key) async{
-  final actor=ref.watch(authProvider.select((s)=>s.user?.id));
+  final actor=ref.watch(studentReadScopeProvider).id;
+  ref.watch(learningJourneyProvider.select((value)=>value.valueOrNull?.trackId));
   if(actor!=key.owner)return {};
   final lease=ref.keepAlive();
   final expiry=Timer(const Duration(seconds:60),lease.close);
@@ -47,13 +49,15 @@ class CertificateHomeSummary extends ConsumerWidget {
     final learningEnabled=journey?.certificatesEnabled==true;
     final learning=learningEnabled&&loadSummary?ref.watch(certificateListProvider((owner:owner,page:1))):null;
     final exams=examsEnabled&&loadSummary?ref.watch(customExamHistoryProvider((owner:owner,page:1,certificatesOnly:true))):null;
-    final learningItems=sessionRows(learning?.valueOrNull?['Items']);
-    final examHistory=rows(exams?.valueOrNull?['Items']);
-    final total=sessionInt(learning?.valueOrNull?['Total'])+sessionInt(exams?.valueOrNull?['Total']);
+    final learningData=learning?.isLoading==true?null:learning?.valueOrNull;
+    final examData=exams?.isLoading==true?null:exams?.valueOrNull;
+    final learningItems=sessionRows(learningData?['Items']);
+    final examHistory=rows(examData?['Items']);
+    final total=sessionInt(learningData?['Total'])+sessionInt(examData?['Total']);
     final examItems=examHistory.where((x)=>x['CertificateIssued']==true).toList();
     final items=[for(final x in learningItems)(title:sessionText(x,ar?'TitleAr':'TitleEn'),date:DateTime.tryParse(sessionText(x,'IssuedAtUtc'))),for(final x in examItems)(title:sessionText(x,ar?'TitleAr':'TitleEn'),date:DateTime.tryParse(sessionText(x,'FinishedAtUtc')))];
     items.sort((a,b)=>(b.date??DateTime.fromMillisecondsSinceEpoch(0)).compareTo(a.date??DateTime.fromMillisecondsSinceEpoch(0)));
-    final pending=(learningEnabled&&learning?.valueOrNull==null)||(examsEnabled&&exams?.valueOrNull==null);
+    final pending=(learningEnabled&&learningData==null)||(examsEnabled&&examData==null);
     final failed=learning?.hasError==true||exams?.hasError==true;
     final summary=!loadSummary?(ar?'عرض الشهادات':'View certificates'):pending?(failed?(ar?'تعذّر تحميل الملخص':'Summary unavailable'):(ar?'جارٍ تحميل الشهادات…':'Loading certificates…'))
       :items.isEmpty?(ar?'لم تصدر شهادات بعد':'No certificates yet')
