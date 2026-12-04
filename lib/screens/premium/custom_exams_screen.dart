@@ -3,6 +3,7 @@ import '../../widgets/certificate_pdf_preview.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -132,7 +133,15 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
     show(await post('$root/${value['Id']}/finish'));
     if(active)await reload();
   }
-  Future<void> open(String id)=>run(()async{await completeIfReady(await get('$root/$id'));});
+  Future<void> open(String id)=>run(()async{
+    Map<String,dynamic> value;
+    try{value=await get('$root/$id');}on DioException catch(e){
+      if(e.response?.statusCode!=409)rethrow;
+      if(active)setState(()=>error=tr('هذا الامتحان من مسار آخر. ارجع إلى صفّه أو ألغِه لتبدأ امتحاناً جديداً.','This exam belongs to another learning scope. Return to its grade or abandon it to start a new exam.'));
+      return;
+    }
+    await completeIfReady(value);
+  });
   Future<void> answer()=>run(()async{
     final e=exam,o=chosen;if(e==null||o==null)return;
     await completeIfReady(await post('$root/${e['Id']}/answer',{'Position':e['Answered'],'OptionId':o}));
@@ -279,6 +288,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             Text(tr('نكمل؟','Ready to continue?'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleMedium),
             const SizedBox(height:10),
             FilledButton(key:const ValueKey('exam-resume-primary'),onPressed:busy?null:unfinishedRows.length==1?()=>open(unfinishedRows.single['Id'].toString()):()=>setState(()=>showHistory=true),child:Text(tr('استئناف الامتحان السابق','Resume previous exam'))),
+            TextButton(key:const ValueKey('exam-resume-recovery'),onPressed:busy?null:unfinishedRows.length==1?()=>abandon(unfinishedRows.single['Id'].toString()):()=>setState(()=>showHistory=true),child:Text(unfinishedRows.length==1?tr('إلغاء الامتحان السابق','Abandon previous exam'):tr('إدارة الامتحان السابق','Manage previous exam'))),
           ])),
         ]else if(!showHistory&&premium&&s!=null)...[
           MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
