@@ -29,7 +29,6 @@ import '../premium/custom_exams_screen.dart';
 
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
-import '../../widgets/student_math_scene.dart';
 import '../../widgets/atlas_learning_progress.dart';
 import '../../widgets/student_browse_navigation.dart';
 
@@ -234,15 +233,19 @@ class DailyPracticeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if(challenge.problems.isNotEmpty)Row(children: [
-            SizedBox.square(dimension:56,child:ColoredBox(color:const Color(0xFF991B1B),child:FittedBox(child:StudentMathScene(kind:StudentMathSceneKind.challenge,accent:const Color(0xFFFECACA),progress:challenge.total>0?challenge.completed/challenge.total:null)))),
-            const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(
               ar ? 'تقدمك اليوم' : 'Today’s progress',
               style: Theme.of(context).textTheme.titleMedium,
             )),
-            Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
-              style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+            DecoratedBox(decoration:BoxDecoration(color:color.withValues(alpha:.09),borderRadius:BorderRadius.circular(20)),child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),child:Text('${challenge.completed} / ${challenge.total}',textDirection:ui.TextDirection.ltr,
+              style: TextStyle(color: color, fontWeight: FontWeight.bold)))),
           ]),
+          if(challenge.problems.isNotEmpty)...[
+            const SizedBox(height:8),
+            Text(challenge.completed==challenge.total?(ar?'أحسنت!':'Well done!'):challenge.completed==0?(ar?'جاهز للمغامرة؟':'Ready for an adventure?'):(ar?'خطوة أقرب إلى الهدف!':'One step closer!'),style:Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height:10),
+            ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:challenge.total>0?(challenge.completed/challenge.total).clamp(0.0,1.0).toDouble():0,minHeight:6,color:color,backgroundColor:color.withValues(alpha:.12),semanticsLabel:ar?'تقدمك اليوم':'Today’s progress')),
+          ],
           if (challenge.dateUtc.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -294,7 +297,7 @@ class DailyPracticeCard extends StatelessWidget {
             Builder(builder: (context) {
               final waiting = challenge.problems.where((p) => !p.isAnswered).first;
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                    FilledButton.icon(
                     key: const ValueKey('daily-challenge-primary'),
@@ -303,7 +306,8 @@ class DailyPracticeCard extends StatelessWidget {
                       backgroundColor: const Color(0xFFB91C1C),
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0,48),
-                      shape: const RoundedRectangleBorder(),
+                      shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)),
+                      padding:const EdgeInsets.symmetric(horizontal:24,vertical:10),
                     ),
                     icon: const Icon(Icons.play_arrow_rounded),
                     label: Text(challenge.completed > 0
