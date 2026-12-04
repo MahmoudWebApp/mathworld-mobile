@@ -173,4 +173,27 @@ void main(){
     expect(primary,findsNothing);
     expect(tester.takeException(),isNull);
   });
+  testWidgets('compact Arabic topics use consistent titles and paired controls',(tester)async{
+    var opened=0,skills=0;
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:Directionality(
+      textDirection:TextDirection.rtl,
+      child:Align(alignment:Alignment.topCenter,child:SizedBox(width:150,child:AtlasTopicCard(
+        presentation:StudentPresentation.early,artwork:const Icon(Icons.calculate),
+        accent:Colors.purple,title:'الجمع والطرح والمسائل الحسابية',count:'20 مسألة',
+        progressLabel:'5/20',progress:.25,openLabel:'تدرّب',skillsLabel:'عرض المهارات',
+        restartLabel:'إعادة تدريب الفئة',onOpen:()=>opened++,onSkills:()=>skills++,
+      ))),
+    ))));
+    final primary=find.byKey(const ValueKey('early-practice-action'));
+    final secondary=find.byKey(const ValueKey('topic-skills-action'));
+    expect(tester.getCenter(primary).dy,closeTo(tester.getCenter(secondary).dy,1));
+    expect(tester.getSize(primary).width,closeTo(tester.getSize(secondary).width,1));
+    expect(tester.widget<Text>(find.text('الجمع والطرح والمسائل الحسابية')).style?.fontSize,16);
+    await tester.tap(primary);
+    await tester.tap(secondary);
+    expect(opened,1);
+    expect(skills,1);
+    expect(tester.takeException(),isNull);
+  });
+
 }
