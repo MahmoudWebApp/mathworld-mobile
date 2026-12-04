@@ -51,6 +51,7 @@ class AtlasTopicCard extends StatelessWidget {
     final professional=presentation==StudentPresentation.professional;
     final discovery=presentation==StudentPresentation.discovery;
     final independent=presentation==StudentPresentation.independent;
+    final standard=presentation==StudentPresentation.standard;
     return Material(
       color: scheme.surface,
       shape: RoundedRectangleBorder(
@@ -81,8 +82,8 @@ class AtlasTopicCard extends StatelessWidget {
                   ]),
                   const SizedBox(height: 6),
                   ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(16)*1.35*3),
-                    child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontSize:16,fontWeight:FontWeight.w800,height:1.35)),
+                    constraints: BoxConstraints(minHeight: standard?0:MediaQuery.textScalerOf(context).scale(16)*1.35*3),
+                    child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontSize:standard?14:16,fontWeight:FontWeight.w800,height:standard?1.2:1.35)),
                   ),
                 ]),
               ),
@@ -110,6 +111,12 @@ class AtlasTopicCard extends StatelessWidget {
                     style:FilledButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),shape:const RoundedRectangleBorder(),textStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
                     child:Text(practice,textAlign:TextAlign.center),
                   );
+                  if(standard && constraints.maxWidth>=220){
+                    return Row(children:[Expanded(child:primary),
+                      if(onSkills!=null)IconButton(tooltip:skillsLabel,onPressed:onSkills,icon:Icon(Icons.fact_check_outlined,color:accent)),
+                      if(onRestart!=null)IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent)),
+                    ]);
+                  }
                   return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
                     Expanded(child:primary),
                     if(onSkills!=null)...[
@@ -121,9 +128,10 @@ class AtlasTopicCard extends StatelessWidget {
                         child:Text(skills,textAlign:TextAlign.center),
                       ))),
                     ],
+                    if(standard && onRestart!=null)IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent)),
                   ]);
                 }),
-                if(onRestart!=null)
+                if(!standard && onRestart!=null)
                   Align(alignment:AlignmentDirectional.centerEnd,child:IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent))),
               ],
             ],
