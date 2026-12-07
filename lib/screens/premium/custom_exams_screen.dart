@@ -20,6 +20,8 @@ import '../../widgets/mathsuper_file_progress.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../config/constants.dart';
 import '../../widgets/rich_math_text.dart';
+import '../../models/problem_visual.dart';
+import '../../widgets/original_problem_visual.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/journey_mission_banner.dart';
 import '../../widgets/student_math_scene.dart';
@@ -251,6 +253,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
             Text(tr('مراجعة الإجابات','Review answers')),
             for(final r in review.skip((reviewPage-1)*AppConstants.pageSize).take(AppConstants.pageSize))Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
               RichMathText(text:name(asMap(r['Question'])??{},'QuestionText')),
+              if(asMap(r['Question'])?['Id'] is int) OriginalProblemVisual(visual:ProblemVisual.parse(asMap(r['Question'])?['QuestionVisual'],scope:'question',languageCode:ar?'ar':'en',problemId:asMap(r['Question'])!['Id'] as int),problemId:asMap(r['Question'])!['Id'] as int,scope:'question',isArabic:ar),
               for(final o in rows(asMap(r['Question'])?['Options']))ListTile(title:RichMathText(text:o['LatexCode'].toString(),assumeMath:true),
                 leading:Icon(o['Id']==r['CorrectOptionId']?Icons.check_circle:o['Id']==r['SelectedOptionId']?Icons.cancel:Icons.circle_outlined,color:o['Id']==r['CorrectOptionId']?AppColors.success:o['Id']==r['SelectedOptionId']?Theme.of(context).colorScheme.error:null),
                 trailing:o['Id']==r['SelectedOptionId']?Text(tr('إجابتك','Your answer')):null),
@@ -261,6 +264,7 @@ class _ExamWorkspaceState extends ConsumerState<_ExamWorkspace>{
 
             if(q!=null)...[
               MobilePanel(child:RichMathText(text:name(q,'QuestionText'))),
+              if(q['Id'] is int) OriginalProblemVisual(visual:ProblemVisual.parse(q['QuestionVisual'],scope:'question',languageCode:ar?'ar':'en',problemId:q['Id'] as int),problemId:q['Id'] as int,scope:'question',isArabic:ar),
               const SizedBox(height:16),
               for(final o in rows(q['Options']))Padding(
                 padding:const EdgeInsets.only(bottom:8),

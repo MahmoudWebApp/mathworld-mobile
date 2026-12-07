@@ -49,7 +49,7 @@ class ProblemPrefetch {
       if(p.id!=id||p.categoryId!=categoryId||p.stageId!=stageId||
           p.practiceScopeId!=trackId||p.isSolved||p.hasAttempted||
           p.correctOptionId!=null||p.detailedSolution?.isNotEmpty==true||
-          p.solutionStructure!=null)return null;
+          p.solutionStructure!=null||p.solutionVisual!=null)return null;
       return p;
     }catch(_){return null;}
   }

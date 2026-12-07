@@ -1,3 +1,5 @@
+import 'problem_visual.dart';
+
 class SolutionStructure {
   final String idea,formulaLatex,substitution,result,unit,verification,commonError;
   final List<String> steps;
@@ -17,6 +19,7 @@ class Problem {
   final int? practiceScopeId;
   final String? practiceCycleVersion;
   final bool? hasDiagram;
+  final ProblemVisual? questionVisual, solutionVisual;
   final String title;
   final String questionText;
   final int stageId;
@@ -51,6 +54,8 @@ class Problem {
     this.practiceScopeId,
     this.practiceCycleVersion,
     this.hasDiagram,
+    this.questionVisual,
+    this.solutionVisual,
     required this.title,
     required this.questionText,
     required this.stageId,
@@ -97,6 +102,8 @@ class Problem {
       practiceScopeId:_nullableInt(json['PracticeScopeId']??json['practiceScopeId']),
       practiceCycleVersion:(json['PracticeCycleVersion']??json['practiceCycleVersion']) as String?,
       hasDiagram:_nullableBool(json['HasDiagram']??json['hasDiagram']),
+      questionVisual:ProblemVisual.parse(json['QuestionVisual'],scope:'question',languageCode:languageCode,problemId:_int(json['Id']??json['id'])),
+      solutionVisual:isSolved && (wasCorrectValue==null || _bool(wasCorrectValue)) ? ProblemVisual.parse(json['SolutionVisual'],scope:'solution',languageCode:languageCode,problemId:_int(json['Id']??json['id'])):null,
       title: localizedString(
         json,
         languageCode: languageCode,
@@ -183,6 +190,8 @@ class Problem {
   }
 
   Problem copyWith({
+    ProblemVisual? solutionVisual,
+    bool clearSolutionVisual = false,
     bool? isSolved,
     bool? hasAttempted,
     bool? wasCorrect,
@@ -209,6 +218,8 @@ class Problem {
       practiceScopeId:practiceScopeId,
       practiceCycleVersion:practiceCycleVersion,
       hasDiagram:hasDiagram,
+      questionVisual:questionVisual,
+      solutionVisual:(isSolved??this.isSolved) && (wasCorrect??this.wasCorrect)!=false && !clearSolutionVisual ? solutionVisual??this.solutionVisual : null,
       title: title,
       questionText: questionText,
       stageId: stageId,
@@ -335,6 +346,7 @@ class ProblemPreview {
 
 /// Represents the server response returned after answer submission.
 class AnswerResult {
+  final ProblemVisual? solutionVisual;
   final bool isCorrect;
   final bool isSolved;
   final int pointsEarned;
@@ -358,6 +370,7 @@ class AnswerResult {
   final DateTime? nextReviewAt;
 
   const AnswerResult({
+    this.solutionVisual,
     required this.isCorrect,
     required this.isSolved,
     required this.pointsEarned,
@@ -403,6 +416,7 @@ class AnswerResult {
         json['CorrectOptionText'] ?? json['correctOptionText'],
       ),
       solutionStructure:isCorrect?SolutionStructure.parse(json['SolutionStructure']??json['solutionStructure']):null,
+      solutionVisual:isCorrect?ProblemVisual.parse(json['SolutionVisual'],scope:'solution',languageCode:languageCode):null,
       usedHint:_bool(json['UsedHint']),
       detailedSolution: localizedString(
         json,
@@ -441,6 +455,8 @@ class AnswerResult {
   }
 
   AnswerResult copyWith({
+    ProblemVisual? solutionVisual,
+    bool clearSolutionVisual = false,
     bool? isCorrect,
     bool? isSolved,
     int? pointsEarned,
@@ -472,6 +488,7 @@ class AnswerResult {
       correctOptionText: correctOptionText ?? this.correctOptionText,
       detailedSolution: detailedSolution ?? this.detailedSolution,
       solutionStructure: (isCorrect??this.isCorrect)?solutionStructure??this.solutionStructure:null,
+      solutionVisual:(isCorrect??this.isCorrect) && !clearSolutionVisual ? solutionVisual??this.solutionVisual:null,
       usedHint:usedHint??this.usedHint,
       youtubeSolutionUrl: youtubeSolutionUrl ?? this.youtubeSolutionUrl,
       attemptId: attemptId ?? this.attemptId,
