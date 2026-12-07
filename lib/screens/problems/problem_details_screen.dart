@@ -33,6 +33,7 @@ import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/rich_math_text.dart';
 import '../../widgets/geometry_diagram.dart';
+import '../../widgets/original_problem_visual.dart';
 import '../../widgets/premium_solution_panel.dart';
 import '../../services/premium_api_service.dart';
 import '../../services/geometry_api_service.dart';
@@ -411,6 +412,8 @@ class _ProblemContent extends ConsumerWidget {
                 const SizedBox(height:16),
                 Text(isArabic?'السؤال':'Question',style:Theme.of(dialogContext).textTheme.titleMedium),
                 RichMathText(text:activeProblem.questionText,isArabic:isArabic),
+                OriginalProblemVisual(visual:activeProblem.questionVisual,problemId:activeProblem.id,scope:'question',isArabic:isArabic),
+                if(solved && !activeState.isRetryMode) OriginalProblemVisual(visual:activeState.answerResult?.solutionVisual,problemId:activeProblem.id,scope:'solution',isArabic:isArabic),
         if (solution.isNotEmpty || structure != null) ...[
           const SizedBox(height: AppSpacing.lg),
           Card(shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.surfaceRadius.resolve(Directionality.of(dialogContext))),child:ExpansionTile(
@@ -514,6 +517,7 @@ class _ProblemContent extends ConsumerWidget {
                 ),
           ),
         ),
+        OriginalProblemVisual(visual:problem.questionVisual,problemId:problem.id,scope:'question',isArabic:isArabic),
         if (problem.hasDiagram != false)
           _OptionalProblemDiagram(problemId: problem.id, isArabic: isArabic),
         const SizedBox(height: AppSpacing.xl),

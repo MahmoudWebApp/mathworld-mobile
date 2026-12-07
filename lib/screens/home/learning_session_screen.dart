@@ -13,6 +13,8 @@ import '../../providers/learning_journey_provider.dart';
 import '../../providers/repositories_provider.dart';
 import '../../services/learning_session_api.dart';
 import '../../widgets/rich_math_text.dart';
+import '../../models/problem_visual.dart';
+import '../../widgets/original_problem_visual.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/student_grid_header.dart';
@@ -155,6 +157,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
           ]else if(q!=null)...[
             AtlasHomePanel(accent:Theme.of(context).colorScheme.primary,index:'',showConstruction:false,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               RichMathText(text:sessionText(q,ar?'QuestionTextAr':'QuestionTextEn'),isArabic:ar),
+              OriginalProblemVisual(visual:ProblemVisual.parse(q['QuestionVisual'],scope:'question',languageCode:ar?'ar':'en',problemId:sessionInt(q['Id'])),problemId:sessionInt(q['Id']),scope:'question',isArabic:ar),
               const SizedBox(height:16),
               for(final option in sessionRows(q['Options']))
                 Padding(padding:const EdgeInsets.only(bottom:8),child:OutlinedButton(onPressed:_busy||r!=null||_pending!=null?null:()=>setState(()=>_selected=sessionInt(option['Id'])),
@@ -180,6 +183,7 @@ class _LearningSessionScreenState extends ConsumerState<LearningSessionScreen>{
                 Text(tr('إجابة صحيحة','Correct answer'),style:const TextStyle(color:AppColors.success,fontWeight:FontWeight.bold)),
                 Row(children:[const Icon(Icons.star_rounded,color:AppColors.rewardGold),const SizedBox(width:4),Text('+${sessionInt(r['PointsEarned'])}',style:TextStyle(fontWeight:FontWeight.bold,color:Theme.of(context).brightness==Brightness.dark?AppColors.rewardGoldBright:AppColors.rewardGoldInk))]),
                 _Solution(result:r,ar:ar),
+                if(sessionInt(r['ProblemId'])==sessionInt(q['Id'])) OriginalProblemVisual(visual:ProblemVisual.parse(r['SolutionVisual'],scope:'solution',languageCode:ar?'ar':'en',problemId:sessionInt(q['Id'])),problemId:sessionInt(q['Id']),scope:'solution',isArabic:ar),
                 FilledButton(onPressed:_busy?null:_load,child:Text(r['IsComplete']==true?tr('عرض النتيجة','View result'):tr('المسألة التالية','Next question'))),
               ],
             ])),
