@@ -220,4 +220,22 @@ void main() {
     expect(find.textContaining('نحسب المحدد',findRichText:true),findsWidgets);
     expect(tester.takeException(),isNull);
   });
+
+  testWidgets('renders compact fraction choices in Arabic and English', (tester) async {
+    const choices = [r'\frac14', r'\frac24', r'\frac34', r'\frac44',
+      r'\frac{2}{4}', r'\\frac14'];
+    for (final ar in [true, false]) {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Column(children: [
+        for (final choice in choices)
+          RichMathText(text: choice, isArabic: ar, inline: true),
+      ]))));
+      final math = find.byType(Math);
+      expect(math, findsNWidgets(choices.length));
+      for (final element in math.evaluate()) {
+        expect(Directionality.of(element), TextDirection.ltr);
+      }
+      expect(find.textContaining(r'\frac'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
