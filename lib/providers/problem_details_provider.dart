@@ -30,6 +30,7 @@ class ProblemDetailsState {
   final bool isSubmitting;
   final bool isFavoriteBusy;
   final bool isRetryMode;
+  final bool recoveredAnswer;
 
   const ProblemDetailsState({
     required this.problem,
@@ -40,6 +41,7 @@ class ProblemDetailsState {
     this.isSubmitting = false,
     this.isFavoriteBusy = false,
     this.isRetryMode = false,
+    this.recoveredAnswer = false,
   });
 
   const ProblemDetailsState.loading()
@@ -57,6 +59,7 @@ class ProblemDetailsState {
     bool? isSubmitting,
     bool? isFavoriteBusy,
     bool? isRetryMode,
+    bool? recoveredAnswer,
   }) {
     return ProblemDetailsState(
       problem: problem ?? this.problem,
@@ -72,6 +75,7 @@ class ProblemDetailsState {
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isFavoriteBusy: isFavoriteBusy ?? this.isFavoriteBusy,
       isRetryMode: isRetryMode ?? this.isRetryMode,
+      recoveredAnswer: recoveredAnswer ?? this.recoveredAnswer,
     );
   }
 }
@@ -171,46 +175,52 @@ class ProblemDetailsNotifier extends StateNotifier<ProblemDetailsState> {
       if (!mounted) return;
       final problem = warm ?? await _repository.getProblem(_problemId, _languageCode);
       if (!mounted) return;
-      final restoredResult = problem.hasAttempted
-          ? AnswerResult(
-              isCorrect: problem.wasCorrect ??
-                  problem.firstAttemptCorrect ??
-                  problem.isSolved,
-              isSolved: problem.isSolved,
-              pointsEarned: 0,
-              selectedOptionId: problem.selectedOptionId,
-              correctOptionId: problem.correctOptionId,
-              detailedSolution: problem.detailedSolution ?? '',
-              solutionStructure:problem.solutionStructure,
-              solutionVisual:problem.solutionVisual,
-              youtubeSolutionUrl: problem.youtubeSolutionUrl,
-              attemptNumber: 1,
-              isOfficialAttempt: true,
-              firstAttemptCorrect: problem.firstAttemptCorrect,
-              bestTimeSeconds: problem.bestTimeSeconds,
-              totalAttempts: problem.attemptCount,
-              canRetry: problem.canRetry,
-              masteryStatus: problem.masteryStatus,
-              isInErrorNotebook: problem.isInErrorNotebook,
-              nextReviewAt: problem.nextReviewAt,
-            )
-          : null;
-
-      _attemptStartedAt = problem.hasAttempted ? null : DateTime.now();
-      state = state.copyWith(
-        problem: AsyncValue.data(problem),
-        selectedOptionId: problem.selectedOptionId,
-        clearSelectedOption: problem.selectedOptionId == null,
-        answerResult: restoredResult,
-        clearAnswerResult: restoredResult == null,
-        isRetryMode: false,
-      );
+      _restoreProblem(problem);
     } catch (error, stackTrace) {
       if (!mounted) return;
       state = state.copyWith(
         problem: AsyncValue.error(error, stackTrace),
       );
     }
+  }
+
+  void _restoreProblem(Problem problem, {bool recovered = false}) {
+    final restoredResult = problem.hasAttempted
+        ? AnswerResult(
+            isCorrect: problem.wasCorrect ??
+                problem.firstAttemptCorrect ??
+                problem.isSolved,
+            isSolved: problem.isSolved,
+            pointsEarned: 0,
+            selectedOptionId: problem.selectedOptionId,
+            correctOptionId: problem.correctOptionId,
+            detailedSolution: problem.detailedSolution ?? '',
+            solutionStructure:problem.solutionStructure,
+            solutionVisual:problem.solutionVisual,
+            youtubeSolutionUrl: problem.youtubeSolutionUrl,
+            attemptNumber: 1,
+            isOfficialAttempt: true,
+            firstAttemptCorrect: problem.firstAttemptCorrect,
+            bestTimeSeconds: problem.bestTimeSeconds,
+            totalAttempts: problem.attemptCount,
+            canRetry: problem.canRetry,
+            masteryStatus: problem.masteryStatus,
+            isInErrorNotebook: problem.isInErrorNotebook,
+            nextReviewAt: problem.nextReviewAt,
+          )
+        : null;
+
+    _attemptStartedAt = problem.hasAttempted ? null : DateTime.now();
+    state = state.copyWith(
+      problem: AsyncValue.data(problem),
+      selectedOptionId: problem.selectedOptionId,
+      clearSelectedOption: problem.selectedOptionId == null,
+      answerResult: restoredResult,
+      clearAnswerResult: restoredResult == null,
+      isRetryMode: false,
+      isSubmitting: false,
+      recoveredAnswer: recovered,
+    );
   }
 
   /// Fetches an optional solution preview without submitting an answer.
@@ -352,12 +362,22 @@ class ProblemDetailsNotifier extends StateNotifier<ProblemDetailsState> {
       state = state.copyWith(
         problem: AsyncValue.data(updatedProblem),
         answerResult: result,
+        recoveredAnswer: false,
         isSubmitting: false,
         isRetryMode: false,
       );
       _onAttemptCompleted();
     } on AppException catch (error) {
       if (!mounted) return;
+      final finalized = error.statusCode == 409 &&
+          const ['AlreadySolvedResetTopicOrStage', 'ProblemNotAvailableForReview']
+              .contains(error.serverMessage);
+      final uncertain = error.canUseCachedData ||
+          error.type == AppExceptionType.invalidResponse;
+      if (finalized || uncertain) {
+        if (await _recoverAnswer(problem, finalized: finalized)) return;
+        if (!mounted) return;
+      }
       state = state.copyWith(isSubmitting: false);
       if (error.statusCode == 409) {
         // A different device may have switched the learner's practice scope or reset its cycle.
@@ -368,9 +388,31 @@ class ProblemDetailsNotifier extends StateNotifier<ProblemDetailsState> {
       rethrow;
     } catch (_) {
       if (!mounted) return;
+      if (await _recoverAnswer(problem, finalized: false)) return;
+      if (!mounted) return;
       state = state.copyWith(isSubmitting: false);
       rethrow;
     }
+  }
+
+  // A response may be lost after the server commits the attempt. Re-read
+  // the same scope/cycle, never replay the mutation or award points locally.
+  Future<bool> _recoverAnswer(Problem previous, {required bool finalized}) async {
+    Problem fresh;
+    try {
+      fresh = await _repository.getProblem(_problemId, _languageCode);
+    } catch (_) {
+      return false;
+    }
+    if (!mounted || fresh.id != previous.id ||
+        fresh.practiceScopeId != previous.practiceScopeId ||
+        fresh.practiceCycleVersion != previous.practiceCycleVersion ||
+        !fresh.hasAttempted ||
+        !(fresh.attemptCount > previous.attemptCount ||
+          (finalized && !fresh.canRetry))) return false;
+    _restoreProblem(fresh, recovered: true);
+    _onAttemptCompleted();
+    return true;
   }
 
   Future<void> toggleFavorite() async {
