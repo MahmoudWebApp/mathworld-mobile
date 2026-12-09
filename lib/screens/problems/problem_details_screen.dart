@@ -460,7 +460,7 @@ class _ProblemContent extends ConsumerWidget {
                 const SizedBox(height:12),
                 DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
-              if(solved&&!isDailyChallenge)...[
+              if(!isDailyChallenge)...[
                 if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
                 else if(nextError)OutlinedButton(onPressed:onRetryNext,child:Text(isArabic?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
                 else if(!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(isArabic?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
@@ -470,8 +470,8 @@ class _ProblemContent extends ConsumerWidget {
             actions:[
               if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
-              if(solved&&isDailyChallenge)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(solved&&!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+              if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
+              if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
@@ -563,9 +563,9 @@ class _ProblemContent extends ConsumerWidget {
                     await onSubmit();
                     if(!context.mounted)return;
                     final confirmed = ref.read(problemDetailsProvider(problem.id));
-                     if (confirmed.answerResult != null) {
-                       await openResult(celebrate: !confirmed.recoveredAnswer);
-                     }
+                    if (confirmed.answerResult != null) {
+                      await openResult(celebrate: !confirmed.recoveredAnswer);
+                    }
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
@@ -580,7 +580,7 @@ class _ProblemContent extends ConsumerWidget {
         if (state.answerResult != null && !state.isRetryMode) ...[
           const SizedBox(height:AppSpacing.lg),
           OutlinedButton.icon(onPressed:openResult,icon:Icon(solved?Icons.check_circle_outline:Icons.lightbulb_outline),label:Text(solved?(isArabic?'عرض الحل والنتيجة':'View result and solution'):(isArabic?'التلميحات وإعادة المحاولة':'Hints and retry'))),
-          if(solved)ProblemContinuationActions(ar:isArabic,daily:isDailyChallenge,loading:nextTrackLoading,error:nextTrackError,exhausted:nextTrackExhausted,onNext:onNextProblem,onRetry:onRetryNext,onChallenge:onContinueChallenge),
+          if(canContinueAfterResult(solved:solved,daily:isDailyChallenge))ProblemContinuationActions(ar:isArabic,daily:isDailyChallenge,loading:nextTrackLoading,error:nextTrackError,exhausted:nextTrackExhausted,onNext:onNextProblem,onRetry:onRetryNext,onChallenge:onContinueChallenge),
         ],
         if ((allowNotebookRetry || !isDailyChallenge || state.answerResult?.isCorrect == false) && problem.hasAttempted &&
             problem.isInErrorNotebook && problem.canRetry &&
@@ -695,6 +695,10 @@ class ProblemContinuationGate {
     return true;
   }
 }
+
+// Ordinary practice allows moving on after any confirmed attempt; the daily
+// challenge still requires a correct answer to continue.
+bool canContinueAfterResult({required bool solved,required bool daily}) => solved || !daily;
 
 /// Keep continuation available after dismissing the result dialog.
 class ProblemContinuationActions extends StatelessWidget {
