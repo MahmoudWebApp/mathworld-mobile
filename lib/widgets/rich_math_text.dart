@@ -339,6 +339,14 @@ class RichMathText extends StatelessWidget {
       '\\',
     );
 
+    // TeX permits single-token fraction arguments without braces, such as
+    // \frac14. Canonicalize this unambiguous form for the math parser.
+    input = input.replaceAllMapped(
+      RegExp(r'\\(frac|dfrac|tfrac)\s*([0-9])\s*([0-9])(?![0-9])'),
+      (match) => '\\' + match.group(1)! +
+          '{' + match.group(2)! + '}{' + match.group(3)! + '}',
+    );
+
     final pureProse = _extractPureArabicProse(input);
     if (pureProse != null) {
       return pureProse;
@@ -359,7 +367,7 @@ class RichMathText extends StatelessWidget {
     }
 
     final hasLatexCommand = RegExp(
-      r'\\(frac|sqrt|text|cdot|times|div|pm|leq|geq|neq|approx|in|notin|alpha|beta|theta|pi|sin|cos|tan|log|ln|sum|int|lim|left|right|begin|end)\b',
+      r'\\(frac|dfrac|tfrac|sqrt|text|cdot|times|div|pm|leq|geq|neq|approx|in|notin|alpha|beta|theta|pi|sin|cos|tan|log|ln|sum|int|lim|left|right|begin|end)(?![A-Za-z])',
     ).hasMatch(input);
     final hasArabicProse = _arabicPattern.hasMatch(input);
     final hasMathSyntax = RegExp(
