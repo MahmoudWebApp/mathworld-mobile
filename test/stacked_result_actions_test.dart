@@ -1,8 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/widgets/mobile_section.dart';
+import 'package:mathworld_mobile/screens/problems/problem_details_screen.dart';
 
 void main() {
+  test('ordinary practice can continue after correct or incorrect answers', () {
+    expect(canContinueAfterResult(solved: true, daily: false), isTrue);
+    expect(canContinueAfterResult(solved: false, daily: false), isTrue);
+    expect(canContinueAfterResult(solved: true, daily: true), isTrue);
+    expect(canContinueAfterResult(solved: false, daily: true), isFalse);
+  });
+
+  testWidgets('ordinary practice keeps next action available and respects loading', (tester) async {
+    var continued = 0;
+    Future<void> render(bool loading) => tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ProblemContinuationActions(
+        ar: true, daily: false, loading: loading, error: false,
+        exhausted: false, onNext: () => continued++,
+      )),
+    ));
+    const nextKey = ValueKey('problem-next-inline');
+    await render(true);
+    expect(tester.widget<FilledButton>(find.byKey(nextKey)).onPressed, isNull);
+    await render(false);
+    await tester.tap(find.byKey(nextKey));
+    expect(continued, 1);
+  });
+
   for (final rtl in [true, false]) {
     testWidgets('Stacked study actions align and keep next visible $rtl', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
