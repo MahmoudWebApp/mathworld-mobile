@@ -562,7 +562,10 @@ class _ProblemContent extends ConsumerWidget {
                 : () async {
                     await onSubmit();
                     if(!context.mounted)return;
-                    if(ref.read(problemDetailsProvider(problem.id)).answerResult!=null)await openResult(celebrate:true);
+                    final confirmed = ref.read(problemDetailsProvider(problem.id));
+                     if (confirmed.answerResult != null) {
+                       await openResult(celebrate: !confirmed.recoveredAnswer);
+                     }
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
