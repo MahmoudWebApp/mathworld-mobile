@@ -1,0 +1,29 @@
+name: V047 Flutter visual contract only
+on:
+  push:
+    branches: [test/v047-flutter-visual-contract]
+    paths:
+      - '.github/workflows/v047-visual-contract.yml'
+      - 'test/models/problem_visual_test.dart'
+      - 'test/widgets/original_problem_visual_test.dart'
+      - 'lib/models/problem_visual.dart'
+      - 'lib/widgets/original_problem_visual.dart'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Prepare synthetic configuration (no live API)
+        run: printf 'API_BASE_URL=https://example.invalid/api\n' > .env
+      - run: flutter pub get
+      - name: Run existing visual parser and widget tests
+        run: flutter test test/models/problem_visual_test.dart test/widgets/original_problem_visual_test.dart --reporter expanded
