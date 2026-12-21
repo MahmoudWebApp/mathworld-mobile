@@ -13,6 +13,37 @@ class ApiConstants {
     return value.replaceFirst(RegExp(r'/$'), '');
   }
 
+  /// Root origin of the API (scheme://host[:port]) with any /api suffix removed.
+  static Uri get apiOrigin {
+    final base = Uri.parse(baseUrl);
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: '/',
+    );
+  }
+
+  /// The security challenge page served by the API origin itself. Hosting it
+  /// on the backend removes any dependency on frontend hosting: Vercel
+  /// deployment protection redirected the previous frontend-hosted page to a
+  /// Vercel SSO login, which the app correctly refused to follow. Only the
+  /// public action and UI language are passed; no credentials ever enter
+  /// this WebView.
+  static Uri captchaChallengeUrl(String action, String language) {
+    final configured = _readEnvironmentValue('CAPTCHA_CHALLENGE_URL')?.trim();
+    if (configured != null && configured.isNotEmpty) {
+      return Uri.parse(configured).replace(queryParameters: {
+        'action': action,
+        'lang': language,
+      });
+    }
+    return apiOrigin.resolve('/captcha-challenge').replace(queryParameters: {
+      'action': action,
+      'lang': language,
+    });
+  }
+
   /// Selects the backend search engine used by the unified search endpoint.
   /// Supported values are `meilisearch` and `postgresql`.
   /// PostgreSQL is the safe default until MeiliSearch is explicitly enabled.

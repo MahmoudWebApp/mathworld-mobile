@@ -21,16 +21,25 @@ class AppException implements Exception {
   final String? serverMessage;
   final Object? cause;
 
+  /// Stable machine-readable identifier from the API envelope
+  /// (for example CAPTCHA_REQUIRED, AUTH_RATE_LIMITED, CAPTCHA_INVALID).
+  /// Clients branch on this code, never on localized message text.
+  final String? errorCode;
+
   const AppException({
     required this.type,
     required this.messageKey,
     this.statusCode,
     this.serverMessage,
     this.cause,
+    this.errorCode,
   });
 
   bool get isSessionExpired =>
       type == AppExceptionType.unauthorized && messageKey == 'session_expired';
+
+  bool get requiresCaptchaChallenge =>
+      errorCode == 'CAPTCHA_REQUIRED' || errorCode == 'CAPTCHA_INVALID';
 
   bool get canUseCachedData {
     return type == AppExceptionType.network ||

@@ -5,18 +5,51 @@ import '../../config/design_tokens.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../config/constants.dart';
 
-/// Off by default until the official hosted widget and backend are configured.
-/// No passwords, email addresses, session tokens or arbitrary URLs enter the WebView.
+/// Server-demanded security verification for the native student app.
+///
+/// The challenge page is served by the API origin itself, so no frontend
+/// hosting or SSO protection can stand between the WebView and the widget.
+/// The dialog is shown ONLY when the backend answers CAPTCHA_REQUIRED or
+/// CAPTCHA_INVALID: ordinary sign-in never opens it.
+///
+/// Security contract:
+/// - Only the public challenge action and UI language enter the WebView;
+///   no passwords, emails, session tokens or caller-controlled URLs.
+/// - Main-frame navigation is restricted to the challenge origin; only
+///   Cloudflare's challenge frames may load inside it.
+/// - The returned token is length- and charset-checked before use.
 const authCaptchaEnabled = bool.fromEnvironment('MATHWORLD_CAPTCHA_ENABLED');
 
+/// Prevents duplicated challenge dialogs when taps race the submit handler.
+bool _challengeDialogOpen = false;
+
+/// Turnstile tokens are opaque; a strict charset keeps obvious garbage from
+/// reaching the API while allowing the real token alphabet.
+final RegExp _tokenPattern = RegExp(r'^[A-Za-z0-9\._\-]{20,2048}$');
+
+/// The exact string the backend-hosted challenge page posts through the
+/// MathWorldCaptcha channel when the widget token expired unused (v002).
+/// It deliberately contains ':' so it can never pass the token charset check
+/// and be submitted as if it were a real token.
+const expiredCaptchaSignal = 'mw:expired';
+
+/// Public so the token contract is testable without opening a WebView.
+bool isValidCaptchaToken(String token) =>
+    token.isNotEmpty && token.length <= 2048 && _tokenPattern.hasMatch(token);
+
+/// Shows the challenge once and returns the verified token, or null when the
+/// student cancels or the challenge cannot complete. Expired widgets reload
+/// automatically (bounded); cancelled or exhausted challenges return null and
+/// the caller surfaces the server message without another credential try.
 Future<String?> requestAuthCaptcha(BuildContext context, String action, bool ar) {
-  if (!authCaptchaEnabled) return Future.value(null);
   if (action != 'login' && action != 'register') return Future.value(null);
+  if (_challengeDialogOpen) return Future.value(null);
+  _challengeDialogOpen = true;
   return showDialog<String>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _AuthCaptchaScreen(action: action, ar: ar),
-  );
+  ).whenComplete(() => _challengeDialogOpen = false);
 }
 
 class _AuthCaptchaScreen extends StatefulWidget {
@@ -28,16 +61,20 @@ class _AuthCaptchaScreen extends StatefulWidget {
 }
 
 class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
+  static const _loadDeadline = Duration(seconds: 40);
+  static const _maxAutoLoads = 3;
+
   late final WebViewController _controller;
   late final Uri _url;
   bool _returned = false;
   bool _failed = false;
   bool _loading = true;
-  Timer? _loadDeadline;
+  int _loadAttempts = 0;
+  Timer? _loadDeadlineTimer;
 
   void _startDeadline() {
-    _loadDeadline?.cancel();
-    _loadDeadline = Timer(const Duration(seconds: 30), () {
+    _loadDeadlineTimer?.cancel();
+    _loadDeadlineTimer = Timer(_loadDeadline, () {
       if (mounted && !_returned && _loading) {
         setState(() { _failed = true; _loading = false; });
       }
@@ -45,8 +82,31 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
   }
 
   void _retry() {
-    if (_returned) return;
+    if (_returned || _loadAttempts >= _maxAutoLoads) return;
+    _loadAttempts++;
     setState(() { _failed = false; _loading = true; });
+    _startDeadline();
+    // A fresh load regenerates the challenge; stale widget state is discarded.
+    _controller.loadRequest(_url);
+  }
+
+  bool get _canRetry => _loadAttempts < _maxAutoLoads;
+
+  /// v002: the challenge page posts expiredCaptchaSignal when the widget
+  /// token expired unused. Reload the challenge automatically (bounded by
+  /// the same load budget as manual retries) instead of letting a dead token
+  /// be submitted to the API.
+  void _handleExpiredSignal() {
+    if (_returned || !mounted) return;
+    if (_loadAttempts >= _maxAutoLoads) {
+      setState(() { _failed = true; _loading = false; });
+      return;
+    }
+    setState(() {
+      _failed = false;
+      _loading = true;
+    });
+    _loadAttempts++;
     _startDeadline();
     _controller.loadRequest(_url);
   }
@@ -54,58 +114,100 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
   void _cancel() {
     if (_returned) return;
     _returned = true;
-    _loadDeadline?.cancel();
+    _loadDeadlineTimer?.cancel();
     Navigator.of(context).pop();
+  }
+
+  /// Same-origin main frames only. The previous build compared the FULL URL
+  /// string, which blocked harmless query normalization AND the Vercel SSO
+  /// redirect, leaving a blank modal until the deadline fired.
+  bool _isTrustedMainFrame(Uri uri) {
+    final origin = ApiConstants.captchaChallengeUrl(widget.action, widget.ar ? 'ar' : 'en');
+    final trusted = Uri(scheme: origin.scheme, host: origin.host, port: origin.hasPort ? origin.port : null, path: '/');
+    return uri.scheme == trusted.scheme &&
+        uri.host == trusted.host &&
+        uri.port == trusted.port &&
+        uri.userInfo.isEmpty;
+  }
+
+  bool _isTrustedSubFrame(String rawUrl) {
+    if (rawUrl == 'about:blank' || rawUrl == 'about:srcdoc') return true;
+    final uri = Uri.tryParse(rawUrl);
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host == 'challenges.cloudflare.com' &&
+        uri.userInfo.isEmpty &&
+        (uri.port == 443 || !uri.hasPort);
+  }
+
+  void _deliverToken(String token) {
+    if (_returned || !mounted) return;
+    if (!isValidCaptchaToken(token)) return;
+    _returned = true;
+    _loadDeadlineTimer?.cancel();
+    Navigator.of(context).pop(token);
   }
 
   @override
   void dispose() {
-    _loadDeadline?.cancel();
+    _loadDeadlineTimer?.cancel();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _url = Uri.parse('${AppConstants.officialWebsite}/captcha-challenge').replace(
-      queryParameters: {'action': widget.action, 'lang': widget.ar ? 'ar' : 'en'},
-    );
+    _url = ApiConstants.captchaChallengeUrl(widget.action, widget.ar ? 'ar' : 'en');
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: (request) {
-          final uri = Uri.tryParse(request.url);
           if (request.isMainFrame) {
-            return uri == _url ? NavigationDecision.navigate : NavigationDecision.prevent;
+            // The first navigation IS the challenge URL; later same-origin
+            // navigations (query normalization, refresh) stay trusted while
+            // any cross-origin redirect is refused immediately.
+            return _isTrustedMainFrame(Uri.tryParse(request.url) ?? Uri())
+                ? NavigationDecision.navigate
+                : NavigationDecision.prevent;
           }
           // Turnstile uses blank/srcdoc subframes during verification.
           // Never allow these or third-party domains as the top-level page.
-          final allowedFrame = request.url == 'about:blank' ||
-              request.url == 'about:srcdoc' ||
-              (uri?.scheme == 'https' && uri?.host == 'challenges.cloudflare.com' && uri?.userInfo == '' && uri?.port == 443);
-          return allowedFrame ? NavigationDecision.navigate : NavigationDecision.prevent;
+          return _isTrustedSubFrame(request.url)
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent;
         },
         onPageFinished: (url) {
-          if (!mounted || _returned || url != _url.toString()) return;
-          _loadDeadline?.cancel();
+          if (!mounted || _returned) return;
+          final uri = Uri.tryParse(url) ?? Uri();
+          if (!_isTrustedMainFrame(uri)) return;
+          _loadDeadlineTimer?.cancel();
           if (_loading) setState(() => _loading = false);
         },
         onWebResourceError: (error) {
           if (mounted && !_returned && error.isForMainFrame == true) {
-            _loadDeadline?.cancel();
+            _loadDeadlineTimer?.cancel();
             setState(() { _failed = true; _loading = false; });
           }
         },
       ))
       ..addJavaScriptChannel('MathWorldCaptcha', onMessageReceived: (message) async {
-        if (_returned || !mounted || message.message.isEmpty || message.message.length > 2048) return;
+        if (_returned || !mounted) return;
+        final messageText = message.message;
+        if (messageText.isEmpty || messageText.length > 2048) return;
+        // v002: the expiry signal arrives before token validation — it is a
+        // page control message, not a token, and must never be submitted.
+        if (messageText == expiredCaptchaSignal) {
+          _handleExpiredSignal();
+          return;
+        }
         final current = await _controller.currentUrl();
-        if (!mounted || _returned || current != _url.toString()) return;
-        _returned = true;
-        _loadDeadline?.cancel();
-        Navigator.of(context).pop(message.message);
+        if (!mounted || _returned) return;
+        final uri = Uri.tryParse(current ?? '') ?? Uri();
+        if (!_isTrustedMainFrame(uri)) return;
+        _deliverToken(messageText);
       })
       ..loadRequest(_url);
+    _loadAttempts = 1;
     _startDeadline();
   }
 
@@ -122,7 +224,9 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
           children: [
             Row(children: [
               Icon(Icons.verified_user_outlined,
-                color: Theme.of(context).colorScheme.primary),
+                color: Theme.of(context).colorScheme.primary,
+                semanticLabel: widget.ar ? 'التحقق الأمني' : 'Security verification',
+              ),
               const SizedBox(width: 8),
               Expanded(child: Text(
                 widget.ar ? 'التحقق الأمني' : 'Security verification',
@@ -163,10 +267,18 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
                                     : (widget.ar ? 'جارٍ تجهيز التحقق…' : 'Preparing verification…'),
                                   textAlign: TextAlign.center,
                                 ),
-                                if (_failed)
+                                if (_failed && _canRetry)
                                   TextButton(
                                     onPressed: _retry,
                                     child: Text(widget.ar ? 'إعادة المحاولة' : 'Retry'),
+                                  ),
+                                if (_failed && !_canRetry)
+                                  Text(
+                                    widget.ar
+                                      ? 'أغلق النافذة وأعد تسجيل الدخول لاحقاً.'
+                                      : 'Close this dialog and try signing in again later.',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodySmall,
                                   ),
                               ],
                             ),
@@ -180,7 +292,7 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
-                onPressed: _loading ? null : _retry,
+                onPressed: (_loading || !_canRetry) ? null : _retry,
                 icon: const Icon(Icons.refresh_rounded),
                 label: Text(widget.ar ? 'إعادة تحميل التحقق' : 'Reload verification'),
               ),

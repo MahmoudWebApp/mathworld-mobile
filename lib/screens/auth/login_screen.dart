@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/constants.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/utils/error_message.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
@@ -42,17 +43,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     setState(() => _passwordSubmitting = true);
     try {
-      final captcha = await requestAuthCaptcha(context, 'login', context.locale.languageCode == 'ar');
-      if (!mounted || (authCaptchaEnabled && captcha == null)) return;
-      await ref.read(authProvider.notifier).login(
-            _emailController.text.trim(),
-            _passwordController.text,
-            captchaToken: captcha,
-          );
-      if (!mounted) {
+      // Ordinary sign-in submits credentials directly over HTTPS. Only a
+      // server-demanded challenge (CAPTCHA_REQUIRED / CAPTCHA_INVALID) opens
+      // the verification dialog — the client never decides on its own.
+      try {
+        await ref.read(authProvider.notifier).login(
+              _emailController.text.trim(),
+              _passwordController.text,
+            );
+        if (!mounted) {
+          return;
+        }
+        Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
         return;
+      } on AppException catch (challenge) {
+        if (!challenge.requiresCaptchaChallenge || !mounted) {
+          rethrow;
+        }
+        final captcha = await requestAuthCaptcha(
+            context, 'login', context.locale.languageCode == 'ar');
+        if (!mounted) {
+          return;
+        }
+        if (captcha == null) {
+          // The student closed the challenge; surface the server message
+          // without another credential submission.
+          rethrow;
+        }
+        // Exactly one retry after verification: repeated CAPTCHA errors can
+        // never loop the dialog or spam the API.
+        await ref.read(authProvider.notifier).login(
+              _emailController.text.trim(),
+              _passwordController.text,
+              captchaToken: captcha,
+            );
+        if (!mounted) {
+          return;
+        }
+        Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
       }
-      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
     } catch (error) {
       if (!mounted) {
         return;
