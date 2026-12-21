@@ -237,6 +237,7 @@ class ApiService implements ApiClient {
   }) {
     final statusCode = error.response?.statusCode;
     final responseMessage = _extractResponseMessage(error.response?.data);
+    final serverErrorCode = _extractServerErrorCode(error.response?.data);
 
     // A route-level 404 for a newer feature is different from a missing
     // question/category. Many older deployed APIs don't expose the feature
@@ -259,11 +260,15 @@ class ApiService implements ApiClient {
 
     // Providers and reverse proxies can return nonstandard 52x errors.
     // They are server outages, not unidentified student-facing failures.
+    // The adaptive-auth contract (CAPTCHA_UNAVAILABLE, AUTH_RATE_LIMITED)
+    // must survive this mapping so clients can react precisely.
     if (statusCode != null && statusCode >= 500 && statusCode < 600) {
       return AppException(
         type: AppExceptionType.server,
         messageKey: 'server_error',
         statusCode: statusCode,
+        serverMessage: responseMessage,
+        errorCode: serverErrorCode,
         cause: error,
       );
     }
@@ -277,6 +282,7 @@ class ApiService implements ApiClient {
           messageKey: 'invalid_request',
           statusCode: statusCode,
           serverMessage: responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
       case 401:
@@ -286,6 +292,7 @@ class ApiService implements ApiClient {
               handleUnauthorized ? 'session_expired' : 'invalid_credentials',
           statusCode: statusCode,
           serverMessage: handleUnauthorized ? null : responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
       case 403:
@@ -294,6 +301,7 @@ class ApiService implements ApiClient {
           messageKey: 'access_denied',
           statusCode: statusCode,
           serverMessage: responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
       case 404:
@@ -302,6 +310,7 @@ class ApiService implements ApiClient {
           messageKey: 'not_found',
           statusCode: statusCode,
           serverMessage: responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
       case 429:
@@ -310,6 +319,7 @@ class ApiService implements ApiClient {
           messageKey: 'too_many_requests',
           statusCode: statusCode,
           serverMessage: responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
       case 500:
@@ -321,6 +331,7 @@ class ApiService implements ApiClient {
           messageKey: 'server_error',
           statusCode: statusCode,
           serverMessage: responseMessage,
+          errorCode: serverErrorCode,
           cause: error,
         );
     }
@@ -388,6 +399,25 @@ class ApiService implements ApiClient {
       'users/error-notebook',
       'notifications',
     }.contains(route);
+  }
+
+  /// Reads the stable machine-readable error identifier from the API
+  /// envelope (errorCode / ErrorCode). Never contains secrets; a malformed
+  /// or oversized value is ignored rather than trusted.
+  String? _extractServerErrorCode(dynamic body) {
+    if (body is! Map) {
+      return null;
+    }
+    for (final key in const ['errorCode', 'ErrorCode', 'error_code']) {
+      final value = body[key]?.toString().trim();
+      if (value != null &&
+          value.isNotEmpty &&
+          value.length <= 64 &&
+          RegExp(r'^[A-Z0-9_]+$').hasMatch(value)) {
+        return value;
+      }
+    }
+    return null;
   }
 
   String? _extractResponseMessage(dynamic body) {

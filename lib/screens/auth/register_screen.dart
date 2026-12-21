@@ -5,6 +5,7 @@ import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/app_routes.dart';
 import '../../config/design_tokens.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/atlas_auth_panel.dart';
@@ -43,23 +44,48 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ref.read(authProvider).isSubmitting) return;
     setState(() => _passwordSubmitting = true);
     try {
-      final captcha = await requestAuthCaptcha(context, 'register', context.locale.languageCode == 'ar');
-      if (!mounted || (authCaptchaEnabled && captcha == null)) return;
-      // Create the account first. Stage selection happens in the authenticated
-      // onboarding screen, not in the registration form.
-      await ref.read(authProvider.notifier).register(
-        _nameController.text.trim(),
-        _emailController.text.trim(),
-        _passwordController.text,
-        null,
-        captchaToken: captcha,
-      );
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.home,
-        (_) => false,
-      );
+      // Registration stays server-protected: when the backend challenge is
+      // enabled it answers CAPTCHA_REQUIRED, the dialog opens, and the
+      // request is retried exactly once with the verified token.
+      try {
+        await ref.read(authProvider.notifier).register(
+          _nameController.text.trim(),
+          _emailController.text.trim(),
+          _passwordController.text,
+          null,
+        );
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.home,
+          (_) => false,
+        );
+        return;
+      } on AppException catch (challenge) {
+        if (!challenge.requiresCaptchaChallenge || !mounted) {
+          rethrow;
+        }
+        final captcha = await requestAuthCaptcha(
+            context, 'register', context.locale.languageCode == 'ar');
+        if (!mounted) return;
+        if (captcha == null) {
+          // Cancelled challenge: no further submission, show server message.
+          rethrow;
+        }
+        await ref.read(authProvider.notifier).register(
+          _nameController.text.trim(),
+          _emailController.text.trim(),
+          _passwordController.text,
+          null,
+          captchaToken: captcha,
+        );
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.home,
+          (_) => false,
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       showMathWorldNotice(context,localizedErrorMessage(error),kind:MathWorldNoticeKind.error);
