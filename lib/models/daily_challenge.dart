@@ -17,6 +17,12 @@ class DailyChallenge {
     required this.problems,
   });
 
+  // Station numbers reflect progress. Keep the server inventory intact for resume.
+  List<DailyChallengeProblem> get stations => [
+    ...problems.where((p) => p.isAnswered),
+    ...problems.where((p) => !p.isAnswered),
+  ];
+
   /// Reject inconsistent inventory before rendering or opening a question.
   bool isValidForStage(int expectedStage){
     if(expectedStage<=0||stageId!=expectedStage||

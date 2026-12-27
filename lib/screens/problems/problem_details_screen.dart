@@ -218,11 +218,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
       body: SafeArea(
         top: false,
         child: state.problem.when(
-          loading: () => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 12),
-            Text(context.locale.languageCode == 'ar' ? 'جارٍ تجهيز المسألة…' : 'Preparing the problem…'),
-          ])),
+          loading: () => Center(child: _ProblemLoading(context.locale.languageCode == 'ar')),
           error: (error, _) => ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
@@ -475,8 +471,7 @@ class _ProblemContent extends ConsumerWidget {
                 DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(!isDailyChallenge)...[
-                if(nextLoading && waitingForNext)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
-                else if(nextError)OutlinedButton(onPressed:onRetryNext,child:Text(isArabic?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
+                if(nextError && !nextLoading)OutlinedButton(onPressed:onRetryNext,child:Text(isArabic?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
                 else if(!nextLoading&&!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(isArabic?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
               ],
               if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
@@ -485,11 +480,12 @@ class _ProblemContent extends ConsumerWidget {
               if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext ? () => Navigator.pop(dialogContext,'next')
+              if(!isDailyChallenge && nextLoading && waitingForNext) _ProblemLoading(isArabic)
+              else if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext ? () => Navigator.pop(dialogContext,'next')
                   : nextLoading && nextTrackKey != null && !waitingForNext
                       ? () => updateDialog(() => waitingForNext = true)
                       : null,
-                icon:nextLoading && waitingForNext?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+                icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
@@ -730,7 +726,7 @@ class ProblemContinuationActions extends StatelessWidget {
       const SizedBox(height:12),
       if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(ar?'متابعة التحدي':'Continue challenge'))
       else ...[
-        if(loading)Text(ar?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
+        if(loading)_ProblemLoading(ar)
         else if(error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
         else if(exhausted)Text(ar?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
         FilledButton.icon(key:const ValueKey('problem-next-inline'),style:style,
@@ -1187,4 +1183,35 @@ class _OptionalProblemDiagramState extends State<_OptionalProblemDiagram> {
       return GeometryDiagram(scene: scene, isArabic: widget.isArabic);
     },
   );
+}
+
+class _ProblemLoading extends StatelessWidget {
+  const _ProblemLoading(this.ar);
+  final bool ar;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xff4920c9), Color(0xff8422bf)]),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.bolt_rounded, color: Color(0xffffda62), size: 28),
+          Text(ar ? 'كمّل بنفس الحماس!' : 'Keep it up!',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(ar ? 'جارٍ تجهيز المسألة التالية…' : 'Preparing the next problem…',
+            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+          const SizedBox(height: 8),
+          if (!reduced) const LinearProgressIndicator(
+            backgroundColor: Colors.white24, color: Color(0xffff89d0)),
+        ]),
+      ),
+    );
+  }
 }

@@ -210,7 +210,8 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
               tooltip: context.locale.languageCode == 'ar'
                   ? 'الإشعارات' : 'Notifications',
               onPressed: () async {
-                final destination = await Navigator.pushNamed<String>(
+                ref.invalidate(notificationInboxProvider);
+                final destination = await Navigator.pushNamed<dynamic>(
                     context, AppRoutes.notifications);
                 if (mounted) {
                   ref.invalidate(notificationInboxProvider);
