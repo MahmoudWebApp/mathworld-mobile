@@ -105,10 +105,15 @@ class AtlasTopicCard extends StatelessWidget {
                   final ar=Directionality.of(context)==TextDirection.rtl;
                   final practice=compact?(ar?'تدرّب':'Practice'):openLabel;
                   final skills=compact?(ar?'مهارات':'Skills'):skillsLabel;
+                  final theme = Theme.of(context);
+                  final label = theme.textTheme.labelLarge;
+                  final shape = RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  );
                   final primary=FilledButton(
                     key:ValueKey(early?'early-practice-action':'adaptive-practice-action'),
                     onPressed:onOpen,
-                    style:FilledButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),shape:const RoundedRectangleBorder(),textStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+                    style:FilledButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),shape:shape,textStyle:label),
                     child:Text(practice,textAlign:TextAlign.center),
                   );
                   if(standard && constraints.maxWidth>=220){
@@ -117,14 +122,16 @@ class AtlasTopicCard extends StatelessWidget {
                       if(onRestart!=null)IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent)),
                     ]);
                   }
-                  return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
-                    Expanded(child:primary),
+                  final stackActions = constraints.maxWidth - (standard && onRestart != null ? 48 : 0) < 116 * MediaQuery.textScalerOf(context).scale(14) / 14;
+                  Widget action(Widget button) => stackActions ? SizedBox(width:double.infinity,child:button) : Expanded(child:button);
+                  return Flex(direction:stackActions ? Axis.vertical : Axis.horizontal,mainAxisSize:MainAxisSize.min,children:[
+                    action(primary),
                     if(onSkills!=null)...[
-                      const SizedBox(width:4),
-                      Expanded(child:Tooltip(message:skillsLabel,child:OutlinedButton(
+                      const SizedBox(width:8,height:8),
+                      action(Tooltip(message:skillsLabel,child:OutlinedButton(
                         key:const ValueKey('topic-skills-action'),
                         onPressed:onSkills,
-                        style:OutlinedButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),foregroundColor:accent,side:BorderSide(color:accent),shape:const RoundedRectangleBorder(),textStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+                        style:OutlinedButton.styleFrom(minimumSize:const Size(0,48),padding:const EdgeInsets.symmetric(horizontal:4),foregroundColor:theme.colorScheme.primary,backgroundColor:theme.colorScheme.primary.withValues(alpha:.06),side:BorderSide(color:theme.colorScheme.primary.withValues(alpha:.45)),shape:shape,textStyle:label),
                         child:Text(skills,textAlign:TextAlign.center),
                       ))),
                     ],

@@ -127,7 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           MobileActionRow(icon:Icons.emoji_events_outlined,color:gold,showGoldBackground:true,title:tr('المتفوقون','Leaderboard'),onTap:()=>Navigator.pushNamed(context,AppRoutes.leaderboard)),
           if(examsEnabled)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.school_outlined,color:AppColors.brandPurple,title:tr('الامتحانات المخصصة','Custom exams'),subtitle:tr('اختبر نفسك واحصل على شهادة','Test yourself and earn a certificate'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const CustomExamsScreen())))],
           if(j?.learningSessionsEnabled==true)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.calculate_outlined,color:const Color(0xFF2563EB),title:tr('التدريب والتحديات','Practice & challenges'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_TrainingScreen(journey:j!))))],
-          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:const Color(0xFFB91C1C),title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const _DailyChallengeScreen())))],
+          if(j!=null&&!j.learningSessionsEnabled&&user.premium)...[const Divider(height:1,indent:12,endIndent:12),MobileActionRow(icon:Icons.emoji_events_outlined,color:const Color(0xFFB91C1C),title:tr('تحدي اليوم','Daily challenge'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DailyChallengeScreen())))],
         ])),
       ]),
       if(!user.premium)MobilePanel(padding:EdgeInsets.zero,child:MobileActionRow(icon:Icons.workspace_premium_rounded,color:gold,title:tr('مميزات Premium','Premium benefits'),subtitle:tr('افتح جميع الفئات والتقارير والحلول','Unlock topics, reports and solutions'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits))),
@@ -167,14 +167,18 @@ class _TrainingScreen extends StatelessWidget {
   const _TrainingScreen({required this.journey});
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(context.locale.languageCode=='ar'?'التدريب والتحديات':'Practice & challenges')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(16),children:[LearningSessionCards(journey:journey)])));
 }
-class _DailyChallengeScreen extends ConsumerStatefulWidget {
-  const _DailyChallengeScreen();
-  @override ConsumerState<_DailyChallengeScreen> createState()=>_DailyChallengeScreenState();
+class DailyChallengeScreen extends ConsumerStatefulWidget {
+  const DailyChallengeScreen({super.key});
+  @override ConsumerState<DailyChallengeScreen> createState()=>_DailyChallengeScreenState();
 }
-class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
+class _DailyChallengeScreenState extends ConsumerState<DailyChallengeScreen> {
   bool _opening=false;
   Future<void> _open(DailyChallenge original,int requestedId) async {
     if(_opening||!mounted)return;
+    if (original.dateUtc != DateTime.now().toUtc().toIso8601String().substring(0, 10)) {
+      ref.invalidate(dailyChallengeProvider);
+      return;
+    }
     final owner=ref.read(studentReadScopeProvider);
     final state=ref.read(dailyChallengeProvider);
     final initial=state.valueOrNull;
@@ -187,7 +191,12 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
       while(mounted&&ref.read(studentReadScopeProvider)==owner&&
           ModalRoute.of(context)?.isCurrent==true&&visited.add(nextId)&&visited.length<=original.problems.length){
         final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
-        if(!mounted||submitted!=true||ref.read(studentReadScopeProvider)!=owner)break;
+        if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
+        if (submitted != true) {
+          // Returning without continuing must preserve answers confirmed by the server.
+          ref.invalidate(dailyChallengeProvider);
+          break;
+        }
         final latest=await ref.read(dailyChallengeProvider.future);
         if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
         final next=latest?.nextForSession(original,visited);
@@ -204,7 +213,12 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
     return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:0),body:SafeArea(top:false,child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true)),
       Expanded(child:state.when(
-      loading:()=>const AppContentSkeleton(count:3),
+      skipLoadingOnRefresh:false,
+      loading:()=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const CircularProgressIndicator(),
+        const SizedBox(height:12),
+        Text(ar?'جارٍ تحميل تحدي اليوم…':'Loading today’s challenge…'),
+      ])),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ الآن':'No challenge yet')):ListView(padding:AppSpacing.studentPage,children:[
         DailyPracticeCard(challenge:challenge,ar:ar,onOpen:_opening?null:(id)=>_open(challenge,id)),
@@ -258,7 +272,10 @@ class DailyPracticeCard extends StatelessWidget {
           ],
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            ChallengeStationPath(arabic:ar,states:[
+            ChallengeStationPath(arabic:ar,
+              onCurrent: onOpen == null || challenge.problems.every((p) => p.isAnswered)
+                  ? null : () => onOpen!(challenge.problems.firstWhere((p) => !p.isAnswered).id),
+              states:[
               for(var i=0;i<challenge.problems.length;i++)
                 challenge.problems[i].isAnswered
                   ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
