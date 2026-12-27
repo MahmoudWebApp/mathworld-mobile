@@ -197,7 +197,7 @@ class _DailyChallengeScreenState extends ConsumerState<DailyChallengeScreen> {
           ref.invalidate(dailyChallengeProvider);
           break;
         }
-        final latest=await ref.read(dailyChallengeProvider.future);
+        final latest=await ref.refresh(dailyChallengeProvider.future);
         if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
         final next=latest?.nextForSession(original,visited);
         if(next==null)break;
@@ -242,6 +242,7 @@ class DailyPracticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
+    final stations = challenge.stations;
     return MobilePanel(borderColor:color.withValues(alpha:.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,14 +274,14 @@ class DailyPracticeCard extends StatelessWidget {
           if (challenge.problems.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             ChallengeStationPath(arabic:ar,
-              onCurrent: onOpen == null || challenge.problems.every((p) => p.isAnswered)
-                  ? null : () => onOpen!(challenge.problems.firstWhere((p) => !p.isAnswered).id),
+              onCurrent: onOpen == null || challenge.completed >= stations.length
+                  ? null : () => onOpen!(stations[challenge.completed].id),
               states:[
-              for(var i=0;i<challenge.problems.length;i++)
-                challenge.problems[i].isAnswered
-                  ?(challenge.problems[i].isSolved?ChallengeStationState.correct:ChallengeStationState.review)
-                  :i==challenge.problems.indexWhere((p)=>!p.isAnswered)?ChallengeStationState.current:ChallengeStationState.upcoming,
-            ]),
+                for (var i = 0; i < stations.length; i++)
+                  stations[i].isAnswered
+                      ? (stations[i].isSolved ? ChallengeStationState.correct : ChallengeStationState.review)
+                      : i == challenge.completed ? ChallengeStationState.current : ChallengeStationState.upcoming,
+              ]),
           ],
           const SizedBox(height: AppSpacing.md),
           if(challenge.problems.isNotEmpty)JourneyMilestone(kind:JourneyMilestoneKind.challenge,arabic:ar,scope:'${challenge.dateUtc}:${challenge.stageId}:${challenge.problems.map((p)=>p.id).join(',')}',complete:challenge.total>0&&challenge.completed==challenge.total&&challenge.problems.length==challenge.total&&challenge.problems.every((p)=>p.isAnswered)),

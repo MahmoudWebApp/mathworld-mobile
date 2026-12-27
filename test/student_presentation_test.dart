@@ -1,3 +1,4 @@
+import 'package:mathworld_mobile/models/daily_challenge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/utils/student_presentation.dart';
@@ -6,6 +7,15 @@ import 'package:mathworld_mobile/screens/premium/current_grade_report_screen.dar
 import 'package:mathworld_mobile/screens/problems/problem_details_screen.dart';
 
 void main(){
+  test('a previously answered third problem leads the trail without changing resume IDs', () {
+    final day = DailyChallenge.fromJson({
+      'DateUtc':'2026-12-27','StageId':1,
+      'Problems':[for(var id=1;id<=5;id++) {'Id':id,'IsAnswered':id==3,'IsSolved':id==3}],
+    });
+    expect(day.stations.map((p)=>p.id), [3,1,2,4,5]);
+    expect(day.problems.map((p)=>p.id), [1,2,3,4,5]);
+    expect(day.stations[day.completed].id, day.nextForSession(day, <int>{}));
+  });
   test('published metadata selects presentation, unknown stays standard',(){
     for(final (code,kind,stage,expected) in [
       ('grade-1','Grade',1,StudentPresentation.early),
