@@ -187,7 +187,12 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
       while(mounted&&ref.read(studentReadScopeProvider)==owner&&
           ModalRoute.of(context)?.isCurrent==true&&visited.add(nextId)&&visited.length<=original.problems.length){
         final submitted=await Navigator.pushNamed(context,AppRoutes.problemDetails,arguments:{'problemId':nextId,'dailyChallenge':true});
-        if(!mounted||submitted!=true||ref.read(studentReadScopeProvider)!=owner)break;
+        if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
+        if (submitted != true) {
+          // Returning without continuing must preserve answers confirmed by the server.
+          ref.invalidate(dailyChallengeProvider);
+          break;
+        }
         final latest=await ref.read(dailyChallengeProvider.future);
         if(!mounted||ref.read(studentReadScopeProvider)!=owner)break;
         final next=latest?.nextForSession(original,visited);
@@ -204,7 +209,12 @@ class _DailyChallengeScreenState extends ConsumerState<_DailyChallengeScreen> {
     return Scaffold(appBar:AppBar(),bottomNavigationBar:const StudentBrowseNavigation(parentIndex:0),body:SafeArea(top:false,child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:JourneyMissionBanner(title:ar?'تحدي اليوم':'Daily challenge',subtitle:ar?'مغامرة جديدة كل يوم':'A new adventure every day',challenge:true)),
       Expanded(child:state.when(
-      loading:()=>const AppContentSkeleton(count:3),
+      skipLoadingOnRefresh:false,
+      loading:()=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        const CircularProgressIndicator(),
+        const SizedBox(height:12),
+        Text(ar?'جارٍ تحميل تحدي اليوم…':'Loading today’s challenge…'),
+      ])),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(dailyChallengeProvider)),
       data:(challenge)=>challenge==null?Center(child:Text(ar?'لا يوجد تحدٍ الآن':'No challenge yet')):ListView(padding:AppSpacing.studentPage,children:[
         DailyPracticeCard(challenge:challenge,ar:ar,onOpen:_opening?null:(id)=>_open(challenge,id)),

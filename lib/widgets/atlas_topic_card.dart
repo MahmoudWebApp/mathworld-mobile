@@ -122,7 +122,7 @@ class AtlasTopicCard extends StatelessWidget {
                       if(onRestart!=null)IconButton(tooltip:restartLabel,onPressed:onRestart,icon:Icon(Icons.restart_alt_rounded,color:accent)),
                     ]);
                   }
-                  final stackActions = constraints.maxWidth - (standard && onRestart != null ? 48 : 0) < 144 * MediaQuery.textScalerOf(context).scale(14) / 14;
+                  final stackActions = constraints.maxWidth - (standard && onRestart != null ? 48 : 0) < 116 * MediaQuery.textScalerOf(context).scale(14) / 14;
                   Widget action(Widget button) => stackActions ? SizedBox(width:double.infinity,child:button) : Expanded(child:button);
                   return Flex(direction:stackActions ? Axis.vertical : Axis.horizontal,mainAxisSize:MainAxisSize.min,children:[
                     action(primary),

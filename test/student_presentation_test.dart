@@ -186,6 +186,9 @@ void main(){
     ))));
     final primary=find.byKey(const ValueKey('early-practice-action'));
     final secondary=find.byKey(const ValueKey('topic-skills-action'));
+    final label = Theme.of(tester.element(primary)).textTheme.labelLarge;
+    expect(tester.widget<FilledButton>(primary).style?.textStyle?.resolve({}), label);
+    expect(tester.widget<OutlinedButton>(secondary).style?.textStyle?.resolve({}), label);
     expect(tester.getCenter(primary).dy,closeTo(tester.getCenter(secondary).dy,1));
     expect(tester.getSize(primary).width,closeTo(tester.getSize(secondary).width,1));
     expect(tester.widget<Text>(find.text('الجمع والطرح والمسائل الحسابية')).style?.fontSize,16);
