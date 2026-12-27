@@ -28,7 +28,8 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   // leaves and returns. Answer/account/plan changes still invalidate it.
   var disposed=false;
   Timer? expiry;
-  ref.onDispose((){disposed=true;expiry?.cancel();});
+  Timer? rollover;
+  ref.onDispose((){disposed=true;expiry?.cancel();rollover?.cancel();});
   final repository=ref.watch(dashboardRepositoryProvider);
   final challenge=await repository.getDailyChallenge(stageId);
   if(!challenge.isValidForStage(stageId)){
@@ -37,6 +38,7 @@ final dailyChallengeProvider = FutureProvider.autoDispose<DailyChallenge?>((ref)
   if(!disposed){
     final now=DateTime.now().toUtc();
     final untilMidnight=DateTime.utc(now.year,now.month,now.day+1).difference(now);
+    rollover = Timer(untilMidnight, ref.invalidateSelf);
     final freshness=untilMidnight< const Duration(seconds:30)?untilMidnight:const Duration(seconds:30);
     final lease=ref.keepAlive();
     expiry=Timer(freshness,lease.close);

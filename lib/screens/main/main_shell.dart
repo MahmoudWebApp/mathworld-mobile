@@ -139,7 +139,11 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
       // Dialogs, permission prompts and brief app switches should not
       // invalidate every visited screen. Reconcile after a real absence.
       final elapsed=DateTime.now().difference(_backgroundedAt??DateTime.now());
-      _refreshInbox();
+      _refreshInbox(force:true);
+      if (_backgroundedAt?.toUtc().toIso8601String().substring(0, 10) !=
+          DateTime.now().toUtc().toIso8601String().substring(0, 10)) {
+        ref.invalidate(dailyChallengeProvider);
+      }
       if(elapsed>=const Duration(seconds:30)){
         ref.invalidate(studentPremiumProvider);
         ref.invalidate(dashboardProvider);

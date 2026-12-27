@@ -218,7 +218,11 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
       body: SafeArea(
         top: false,
         child: state.problem.when(
-          loading: () => const AppContentSkeleton(count:4),
+          loading: () => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(context.locale.languageCode == 'ar' ? 'جارٍ تجهيز المسألة…' : 'Preparing the problem…'),
+          ])),
           error: (error, _) => ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
@@ -382,7 +386,9 @@ class _ProblemContent extends ConsumerWidget {
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
         if(!context.mounted||ref.read(studentReadScopeProvider)!=owner)return;
       }
-      final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
+      var waitingForNext = false;
+      final action=await showDialog<String>(context:context,builder:(dialogContext)=>StatefulBuilder(
+        builder: (context, updateDialog) => Consumer(
         builder:(dialogContext,dialogRef,_) {
           final activeState=dialogRef.watch(problemDetailsProvider(problem.id));
           final activeProblem=activeState.problem.valueOrNull;
@@ -401,6 +407,14 @@ class _ProblemContent extends ConsumerWidget {
           final nextLoading=next?.isLoading??nextTrackLoading;
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
+          if (waitingForNext && hasNext) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (dialogContext.mounted && ModalRoute.of(dialogContext)?.isCurrent == true &&
+                  dialogRef.read(nextTrackProblemProvider(nextTrackKey!)).valueOrNull != null) {
+                Navigator.pop(dialogContext, 'next');
+              }
+            });
+          }
           return MobileStudyDialog(
             stackActions: true,
             title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
@@ -461,9 +475,9 @@ class _ProblemContent extends ConsumerWidget {
                 DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(!isDailyChallenge)...[
-                if(nextLoading)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
+                if(nextLoading && waitingForNext)Text(isArabic?'جارٍ تجهيز المسألة التالية…':'Preparing the next problem…')
                 else if(nextError)OutlinedButton(onPressed:onRetryNext,child:Text(isArabic?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
-                else if(!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(isArabic?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
+                else if(!nextLoading&&!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(isArabic?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
               ],
               if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
             ]),
@@ -471,11 +485,15 @@ class _ProblemContent extends ConsumerWidget {
               if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed:hasNext?()=>Navigator.pop(dialogContext,'next'):null,icon:nextLoading?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+              if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext ? () => Navigator.pop(dialogContext,'next')
+                  : nextLoading && nextTrackKey != null && !waitingForNext
+                      ? () => updateDialog(() => waitingForNext = true)
+                      : null,
+                icon:nextLoading && waitingForNext?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
-      ));
+      )));
       if(!context.mounted||ref.read(studentReadScopeProvider)!=owner||ModalRoute.of(context)?.isCurrent!=true)return;
       if(action=='retry')onStartRetry();
       else if(action=='next')onNextProblem?.call();
@@ -534,7 +552,6 @@ class _ProblemContent extends ConsumerWidget {
               for (var index = 0; index < problem.options.length; index++) ...[
                 _AnswerOptionCard(
                   option: problem.options[index],
-                  number: index + 1,
                   early: early,
                   isArabic: isArabic,
                   isSelected:
@@ -920,7 +937,6 @@ class _ProblemHeader extends StatelessWidget {
 class _AnswerOptionCard extends StatelessWidget {
   final bool early;
   final Option option;
-  final int number;
   final bool isArabic;
   final bool isSelected;
   final bool isCorrect;
@@ -929,7 +945,6 @@ class _AnswerOptionCard extends StatelessWidget {
 
   const _AnswerOptionCard({
     required this.option,
-    required this.number,
     required this.early,
     required this.isArabic,
     required this.isSelected,
@@ -987,8 +1002,6 @@ class _AnswerOptionCard extends StatelessWidget {
                       ? (isArabic ? 'الإجابة المختارة' : 'Selected answer')
                       : null,
           child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            ExcludeSemantics(child: Text(number.toString().padLeft(2,'0'),textDirection:ui.TextDirection.ltr,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:scheme.onSurfaceVariant,fontWeight:FontWeight.w800))),
-            const SizedBox(height:4),
             RichMathText(
               text: option.latexCode,
               isArabic: isArabic,
