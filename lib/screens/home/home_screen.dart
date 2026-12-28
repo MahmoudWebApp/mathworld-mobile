@@ -83,7 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           title: tr('تقدمك الدراسي','Your progress'),
           pointsLabel: tr('النقاط','Points'),
           points: '${j?.displayedPoints??dashboard!.totalPoints}',
-          solvedLabel: tr('المحلولة','Solved'),
+          solvedLabel: j==null?tr('المحلولة','Solved'):tr('حلول التدريب الحالي','Current practice'),
           solved: j==null?'${dashboard!.solvedProblemsCount}':'${j.solvedProblems}/${j.totalProblems}',
           progressLabel: tr('الإنجاز','Progress'),
           progressValue: j==null?null:'${j.completionPercent}%',

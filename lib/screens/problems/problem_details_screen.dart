@@ -382,9 +382,8 @@ class _ProblemContent extends ConsumerWidget {
         await showDialog<void>(context:context,barrierDismissible:false,builder:(celebrationContext)=>_CorrectAnswerCelebration(points:confirmedResult?.pointsEarned??0));
         if(!context.mounted||ref.read(studentReadScopeProvider)!=owner)return;
       }
-      var waitingForNext = false;
-      final action=await showDialog<String>(context:context,builder:(dialogContext)=>StatefulBuilder(
-        builder: (context, updateDialog) => Consumer(
+      
+      final action=await showDialog<String>(context:context,builder:(dialogContext)=>Consumer(
         builder:(dialogContext,dialogRef,_) {
           final activeState=dialogRef.watch(problemDetailsProvider(problem.id));
           final activeProblem=activeState.problem.valueOrNull;
@@ -403,14 +402,6 @@ class _ProblemContent extends ConsumerWidget {
           final nextLoading=next?.isLoading??nextTrackLoading;
           final nextError=next?.hasError??nextTrackError;
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
-          if (waitingForNext && hasNext) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (dialogContext.mounted && ModalRoute.of(dialogContext)?.isCurrent == true &&
-                  dialogRef.read(nextTrackProblemProvider(nextTrackKey!)).valueOrNull != null) {
-                Navigator.pop(dialogContext, 'next');
-              }
-            });
-          }
           return MobileStudyDialog(
             stackActions: true,
             title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
@@ -480,19 +471,36 @@ class _ProblemContent extends ConsumerWidget {
               if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
               if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
               if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
-              if(!isDailyChallenge && nextLoading && waitingForNext) _ProblemLoading(isArabic)
-              else if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext ? () => Navigator.pop(dialogContext,'next')
-                  : nextLoading && nextTrackKey != null && !waitingForNext
-                      ? () => updateDialog(() => waitingForNext = true)
-                      : null,
+              if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext || (nextLoading && nextTrackKey != null) ? () => Navigator.pop(dialogContext,'next') : null,
                 icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
             ],
           );
         },
-      )));
+      ));
       if(!context.mounted||ref.read(studentReadScopeProvider)!=owner||ModalRoute.of(context)?.isCurrent!=true)return;
       if(action=='retry')onStartRetry();
-      else if(action=='next')onNextProblem?.call();
+      else if(action=='next'){
+        if(nextTrackKey!=null){
+          final ready=await showGeneralDialog<bool>(
+            context:context, transitionDuration:Duration.zero,
+            pageBuilder:(page,_,__)=>Consumer(builder:(ctx,r,child){
+              final same=r.watch(studentReadScopeProvider)==owner;
+              final state=r.watch(nextTrackProblemProvider(nextTrackKey!));
+              if(!same || !state.isLoading){
+                WidgetsBinding.instance.addPostFrameCallback((_){
+                  if(page.mounted && ModalRoute.of(page)?.isCurrent==true){
+                    Navigator.pop(page,same && !state.hasError && state.valueOrNull!=null);
+                  }
+                });
+              }
+              return Scaffold(body:SafeArea(child:Center(child:_ProblemLoading(isArabic))));
+            }),
+          );
+          if(!context.mounted||ref.read(studentReadScopeProvider)!=owner)return;
+          if(ready!=true){onResultClosed();return;}
+        }
+        onNextProblem?.call();
+      }
       else if(action=='challenge')onContinueChallenge();
       else if(action=='back')Navigator.maybePop(context);
       else if(action!='review')onResultClosed();
@@ -726,8 +734,7 @@ class ProblemContinuationActions extends StatelessWidget {
       const SizedBox(height:12),
       if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(ar?'متابعة التحدي':'Continue challenge'))
       else ...[
-        if(loading)_ProblemLoading(ar)
-        else if(error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
+        if(!loading && error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
         else if(exhausted)Text(ar?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
         FilledButton.icon(key:const ValueKey('problem-next-inline'),style:style,
           onPressed:loading||error||exhausted?null:onNext,icon:LayoutUtils.forwardIcon(context),
@@ -1185,33 +1192,63 @@ class _OptionalProblemDiagramState extends State<_OptionalProblemDiagram> {
   );
 }
 
-class _ProblemLoading extends StatelessWidget {
+class _ProblemLoading extends StatefulWidget {
   const _ProblemLoading(this.ar);
   final bool ar;
-
   @override
-  Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xff4920c9), Color(0xff8422bf)]),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.bolt_rounded, color: Color(0xffffda62), size: 28),
-          Text(ar ? 'كمّل بنفس الحماس!' : 'Keep it up!',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          Text(ar ? 'جارٍ تجهيز المسألة التالية…' : 'Preparing the next problem…',
-            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-          const SizedBox(height: 8),
-          if (!reduced) const LinearProgressIndicator(
-            backgroundColor: Colors.white24, color: Color(0xffff89d0)),
-        ]),
-      ),
-    );
+  State<_ProblemLoading> createState()=>_LoaderState();
+}
+
+class _LoaderState extends State<_ProblemLoading> with SingleTickerProviderStateMixin {
+  late final AnimationController spin=AnimationController(vsync:this,duration:const Duration(milliseconds:1800));
+  @override
+  void didChangeDependencies(){
+    super.didChangeDependencies();
+    if(MediaQuery.disableAnimationsOf(context)){
+      spin.stop();
+    }else if(!spin.isAnimating){
+      spin.repeat();
+    }
   }
+  @override
+  void dispose(){spin.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context){
+    final ar=widget.ar;
+    return SingleChildScrollView(child:Semantics(liveRegion:true,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      RepaintBoundary(child:CustomPaint(size:const Size.square(184),painter:_OrbitPainter(spin))),
+      const SizedBox(height:16),
+      Text(ar?'قدّها! كمّل التحدّي':'Keep the momentum!',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      const SizedBox(height:8),
+      Text(ar?'جارٍ تجهيز المسألة…':'Preparing your problem…'),
+    ])));
+  }
+}
+
+class _OrbitPainter extends CustomPainter {
+  _OrbitPainter(this.spin):super(repaint:spin);
+  final Animation<double> spin;
+  @override
+  void paint(Canvas canvas,Size size){
+    canvas.translate(size.width/2,size.height/2);
+    const violet=Color(0xff7844ff),pink=Color(0xffef299f);
+    final t=spin.value*6.283185307;
+    canvas.drawCircle(Offset.zero,92,Paint()..shader=const RadialGradient(colors:[Color(0x407844ff),Color(0x007844ff)]).createShader(const Rect.fromLTWH(-92,-92,184,184)));
+    for(var i=0;i<3;i++){
+      canvas.save();
+      canvas.rotate(i*1.04719755+t*.5);
+      final orbit=Path()..addOval(const Rect.fromLTWH(-78,-34,156,68));
+      canvas.drawPath(orbit,Paint()..style=PaintingStyle.stroke..strokeWidth=1.6..color=const Color(0x807844ff));
+      final metric=orbit.computeMetrics().first;
+      for(var j=0;j<9;j++){
+        final pos=metric.getTangentForOffset(metric.length*((spin.value+i/3-j*.012)%1));
+        if(pos!=null)canvas.drawCircle(pos.position,5-j*.5,Paint()..color=i==1?pink:violet);
+      }
+      canvas.restore();
+    }
+    canvas.drawCircle(Offset.zero,26,Paint()..shader=const LinearGradient(colors:[Color(0xff4021bd),violet,pink],begin:Alignment.topLeft,end:Alignment.bottomRight).createShader(const Rect.fromLTWH(-26,-26,52,52)));
+    canvas.drawPath(Path()..moveTo(4,-18)..lineTo(-12,3)..lineTo(-1,3)..lineTo(-4,18)..lineTo(12,-3)..lineTo(1,-3)..close(),Paint()..color=Colors.white);
+  }
+  @override
+  bool shouldRepaint(_OrbitPainter oldDelegate)=>oldDelegate.spin!=spin;
 }
