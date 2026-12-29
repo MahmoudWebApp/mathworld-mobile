@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'config/app_navigator.dart';
 import 'config/app_routes.dart';
 import 'config/theme.dart';
+import 'config/locale_policy.dart';
 import 'providers/auth_provider.dart';
 import 'providers/settings_provider.dart';
 import 'services/hive_service.dart';
@@ -24,7 +25,9 @@ Future<void> main() async {
 
   runApp(
     EasyLocalization(
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      supportedLocales: [const Locale('ar'), const Locale('en'), if (LocalePolicy.dutchEnabled) const Locale('nl')],
+      // Hive is the single source of truth; an old QA locale cannot leak into release builds.
+      saveLocale: false,
       startLocale: Locale(HiveService.getLanguage()),
       fallbackLocale: const Locale('ar'),
       path: 'assets/translations',

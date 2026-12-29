@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/hive_service.dart';
+import '../config/locale_policy.dart';
 
 class AppSettings {
   final ThemeMode themeMode;
@@ -48,7 +49,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         );
 
   static String _languageFromStorage(String value) {
-    return value == 'en' ? 'en' : 'ar';
+    return LocalePolicy.normalize(value);
   }
 
   static ThemeMode _themeModeFromStorage(String value) {

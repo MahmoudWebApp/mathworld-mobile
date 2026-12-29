@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../config/constants.dart';
+import '../config/locale_policy.dart';
 
 /// Provides typed access to local settings, session data, and cached content.
 class HiveService {
@@ -75,7 +76,7 @@ class HiveService {
 
   static Future<void> clearCache() => _cacheBox.clear();
   static Future<void> saveLanguage(String language) async {
-    await _settingsBox.put('language', language);
+    await _settingsBox.put('language', LocalePolicy.normalize(language));
   }
 
   static String getLanguage() {
@@ -83,9 +84,7 @@ class HiveService {
       'language',
       defaultValue: AppConstants.defaultLanguage,
     );
-    return value is String && value.isNotEmpty
-        ? value
-        : AppConstants.defaultLanguage;
+    return LocalePolicy.normalize(value);
   }
 
   static bool getCelebrationSound() =>

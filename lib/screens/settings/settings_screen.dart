@@ -8,6 +8,7 @@ import '../../widgets/mathworld_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
+import '../../config/locale_policy.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
@@ -195,7 +196,7 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.celebrationHaptics,
             onChanged: (value) => ref.read(settingsProvider.notifier).setCelebrationHaptics(value),
           ),
-          ListTile(leading:Icon(Icons.translate_rounded,color:primary),title:Text('language'.tr()),subtitle:Text(settings.languageCode=='ar'?'language_arabic'.tr():'language_english'.tr()),trailing:LayoutUtils.forwardIcon(context),onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:RadioGroup<String>(groupValue:settings.languageCode,onChanged:(value)async{
+          ListTile(leading:Icon(Icons.translate_rounded,color:primary),title:Text('language'.tr()),subtitle:Text(settings.languageCode=='nl'?'Nederlands (QA)':settings.languageCode=='ar'?'language_arabic'.tr():'language_english'.tr()),trailing:LayoutUtils.forwardIcon(context),onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:RadioGroup<String>(groupValue:settings.languageCode,onChanged:(value)async{
             if(value==null)return;
             Navigator.pop(sheet);
             await ref.read(settingsProvider.notifier).setLanguage(value);
@@ -203,6 +204,7 @@ class SettingsScreen extends ConsumerWidget {
           },child:Column(mainAxisSize:MainAxisSize.min,children:[
             RadioListTile<String>(value:'ar',title:Text('language_arabic'.tr()),secondary:const Icon(Icons.translate_rounded)),
             RadioListTile<String>(value:'en',title:Text('language_english'.tr()),secondary:const Icon(Icons.language_rounded)),
+            if(LocalePolicy.dutchEnabled) const RadioListTile<String>(value:'nl',title:Text('Nederlands (QA)'),secondary:Icon(Icons.language_rounded)),
           ]))))),
         ]),
         const SizedBox(height:16),
