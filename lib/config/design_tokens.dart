@@ -80,9 +80,20 @@ class AppColors {
   }
 
   /// Problem previews may contain a stage name but not its editorial order.
-  /// Prefer the bilingual stage identity before falling back to the legacy ID.
+  /// Prefer the known stage identity before falling back to the legacy ID.
   static Color stageForIdentity(int stageId, String? stageName) {
     final name = (stageName ?? '').trim().toLowerCase();
+    // Exact catalog names avoid ambiguous matches on voortgezet onderwijs.
+    switch (name) {
+      case 'basisonderwijs':
+        return stageCyan;
+      case 'onderbouw voortgezet onderwijs':
+        return stageOrange;
+      case 'bovenbouw voortgezet onderwijs':
+        return stageGreen;
+      case 'universitair onderwijs':
+        return stageViolet;
+    }
     if (name.contains('ابتد') || name.contains('elementary') ||
         name.contains('primary')) return stageCyan;
     if (name.contains('إعداد') || name.contains('اعداد') ||

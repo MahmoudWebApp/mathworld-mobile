@@ -186,5 +186,19 @@
   "active_stage_categories": "Categories",
   "change_stage_keeps_progress": "Changing stage keeps your previous progress",
   "server_feature_unavailable": "This feature is not available on the connected server version. Update the MathSuper backend to match this app; retrying alone will not resolve it.",
-  "admin_web_only": "Administrator accounts are available on the MathSuper website only. The mobile app is for learners."
+  "admin_web_only": "Administrator accounts are available on the MathSuper website only. The mobile app is for learners.",
+  "premium_report_title": "Personal progress report",
+  "premium_free_includes_detail": "Free: unlimited questions in two unlocked categories per stage.",
+  "premium_reports_locked": "Advanced reports are a Premium feature",
+  "premium_report_export_notice": "Share PDF, Excel and CSV in the current language using the same server report filters.",
+  "category_locked_explanation_title": "This topic requires Premium",
+  "category_locked_explanation_body": "Unlimited practice in your unlocked categories.",
+  "registration_stage_required": "Select a stage to continue",
+  "category_locked_continue_free": "Go back",
+  "premium_report_categories": "Categories",
+  "premium_report_completion": "complete",
+  "premium_report_solved": "Solved",
+  "premium_report_first_try": "Correct on first try",
+  "premium_report_mastered": "Mastered",
+  "premium_report_points": "Points"
 }

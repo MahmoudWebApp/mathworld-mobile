@@ -186,5 +186,19 @@
   "active_stage_categories": "الفئات",
   "change_stage_keeps_progress": "تغيير المرحلة لا يمسح تقدمك السابق",
   "server_feature_unavailable": "الميزة غير متاحة على إصدار الخادم المتصل حاليًا. حدّث خدمة MathSuper لتتوافق مع التطبيق؛ إعادة المحاولة وحدها لن تحل المشكلة.",
-  "admin_web_only": "حساب الإدارة متاح عبر موقع MathSuper فقط. تطبيق الجوال مخصص للطلاب."
+  "admin_web_only": "حساب الإدارة متاح عبر موقع MathSuper فقط. تطبيق الجوال مخصص للطلاب.",
+  "premium_report_title": "تقرير التقدم الشخصي",
+  "premium_free_includes_detail": "Free: حل بلا حدود ضمن الفئتين المفتوحتين من كل مرحلة.",
+  "premium_reports_locked": "التقرير المتقدم من مزايا Premium",
+  "premium_report_export_notice": "يمكنك مشاركة PDF وExcel وCSV باللغة الحالية وبنفس فلاتر التقرير من الخادم.",
+  "category_locked_explanation_title": "هذه الفئة متاحة مع Premium",
+  "category_locked_explanation_body": "حل بلا حدود ضمن الفئات المفتوحة بحسابك.",
+  "registration_stage_required": "اختر مرحلة لتبدأ",
+  "category_locked_continue_free": "رجوع",
+  "premium_report_categories": "الفئات",
+  "premium_report_completion": "مكتمل",
+  "premium_report_solved": "تم حلها",
+  "premium_report_first_try": "صحيحة من أول محاولة",
+  "premium_report_mastered": "تم إتقانها",
+  "premium_report_points": "النقاط"
 }
