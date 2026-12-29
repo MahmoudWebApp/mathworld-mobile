@@ -18,6 +18,17 @@ void main(){
     expect(parse({...valid,'Scope':'question'}),isNull);
     expect(parse({...valid,'Locale':'en'}),isNull);
   });
+  test('accepts Dutch only for Dutch requests',(){
+    final dutch={...valid,'Locale':'nl'};
+    ProblemVisual? parseDutch(dynamic value)=>ProblemVisual.parse(value,scope:'solution',languageCode:'nl',problemId:1);
+    expect(parseDutch(dutch)?.locale,'nl');
+    expect(parse(dutch),isNull);
+    expect(parseDutch(valid),isNull);
+    expect(parseDutch({...dutch,'Locale':'en'}),isNull);
+    expect(parseDutch({...dutch,'ProblemId':2}),isNull);
+    expect(parseDutch({...dutch,'Scope':'question'}),isNull);
+    expect(parseDutch({...dutch,'PngBase64':'AAAA'}),isNull);
+  });
   test('rejects invalid dimension, alt text and non-PNG content',(){
     expect(parse({...valid,'Width':2}),isNull);
     expect(parse({...valid,'Height':2049}),isNull);

@@ -10,7 +10,8 @@ class OriginalProblemVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v=visual;
-    if(v==null || v.problemId!=problemId || v.scope!=scope || v.locale!=(isArabic?'ar':'en'))return const SizedBox.shrink();
+    final language = isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
+    if(v==null || v.problemId!=problemId || v.scope!=scope || v.locale!=language)return const SizedBox.shrink();
     return Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Semantics(
       image:true,label:v.altText,excludeSemantics:true,
       child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),
