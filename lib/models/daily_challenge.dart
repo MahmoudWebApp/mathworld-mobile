@@ -65,6 +65,7 @@ class DailyChallengeProblem {
   final int categoryId;
   final String titleAr;
   final String titleEn;
+  final String titleNl;
   final int points;
   final bool isSolved;
   final bool isAnswered;
@@ -74,6 +75,7 @@ class DailyChallengeProblem {
     required this.categoryId,
     required this.titleAr,
     required this.titleEn,
+    this.titleNl = '',
     required this.points,
     required this.isSolved,
     required this.isAnswered,
@@ -85,13 +87,21 @@ class DailyChallengeProblem {
         categoryId: _int(json['CategoryId'] ?? json['categoryId']),
         titleAr: (json['TitleAr'] ?? json['titleAr'] ?? '').toString(),
         titleEn: (json['TitleEn'] ?? json['titleEn'] ?? '').toString(),
+        titleNl: (json['TitleNl'] ?? json['titleNl'] ?? '').toString(),
         points: _int(json['Points'] ?? json['points']),
         isSolved: (json['IsSolved'] ?? json['isSolved']) == true,
         isAnswered: (json['IsAnswered'] ?? json['isAnswered']) == true ||
             (json['IsSolved'] ?? json['isSolved']) == true,
       );
 
-  String getName(String language) => language == 'en' ? titleEn : titleAr;
+  String getName(String language) {
+    if (language == 'nl') {
+      if (titleNl.trim().isNotEmpty) return titleNl;
+      if (titleEn.trim().isNotEmpty) return titleEn;
+      return titleAr;
+    }
+    return language == 'en' ? titleEn : titleAr;
+  }
 }
 
 int _int(dynamic raw) => raw is num ? raw.toInt() :
