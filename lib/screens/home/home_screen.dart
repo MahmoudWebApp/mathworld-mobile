@@ -243,7 +243,7 @@ class DailyPracticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lang = context.locale.languageCode;
+    final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
     final color = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
     final stations = challenge.stations;
     return MobilePanel(borderColor:color.withValues(alpha:.5),

@@ -141,7 +141,7 @@ class AppConstants {
   static const String appName = 'MathSuper';
   static const String officialWebsite = 'https://math-world-frontend.vercel.app';
   static Uri passwordRecoveryUrl(String language) =>
-      Uri.parse('$officialWebsite/${language == 'ar' ? 'ar' : 'en'}/forgot-password');
+      Uri.parse('$officialWebsite/${language == 'en' || language == 'nl' ? 'en' : 'ar'}/forgot-password');
   static const String appVersion = '1.3.0';
   static const String defaultLanguage = 'ar';
   static const String tokenKey = 'auth_token';
