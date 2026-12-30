@@ -16,6 +16,7 @@ import '../../utils/layout_utils.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/student_customization.dart';
+import '../../utils/locale_text.dart';
 
 /// Read-only stage leaderboard, with anonymous peers and the learner's own rank.
 class LeaderboardScreen extends ConsumerStatefulWidget {
@@ -122,21 +123,24 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             const Icon(Icons.emoji_events_outlined, size: 36),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
-                              isArabic
-                                  ? 'ما في نتائج ترتيب لهالفترة ضمن مرحلتك.'
-                                  : 'No ranked solves in your stage for this period.',
+                              pickLocaleText(language,
+                                'ما في نتائج ترتيب لهالفترة ضمن مرحلتك.',
+                                'No ranked solves in your stage for this period.',
+                                'Geen gerangschikte opgaven in jouw niveau voor deze periode.'),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Text(
                               leaderboard.stageParticipants != null &&
                                       leaderboard.stageParticipants! > 0
-                                  ? (isArabic
-                                      ? 'يوجد ${leaderboard.stageParticipants} طالب في مرحلتك، لكن ما في حلول مسجلة خلال هالفترة. حلّ مسألة لتظهر بالترتيب.'
-                                      : '${leaderboard.stageParticipants} learners selected this stage, but nobody has recorded a solve this period. Solve a problem to join the ranking.')
-                                  : (isArabic
-                                      ? 'حتى يظهر طالب بالمتفوقين، لازم يحل مسألة ويكسب نقاط ضمن المرحلة المحددة.'
-                                      : 'A learner appears after earning points by solving a problem in this stage.'),
+                                  ? pickLocaleText(language,
+                                      'يوجد ${leaderboard.stageParticipants} طالب في مرحلتك، لكن ما في حلول مسجلة خلال هالفترة. حلّ مسألة لتظهر بالترتيب.',
+                                      '${leaderboard.stageParticipants} learners selected this stage, but nobody has recorded a solve this period. Solve a problem to join the ranking.',
+                                      '${leaderboard.stageParticipants} leerlingen kozen dit niveau, maar niemand heeft in deze periode een opgave opgelost. Los een opgave op om mee te doen.')
+                                  : pickLocaleText(language,
+                                      'حتى يظهر طالب بالمتفوقين، لازم يحل مسألة ويكسب نقاط ضمن المرحلة المحددة.',
+                                      'A learner appears after earning points by solving a problem in this stage.',
+                                      'Een leerling verschijnt na het verdienen van punten door een opgave in dit niveau op te lossen.'),
                             ),
                             const SizedBox(height: AppSpacing.md),
                             if (_period != 'all')
@@ -152,9 +156,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                 onPressed: () => Navigator.pushNamedAndRemoveUntil(
                                   context, AppRoutes.home, (route) => false),
                                 icon: LayoutUtils.backIcon(context),
-                                label: Text(isArabic
-                                    ? 'العودة لمتابعة التعلّم'
-                                    : 'Return to learning'),
+                                label: Text(pickLocaleText(language,
+                                    'العودة لمتابعة التعلّم',
+                                    'Return to learning',
+                                    'Terug naar leren')),
                               ),
                           ],
                         ),
@@ -176,9 +181,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         if (leaderboard.stageParticipants != null) ...[
                           const SizedBox(height: AppSpacing.sm),
                           Text(
-                            isArabic
-                                ? 'طلاب المرحلة: ${leaderboard.stageParticipants} · الطلاب المتفوقون: ${leaderboard.totalLearners}'
-                                : 'Stage learners: ${leaderboard.stageParticipants} · Ranked solvers: ${leaderboard.totalLearners}',
+                            pickLocaleText(language,
+                                'طلاب المرحلة: ${leaderboard.stageParticipants} · الطلاب المتفوقون: ${leaderboard.totalLearners}',
+                                'Stage learners: ${leaderboard.stageParticipants} · Ranked solvers: ${leaderboard.totalLearners}',
+                                'Leerlingen in niveau: ${leaderboard.stageParticipants} · Gerangschikt: ${leaderboard.totalLearners}'),
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ],
@@ -196,13 +202,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             for(final rank in [2,1,3])Expanded(child:Builder(builder:(context){
                               final entry=top.firstWhere((e)=>e.rank==rank);
                               final color=rank==1?AppColors.rewardGold:rank==2?const Color(0xFF8491A3):const Color(0xFFB87333);
-                              return Semantics(label:'#$rank · ${_peerDisplayName(entry.displayName,isArabic)} · ${entry.points}',child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
+                              return Semantics(label:'#$rank · ${_peerDisplayName(entry.displayName,language)} · ${entry.points}',child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
                                 Stack(clipBehavior:Clip.none,children:[
                                   StudentAvatar(avatarKey:entry.avatarKey,size:rank==1?62:54),
                                   PositionedDirectional(bottom:-3,end:-3,child:Container(padding:const EdgeInsets.all(4),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,shape:BoxShape.circle,border:Border.all(color:color)),child:Icon(rank==1?Icons.emoji_events_rounded:Icons.workspace_premium_rounded,color:color,size:19))),
                                 ]),
                                 const SizedBox(height:8),Text('#$rank',textDirection:ui.TextDirection.ltr,style:const TextStyle(fontWeight:FontWeight.w800)),
-                                Text(_peerDisplayName(entry.displayName,isArabic),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium),
+                                Text(_peerDisplayName(entry.displayName,language),textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium),
                                 Text('${entry.points}',style:TextStyle(color:Theme.of(context).brightness==Brightness.dark?AppColors.rewardGold:AppColors.rewardGoldInk,fontWeight:FontWeight.w800)),
                                 Text('${entry.solvedProblems} ${'leaderboard_solved'.tr()}',textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelSmall),
                                 if(entry.isCurrentUser)Icon(Icons.verified_rounded,color:Theme.of(context).colorScheme.primary,size:17),
@@ -244,7 +250,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                 Row(children:[
                                   Padding(padding:const EdgeInsetsDirectional.only(end:10,bottom:3),child:Stack(clipBehavior:Clip.none,children:[
                                     StudentAvatar(avatarKey:entry.avatarKey,size:42),
-                                    PositionedDirectional(bottom:-4,end:-8,child:Semantics(label:isArabic?'المركز ${entry.rank}':'Rank ${entry.rank}',child:Container(
+                                    PositionedDirectional(bottom:-4,end:-8,child:Semantics(label:pickLocaleText(language,'المركز ${entry.rank}','Rank ${entry.rank}','Plaats ${entry.rank}'),child:Container(
                                       padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),
                                       decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:medalColor??scheme.outlineVariant)),
                                       child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -255,17 +261,17 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   ])),
                                   const SizedBox(width:8),
                                   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                                    Text(_peerDisplayName(entry.displayName,isArabic),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
-                                    if(entry.isCurrentUser)Text(isArabic?'ترتيبك':'Your ranking',style:theme.textTheme.bodySmall?.copyWith(color:dark?const Color(0xFFD8C0FF):AppColors.brandPurple,fontWeight:FontWeight.w700)),
+                                    Text(_peerDisplayName(entry.displayName,language),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+                                    if(entry.isCurrentUser)Text(pickLocaleText(language,'ترتيبك','Your ranking','Jouw positie'),style:theme.textTheme.bodySmall?.copyWith(color:dark?const Color(0xFFD8C0FF):AppColors.brandPurple,fontWeight:FontWeight.w700)),
                                   ])),
                                 ]),
                                 const SizedBox(height:8),
                                 Divider(height:1,color:scheme.outlineVariant),
                                 const SizedBox(height:10),
                                 Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                                  metric(entry.solvedProblems,isArabic?'مسائل محلولة':'Solved'),
-                                  metric(entry.points,isArabic?'النقاط':'Points',color:dark?AppColors.rewardGold:AppColors.rewardGoldInk),
-                                  metric(entry.firstTryCorrect,isArabic?'من أول محاولة':'First try'),
+                                  metric(entry.solvedProblems,pickLocaleText(language,'مسائل محلولة','Solved','Opgelost')),
+                                  metric(entry.points,pickLocaleText(language,'النقاط','Points','Punten'),color:dark?AppColors.rewardGold:AppColors.rewardGoldInk),
+                                  metric(entry.firstTryCorrect,pickLocaleText(language,'من أول محاولة','First try','Eerste poging')),
                                 ]),
                               ]),
                             ),
@@ -292,9 +298,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
   // Use the verified, privacy-shortened name returned by the authenticated
   // leaderboard API, not a numbered or fabricated local label.
-  String _peerDisplayName(String name, bool isArabic) {
+  String _peerDisplayName(String name, String language) {
     final display = name.trim();
-    return display.isNotEmpty ? display : (isArabic ? 'طالب' : 'Learner');
+    return display.isNotEmpty ? display : pickLocaleText(language, 'طالب', 'Learner', 'Leerling');
   }
 
   Widget _periodChip(String value, String translationKey) {

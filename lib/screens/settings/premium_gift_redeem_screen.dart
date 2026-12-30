@@ -23,6 +23,7 @@ import '../../services/premium_gift_service.dart';
 import '../../widgets/atlas_plan_comparison.dart';
 import '../../widgets/mobile_section.dart';
 import '../premium/custom_exams_screen.dart';
+import '../../utils/locale_text.dart';
 
 class PremiumGiftRedeemScreen extends ConsumerStatefulWidget {
   const PremiumGiftRedeemScreen({super.key});
@@ -53,10 +54,10 @@ class _PremiumGiftRedeemScreenState
     bool sameOwner() => mounted && ref.read(authProvider).isAuthenticated &&
         ref.read(authProvider).user?.id == owner;
     final code = _controller.text.trim();
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     if (code.isEmpty || code.length > 100) {
-      setState(() => _error = ar ? 'أدخل كود هدية صحيحاً.'
-          : 'Enter a valid gift code.');
+      setState(() => _error = pickLocaleText(lang, 'أدخل كود هدية صحيحاً.',
+          'Enter a valid gift code.', 'Voer een geldige cadeaucode in.'));
       return;
     }
 
@@ -84,22 +85,24 @@ class _PremiumGiftRedeemScreenState
         _submitting = false;
       });
       if (!sameOwner()) return;
-      await _showCelebration(ar);
+      await _showCelebration(lang);
     } catch (error) {
       if (!sameOwner()) return;
       final localized = localizedErrorMessage(error);
       setState(() {
         _submitting = false;
-        _error = localized.isNotEmpty ? localized : (ar
-            ? 'الكود غير متاح أو مستخدم أو منتهي الصلاحية.'
-            : 'Code unavailable, already used or expired.');
+        _error = localized.isNotEmpty ? localized : pickLocaleText(lang,
+            'الكود غير متاح أو مستخدم أو منتهي الصلاحية.',
+            'Code unavailable, already used or expired.',
+            'Code niet beschikbaar, al gebruikt of verlopen.');
       });
     } finally {
       if (mounted && _submitting) setState(() => _submitting = false);
     }
   }
 
-  Future<void> _showCelebration(bool ar) async {
+  Future<void> _showCelebration(String lang) async {
+    final ar = lang == 'ar';
     final feedback = ref.read(settingsProvider);
     unawaited(CelebrationSound.play(enabled: feedback.celebrationSound, premium: true));
     unawaited(CelebrationSound.haptic(enabled: feedback.celebrationHaptics, premium: true));
@@ -107,7 +110,7 @@ class _PremiumGiftRedeemScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => MobileStudyDialog(
-        title: ar ? 'مبارك! تم تفعيل اشتراكك' : 'Congratulations! Your subscription is active',
+        title: pickLocaleText(lang, 'مبارك! تم تفعيل اشتراكك', 'Congratulations! Your subscription is active', 'Gefeliciteerd! Je abonnement is actief'),
         accent: AppColors.rewardGoldInk,
         content: Stack(children: [
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -124,19 +127,19 @@ class _PremiumGiftRedeemScreenState
               ],
             ))),
             const SizedBox(height:12),
-            Text(ar ? 'استمتع الآن بمزايا Premium.' : 'Enjoy your Premium benefits.', textAlign: TextAlign.center),
+            Text(pickLocaleText(lang, 'استمتع الآن بمزايا Premium.', 'Enjoy your Premium benefits.', 'Geniet van je Premium-voordelen.'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             for (final feature in premiumPlanFeatures(examsEnabled:examsEnabled))
               Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
                 const Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
                 const SizedBox(width: 8),
-                Expanded(child: Text(feature.label(ar))),
+                Expanded(child: Text(feature.label(ar, languageCode: lang))),
               ])),
           ]),
 
         ]),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: Text(ar ? 'ابدأ الاستكشاف الآن' : 'Start exploring')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: Text(pickLocaleText(lang, 'ابدأ الاستكشاف الآن', 'Start exploring', 'Begin met ontdekken'))),
         ],
       ),
     );
@@ -144,15 +147,15 @@ class _PremiumGiftRedeemScreenState
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'تفعيل كود خصم Premium بنسبة 100%' : 'Redeem a 100% Premium code')),
+      appBar: AppBar(title: Text(pickLocaleText(lang, 'تفعيل كود خصم Premium بنسبة 100%', 'Redeem a 100% Premium code', '100% Premium-code inwisselen'))),
       body: SafeArea(
         top:false,
         child: ListView(
           padding: AppSpacing.studentPage,
           children: [
-            StudentGridHeader(title:ar?'تفعيل كود Premium':'Redeem Premium code',subtitle:ar?'أدخل كود الخصم 100% الصادر من الإدارة لتفعيل Premium دون دفع.':'Redeem your 100% access code for Premium benefits without payment.',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.card_giftcard_rounded),
+            StudentGridHeader(title:pickLocaleText(lang,'تفعيل كود Premium','Redeem Premium code','Premium-code inwisselen'),subtitle:pickLocaleText(lang,'أدخل كود الخصم 100% الصادر من الإدارة لتفعيل Premium دون دفع.','Redeem your 100% access code for Premium benefits without payment.','Wissel je 100% toegangscode in voor Premium zonder betaling.'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.card_giftcard_rounded),
             const SizedBox(height:16),
             MobilePanel(borderColor:AppColors.rewardGoldInk.withValues(alpha:.4),
               child: Column(
@@ -169,7 +172,7 @@ class _PremiumGiftRedeemScreenState
                     enableSuggestions: false,
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: ar ? 'كود خصم 100%' : '100% access code',
+                      labelText: pickLocaleText(lang, 'كود خصم 100%', '100% access code', '100% toegangscode'),
                       hintText: 'MW-XXXXXXXXXXXX-XXXXXXXXXXXX-XXXXXXXXXXXX',
                     ),
                   ),
@@ -183,8 +186,8 @@ class _PremiumGiftRedeemScreenState
                           )
                         : const Icon(Icons.verified_outlined),
                     label: Text(_submitting
-                        ? (ar ? 'جارٍ التفعيل…' : 'Activating…')
-                        : (ar ? 'تفعيل Premium' : 'Activate Premium')),
+                        ? pickLocaleText(lang, 'جارٍ التفعيل…', 'Activating…', 'Activeren…')
+                        : pickLocaleText(lang, 'تفعيل Premium', 'Activate Premium', 'Premium activeren')),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -197,19 +200,20 @@ class _PremiumGiftRedeemScreenState
                     const Icon(Icons.check_circle_rounded,
                         color: Colors.green, size: 34),
                     Text(
-                      ar ? 'تم تفعيل Premium بنجاح!' : 'Premium activated!',
+                      pickLocaleText(lang, 'تم تفعيل Premium بنجاح!', 'Premium activated!', 'Premium geactiveerd!'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      ar
-                          ? 'مدة الهدية: ${_result!.grantedDays} يوماً'
-                          : 'Gift duration: ${_result!.grantedDays} days',
+                      pickLocaleText(lang,
+                          'مدة الهدية: ${_result!.grantedDays} يوماً',
+                          'Gift duration: ${_result!.grantedDays} days',
+                          'Cadeauduur: ${_result!.grantedDays} dagen'),
                       textAlign: TextAlign.center,
                     ),
                     Text(
-                      '${ar ? 'ينتهي' : 'Expires'}: '
+                      '${pickLocaleText(lang, 'ينتهي', 'Expires', 'Verloopt')}: '
                       '${MaterialLocalizations.of(context).formatMediumDate(_result!.expiresAtUtc.toLocal())}',
                       textAlign: TextAlign.center,
                     ),
@@ -219,9 +223,10 @@ class _PremiumGiftRedeemScreenState
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              ar
-                  ? 'أكواد خصم 100% تُستخدم مرة واحدة ولا تتطلب وسيلة دفع.'
-                  : '100% access codes are single-use and never require payment details.',
+              pickLocaleText(lang,
+                  'أكواد خصم 100% تُستخدم مرة واحدة ولا تتطلب وسيلة دفع.',
+                  '100% access codes are single-use and never require payment details.',
+                  '100% toegangscodes zijn eenmalig te gebruiken en vereisen geen betaalgegevens.'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

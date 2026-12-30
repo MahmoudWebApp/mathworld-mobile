@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/platform_contact_provider.dart';
 import 'glass_card.dart';
+import '../utils/locale_text.dart';
 
 class PlatformContactCard extends ConsumerWidget {
   const PlatformContactCard({super.key});
@@ -14,15 +15,17 @@ class PlatformContactCard extends ConsumerWidget {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
     if (context.mounted) {
+      final lang = context.locale.languageCode;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        context.locale.languageCode == 'ar' ? 'تعذّر فتح الرابط.' : 'Could not open the link.',
+        pickLocaleText(lang, 'تعذّر فتح الرابط.', 'Could not open the link.', 'Kan de link niet openen.'),
       )));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final ar = lang == 'ar';
     final brand = ref.watch(platformContactProvider);
     return brand.when(
       loading: () => const SizedBox.shrink(),
@@ -32,10 +35,10 @@ class PlatformContactCard extends ConsumerWidget {
         return GlassCard(padding: EdgeInsets.zero, child: Column(
           children: [
             ListTile(title: Text(ar ? p.nameAr : p.nameEn),
-              subtitle: Text(ar ? 'التواصل مع المنصة' : 'Platform contact'),
+              subtitle: Text(pickLocaleText(lang, 'التواصل مع المنصة', 'Platform contact', 'Contact met het platform')),
               leading: const Icon(Icons.info_outline_rounded)),
             if (p.website != null) ListTile(
-              leading: const Icon(Icons.language), title: Text(ar ? 'الموقع الرسمي' : 'Official website'),
+              leading: const Icon(Icons.language), title: Text(pickLocaleText(lang, 'الموقع الرسمي', 'Official website', 'Officiële website')),
               onTap: () => _open(context, p.website!)),
             if (p.email != null) ListTile(
               leading: const Icon(Icons.mail_outline), title: Text(p.email!),

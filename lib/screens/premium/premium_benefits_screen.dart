@@ -10,6 +10,7 @@ import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/atlas_plan_comparison.dart';
 import 'custom_exams_screen.dart';
+import '../../utils/locale_text.dart';
 
 /// The single membership entry point for Free and Premium learners.
 /// Payment is deliberately not offered until a verified payment flow exists.
@@ -35,7 +36,8 @@ class _PremiumBenefitsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final ar = lang == 'ar';
     final premium = ref.watch(authProvider.select(
       (state) => state.user?.subscriptionType.toLowerCase() == 'premium',
     ));
@@ -49,9 +51,9 @@ class _PremiumBenefitsScreenState
           child: ListView(
             padding: AppSpacing.studentPage,
             children: [
-              StudentGridHeader(title:premium?(ar?'مميزات حسابي':'My account benefits'):(ar?'ترقية الحساب':'Upgrade account'),subtitle:ar?'مقارنة Free وPremium':'Free vs Premium',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined),
+              StudentGridHeader(title:premium?pickLocaleText(lang,'مميزات حسابي','My account benefits','Mijn voordelen'):pickLocaleText(lang,'ترقية الحساب','Upgrade account','Account upgraden'),subtitle:pickLocaleText(lang,'مقارنة Free وPremium','Free vs Premium','Gratis vs. Premium'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.workspace_premium_outlined),
               const SizedBox(height:AppSpacing.md),
-              AtlasPlanComparison(arabic:ar,premium:premium,examsEnabled:examsEnabled),
+              AtlasPlanComparison(arabic:ar,languageCode:lang,premium:premium,examsEnabled:examsEnabled),
               const SizedBox(height:AppSpacing.lg),
               if (!premium) ...[
                 FilledButton.icon(
@@ -59,9 +61,10 @@ class _PremiumBenefitsScreenState
                     context, AppRoutes.premiumGiftRedeem,
                   ),
                   icon: const Icon(Icons.redeem_rounded),
-                  label: Text(ar
-                      ? 'تفعيل Premium بكود'
-                      : 'Redeem Premium code'),
+                  label: Text(pickLocaleText(lang,
+                      'تفعيل Premium بكود',
+                      'Redeem Premium code',
+                      'Premium-code inwisselen')),
                 ),
 
               ] else ...[
@@ -70,11 +73,11 @@ class _PremiumBenefitsScreenState
                     context, AppRoutes.premiumReport,
                   ),
                   icon: const Icon(Icons.route_outlined),
-                  label: Text(ar ? 'تقدم رحلتك' : 'Your journey progress'),
+                  label: Text(pickLocaleText(lang, 'تقدم رحلتك', 'Your journey progress', 'Voortgang van je leerpad')),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  ar ? 'خطة Premium مفعّلة على حسابك.' : 'Premium is active on your account.',
+                  pickLocaleText(lang, 'خطة Premium مفعّلة على حسابك.', 'Premium is active on your account.', 'Premium is actief op je account.'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall,
                 ),

@@ -13,6 +13,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/mobile_section.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/rich_math_text.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays active problems from the student's error notebook.
 class ErrorNotebookScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
     ErrorNotebookNotifier notifier,
     int page,int totalPages,
   ) {
+    final lang = context.locale.languageCode;
     if (problems.isEmpty) {
       return RefreshIndicator(
                         onRefresh: () => notifier.load(retainVisible: true),
@@ -86,9 +88,10 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                               icon: Icons.auto_stories_outlined,
                               title: 'error_notebook_empty'.tr(),
                               subtitle: hasFilter
-                                  ? (context.locale.languageCode == 'ar'
-                                      ? 'لا توجد مسائل مطابقة لهذه التصفية.'
-                                      : 'No problems match these filters.')
+                                  ? pickLocaleText(lang,
+                                      'لا توجد مسائل مطابقة لهذه التصفية.',
+                                      'No problems match these filters.',
+                                      'Geen opgaven gevonden voor dit filter.')
                                   : ('error_notebook_empty_desc'.tr()),
 
                             ),
@@ -112,7 +115,7 @@ class _ErrorNotebookScreenState extends ConsumerState<ErrorNotebookScreen> {
                             const SizedBox(height: AppSpacing.md),
                         itemBuilder: (context, index) {
                           if(index==problems.length&&totalPages<=1)return const SizedBox.shrink();
-                          if(index==problems.length)return MathWorldPagination(page:page,pageCount:totalPages,arabic:context.locale.languageCode=='ar',onChanged:notifier.setPage);
+                          if(index==problems.length)return MathWorldPagination(page:page,pageCount:totalPages,arabic:lang=='ar',onChanged:notifier.setPage);
                           final problem = problems[index];
                           return _ErrorNotebookCard(
                             problem: problem,
@@ -142,14 +145,17 @@ class NotebookReviewFilter extends StatelessWidget {
   final bool ar,selected;
   final int? dueCount;
   final ValueChanged<bool> onSelected;
-  @override Widget build(BuildContext context)=>MobilePanel(padding:const EdgeInsets.all(8),
-    child:Wrap(crossAxisAlignment:WrapCrossAlignment.center,spacing:AppSpacing.sm,runSpacing:AppSpacing.sm,children:[
-      FilterChip(selected:selected,onSelected:onSelected,
-        label:Text(ar?'المراجعة المستحقة (${dueCount??'—'})':'Due for review (${dueCount??'—'})'),
-        avatar:const Icon(Icons.event_repeat_rounded,size:17)),
-      if(selected)TextButton(onPressed:()=>onSelected(false),child:Text(ar?'إلغاء التصفية':'Clear filters')),
-    ]),
-  );
+  @override Widget build(BuildContext context){
+    final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
+    return MobilePanel(padding:const EdgeInsets.all(8),
+      child:Wrap(crossAxisAlignment:WrapCrossAlignment.center,spacing:AppSpacing.sm,runSpacing:AppSpacing.sm,children:[
+        FilterChip(selected:selected,onSelected:onSelected,
+          label:Text(pickLocaleText(lang,'المراجعة المستحقة (${dueCount??'—'})','Due for review (${dueCount??'—'})','Klaar voor herhaling (${dueCount??'—'})')),
+          avatar:const Icon(Icons.event_repeat_rounded,size:17)),
+        if(selected)TextButton(onPressed:()=>onSelected(false),child:Text(pickLocaleText(lang,'إلغاء التصفية','Clear filters','Filters wissen'))),
+      ]),
+    );
+  }
 }
 
 class _ErrorNotebookCard extends StatelessWidget {

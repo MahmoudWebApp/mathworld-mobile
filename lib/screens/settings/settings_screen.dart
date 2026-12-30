@@ -23,6 +23,7 @@ import '../../widgets/mobile_section.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/account_password_dialog.dart';
 import '../../widgets/platform_contact_card.dart';
+import '../../utils/locale_text.dart';
 
 final appVersionLabelProvider = FutureProvider<String>((ref) async {
   final info = await PackageInfo.fromPlatform();
@@ -40,11 +41,11 @@ class LearningStageSettingsEntry extends StatelessWidget {
   final String? stageName;
   @override
   Widget build(BuildContext context) {
-    final ar=Localizations.localeOf(context).languageCode=='ar';
+    final lang=Localizations.localeOf(context).languageCode;
     return MobileActionRow(
       icon:Icons.school_outlined,color:color,
-      title:ar?'المرحلة والصف':'Stage and grade',
-      subtitle:stageName??(ar?'اختر مرحلتك وصفك':'Choose your stage and grade'),
+      title:pickLocaleText(lang,'المرحلة والصف','Stage and grade','Niveau en leerjaar'),
+      subtitle:stageName??pickLocaleText(lang,'اختر مرحلتك وصفك','Choose your stage and grade','Kies je niveau en leerjaar'),
       onTap:()=>Navigator.pushNamed(context,AppRoutes.learningStage),
     );
   }
@@ -66,16 +67,16 @@ class SettingsScreen extends ConsumerWidget {
         : null;
     final stages = ref.watch(stagesProvider).valueOrNull ?? [];
     final stage = stages.where((stage) => stage.id == currentUser?.currentStageId);
+    final lang = context.locale.languageCode;
     final selectedStage = stage.isNotEmpty
-        ? stage.first.getName(context.locale.languageCode)
+        ? stage.first.getName(lang)
         : null;
 
-    final ar=context.locale.languageCode=='ar';
     final primary=Theme.of(context).colorScheme.primary;
     final student=currentUser?.role=='Student';
     final premium=currentUser?.subscriptionType.toLowerCase()=='premium';
     final customization=student?ref.watch(studentCustomizationProvider).valueOrNull:null;
-    String tr(String a,String e)=>ar?a:e;
+    String tr(String a,String e,String n)=>pickLocaleText(lang,a,e,n);
     Widget group(String title,List<Widget> rows)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       MobileSectionTitle(title:title),const SizedBox(height:8),
       MobilePanel(padding:EdgeInsets.zero,child:Column(children:[
@@ -101,15 +102,15 @@ class SettingsScreen extends ConsumerWidget {
         ],
         const SizedBox(height:16),
         if(student)...[
-          group(tr('الحساب والتعلّم','Account & learning'),[
-            MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name'),onTap:()=>showStudentCustomization(context)),
+          group(tr('الحساب والتعلّم','Account & learning','Account en leren'),[
+            MobileActionRow(icon:Icons.face_retouching_natural,color:primary,title:tr('تخصيص الشخصية','Customize profile','Profiel aanpassen'),subtitle:tr('تغيير الأفاتار والاسم المعروض','Change avatar and display name','Avatar en weergavenaam wijzigen'),onTap:()=>showStudentCustomization(context)),
             LearningStageSettingsEntry(color:primary,stageName:selectedStage),
-            MobileActionRow(icon:Icons.workspace_premium_outlined,color:AppColors.pointsGold(context),title:tr('إدارة الاشتراك','Account benefits'),subtitle:tr('المميزات ورمز التفعيل','Benefits and activation code'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits)),
+            MobileActionRow(icon:Icons.workspace_premium_outlined,color:AppColors.pointsGold(context),title:tr('إدارة الاشتراك','Account benefits','Abonnementsvoordelen'),subtitle:tr('المميزات ورمز التفعيل','Benefits and activation code','Voordelen en activatiecode'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits)),
             MobileActionRow(icon:Icons.auto_stories_outlined,color:primary,title:'error_notebook'.tr(),subtitle:'error_notebook_settings_desc'.tr(),onTap:()=>Navigator.pushNamed(context,AppRoutes.errorNotebook)),
-            MobileActionRow(icon:Icons.route_outlined,color:primary,title:tr('رحلتي التعليمية','My Learning Journey'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
+            MobileActionRow(icon:Icons.route_outlined,color:primary,title:tr('رحلتي التعليمية','My Learning Journey','Mijn leerpad'),subtitle:tr('تقدمك في الصف الحالي','Your current grade progress','Je voortgang in dit leerjaar'),onTap:()=>Navigator.pushNamed(context,AppRoutes.premiumReport)),
           ]),
           const SizedBox(height:16),
-          group(tr('أمان الحساب','Account security'),[
+          group(tr('أمان الحساب','Account security','Accountbeveiliging'),[
             if(GoogleIdentityService.available&&googleLinkState?.valueOrNull!=true)
               ListTile(
                   leading: Icon(
@@ -119,22 +120,14 @@ class SettingsScreen extends ConsumerWidget {
                     color: AppColors.primary,
                   ),
                   title: Text(googleLinkState?.valueOrNull == true
-                      ? (context.locale.languageCode == 'ar'
-                          ? 'Google مرتبط بالحساب'
-                          : 'Google account connected')
+                      ? tr('Google مرتبط بالحساب','Google account connected','Google-account gekoppeld')
                       : 'link_google'.tr()),
                   subtitle: Text(googleLinkState?.hasError == true
-                      ? (context.locale.languageCode == 'ar'
-                          ? 'تعذّر التأكد من الربط. اضغط لإعادة المحاولة.'
-                          : 'Could not verify. Tap to retry.')
+                      ? tr('تعذّر التأكد من الربط. اضغط لإعادة المحاولة.','Could not verify. Tap to retry.','Kan koppeling niet verifiëren. Tik om opnieuw te proberen.')
                       : googleLinkState?.isLoading == true
-                          ? (context.locale.languageCode == 'ar'
-                              ? 'جاري التحقق من الربط…'
-                              : 'Checking connection…')
+                          ? tr('جاري التحقق من الربط…','Checking connection…','Koppeling controleren…')
                           : googleLinkState?.valueOrNull == true
-                              ? (context.locale.languageCode == 'ar'
-                                  ? 'ما في حاجة لإعادة ربط الحساب.'
-                                  : 'No need to connect again.')
+                              ? tr('ما في حاجة لإعادة ربط الحساب.','No need to connect again.','Opnieuw koppelen is niet nodig.')
                               : 'link_google_desc'.tr()),
                   trailing: googleLinkState?.isLoading == true
                       ? const SizedBox.square(
@@ -167,16 +160,16 @@ class SettingsScreen extends ConsumerWidget {
                           }
                         },
                 ),
-            MobileActionRow(icon:Icons.lock_outline_rounded,color:primary,title:tr('تغيير كلمة المرور','Change password'),onTap:()async{
+            MobileActionRow(icon:Icons.lock_outline_rounded,color:primary,title:tr('تغيير كلمة المرور','Change password','Wachtwoord wijzigen'),onTap:()async{
               final changed=await showDialog<bool>(context:context,barrierDismissible:false,builder:(_)=>const AccountPasswordDialog());
               if(changed!=true||!context.mounted)return;
               Navigator.pushNamedAndRemoveUntil(context,AppRoutes.login,(_)=>false);
-              showMathWorldNotice(context,tr('تم تغيير كلمة المرور. سجّل الدخول مجدداً.','Password changed. Please sign in again.'),kind:MathWorldNoticeKind.success);
+              showMathWorldNotice(context,tr('تم تغيير كلمة المرور. سجّل الدخول مجدداً.','Password changed. Please sign in again.','Wachtwoord gewijzigd. Log opnieuw in.'),kind:MathWorldNoticeKind.success);
             }),
           ]),
           const SizedBox(height:16),
         ],
-        group(tr('المظهر واللغة','Appearance & language'),[
+        group(tr('المظهر واللغة','Appearance & language','Weergave en taal'),[
           ListTile(leading:Icon(Icons.palette_outlined,color:primary),title:Text('appearance'.tr()),subtitle:Text(switch(settings.themeMode){ThemeMode.system=>'theme_system'.tr(),ThemeMode.light=>'theme_light'.tr(),ThemeMode.dark=>'theme_dark'.tr()}),trailing:LayoutUtils.forwardIcon(context),onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:RadioGroup<ThemeMode>(groupValue:settings.themeMode,onChanged:(value){
             if(value!=null){ref.read(settingsProvider.notifier).setThemeMode(value);Navigator.pop(sheet);}
           },child:const Column(mainAxisSize:MainAxisSize.min,children:[
@@ -186,13 +179,13 @@ class SettingsScreen extends ConsumerWidget {
           ]))))),
           SwitchListTile(
             secondary: Icon(Icons.music_note_rounded,color:primary),
-            title: Text(context.locale.languageCode=='ar'?'أصوات الاحتفال':'Celebration sounds'),
+            title: Text(tr('أصوات الاحتفال','Celebration sounds','Feestgeluiden')),
             value: settings.celebrationSound,
             onChanged: (value) => ref.read(settingsProvider.notifier).setCelebrationSound(value),
           ),
           SwitchListTile(
             secondary: Icon(Icons.vibration_rounded,color:primary),
-            title: Text(context.locale.languageCode=='ar'?'اهتزاز الاحتفال':'Celebration haptics'),
+            title: Text(tr('اهتزاز الاحتفال','Celebration haptics','Trilling bij feest')),
             value: settings.celebrationHaptics,
             onChanged: (value) => ref.read(settingsProvider.notifier).setCelebrationHaptics(value),
           ),

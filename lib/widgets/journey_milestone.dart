@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'geometric_celebration_painter.dart';
+import '../utils/locale_text.dart';
 
 enum JourneyMilestoneKind { journey, challenge, exam }
 
@@ -22,6 +23,7 @@ class _JourneyMilestoneState extends State<JourneyMilestone>{
   }
   @override Widget build(BuildContext context){
     if(widget.scope.isEmpty||!widget.complete)return const SizedBox.shrink();
+    final lang=widget.arabic?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
     final theme=Theme.of(context);
     final success=widget.passed;
     final ink=success?(theme.brightness==Brightness.dark?const Color(0xFFF5C518):const Color(0xFFA16207)):theme.colorScheme.primary;
@@ -38,7 +40,7 @@ class _JourneyMilestoneState extends State<JourneyMilestone>{
     return Row(key:const ValueKey('journey-milestone'),children:[
       ExcludeSemantics(child:art),
       const SizedBox(width:12),
-      Expanded(child:Text(!success?(widget.arabic?'أتممت التقييم':'Assessment completed'):(widget.arabic?'محطة إنجاز':'Achievement milestone'),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800))),
+      Expanded(child:Text(!success?pickLocaleText(lang,'أتممت التقييم','Assessment completed','Toets voltooid'):pickLocaleText(lang,'محطة إنجاز','Achievement milestone','Mijlpaal bereikt'),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800))),
     ]);
   }
 }

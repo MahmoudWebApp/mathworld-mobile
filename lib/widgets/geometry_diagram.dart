@@ -14,7 +14,11 @@ class GeometryDiagram extends StatelessWidget {
     final viewport = Map<String, dynamic>.from(scene['viewport'] as Map);
     final width = (viewport['width'] as num).toDouble();
     final height = (viewport['height'] as num).toDouble();
-    final description = (scene[isArabic ? 'altTextAr' : 'altTextEn'] as String);
+    final isDutch = !isArabic && Localizations.maybeLocaleOf(context)?.languageCode == 'nl';
+    final nlAlt = isDutch ? (scene['altTextNl'] is String ? (scene['altTextNl'] as String).trim() : '') : '';
+    final description = nlAlt.isNotEmpty
+        ? nlAlt
+        : (scene[isArabic ? 'altTextAr' : 'altTextEn'] as String);
     final theme = Theme.of(context);
     return Semantics(
       label: description,

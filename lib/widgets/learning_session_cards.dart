@@ -13,6 +13,7 @@ import '../providers/dashboard_provider.dart';
 import '../providers/leaderboard_provider.dart';
 import '../screens/home/learning_session_screen.dart';
 import '../services/learning_session_api.dart';
+import '../utils/locale_text.dart';
 
 typedef SessionCardKey=({int userId,int stageId,int? trackId});
 final _dailySessionProvider=FutureProvider.autoDispose.family<Map<String,dynamic>?,SessionCardKey>((ref,key){
@@ -27,7 +28,7 @@ class LearningSessionCards extends ConsumerWidget{
   @override Widget build(BuildContext context,WidgetRef ref){
     final user=ref.watch(authProvider.select((s)=>s.user));
     if(!journey.learningSessionsEnabled||user?.role!='Student'||user?.currentStageId!=journey.stageId||user==null)return const SizedBox.shrink();
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
     final premium=ref.watch(studentPremiumProvider).valueOrNull==true;
     final key=(userId:user.id,stageId:journey.stageId,trackId:journey.trackId);
     final daily=premium?ref.watch(_dailySessionProvider(key)):null;
@@ -37,10 +38,10 @@ class LearningSessionCards extends ConsumerWidget{
       if(kind=='practice'){
         final available=journey.categories.where((c)=>c.accessVerified&&!c.isLocked&&c.totalProblems>=5).toList();
         final choice=await showDialog<int>(context:context,builder:(dialog)=>SimpleDialog(
-          title:Text(ar?'نطاق التدريب':'Practice scope'),
+          title:Text(pickLocaleText(lang,'نطاق التدريب','Practice scope','Oefenbereik')),
           children:[
-            SimpleDialogOption(onPressed:()=>Navigator.pop(dialog,0),child:Text(ar?'كل الفئات المتاحة':'All available topics')),
-            for(final item in available)SimpleDialogOption(onPressed:()=>Navigator.pop(dialog,item.categoryId),child:Text(ar?item.nameAr:item.nameEn)),
+            SimpleDialogOption(onPressed:()=>Navigator.pop(dialog,0),child:Text(pickLocaleText(lang,'كل الفئات المتاحة','All available topics','Alle beschikbare onderwerpen'))),
+            for(final item in available)SimpleDialogOption(onPressed:()=>Navigator.pop(dialog,item.categoryId),child:Text(item.getName(lang))),
           ]));
         if(choice==null||!context.mounted)return;
         category=choice==0?null:choice;
@@ -53,14 +54,14 @@ class LearningSessionCards extends ConsumerWidget{
     }
     final complete=daily?.valueOrNull?['IsComplete']==true;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Card(child:ListTile(leading:const Icon(Icons.school_outlined),title:Text(ar?'جلسة تدريب':'Practice session'),subtitle:Text(ar?'من 5 إلى 10 مسائل':'5 to 10 questions'),onTap:()=>open('practice'),trailing:LayoutUtils.forwardIcon(context))),
-      if(premium&&!complete)Card(child:ListTile(leading:const Icon(Icons.emoji_events_outlined,color:AppColors.rewardGold),title:Text(ar?'تحدي اليوم':'Daily challenge'),subtitle:Text(daily?.isLoading==true?(ar?'جارٍ التحقق…':'Checking…'):daily?.hasError==true?(ar?'تعذّر تحميل التحدي':'Challenge unavailable'):daily?.valueOrNull!=null?'${daily!.valueOrNull!['Completed']} / 5':ar?'5 مسائل':'5 questions'),onTap:()=>open('daily'),trailing:const Icon(Icons.chevron_right))),
+      Card(child:ListTile(leading:const Icon(Icons.school_outlined),title:Text(pickLocaleText(lang,'جلسة تدريب','Practice session','Oefensessie')),subtitle:Text(pickLocaleText(lang,'من 5 إلى 10 مسائل','5 to 10 questions','5 tot 10 opgaven')),onTap:()=>open('practice'),trailing:LayoutUtils.forwardIcon(context))),
+      if(premium&&!complete)Card(child:ListTile(leading:const Icon(Icons.emoji_events_outlined,color:AppColors.rewardGold),title:Text(pickLocaleText(lang,'تحدي اليوم','Daily challenge','Dagelijkse uitdaging')),subtitle:Text(daily?.isLoading==true?pickLocaleText(lang,'جارٍ التحقق…','Checking…','Controleren…'):daily?.hasError==true?pickLocaleText(lang,'تعذّر تحميل التحدي','Challenge unavailable','Uitdaging niet beschikbaar'):daily?.valueOrNull!=null?'${daily!.valueOrNull!['Completed']} / 5':pickLocaleText(lang,'5 مسائل','5 questions','5 opgaven')),onTap:()=>open('daily'),trailing:const Icon(Icons.chevron_right))),
       const SizedBox(height:12),
       MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(ar?'إنجازات التدريب والتحديات':'Practice and challenge achievements',style:Theme.of(context).textTheme.titleMedium),
-        achievements.when(loading:()=>const LinearProgressIndicator(),error:(_,__)=>TextButton(onPressed:()=>ref.invalidate(_sessionAchievementsProvider(user.id)),child:Text(ar?'إعادة المحاولة':'Retry')),data:(data)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${ar?'جلسات مكتملة':'Completed sessions'}: ${sessionInt(data['CompletedPracticeSessions'])} · ${ar?'تحديات':'Challenges'}: ${sessionInt(data['CompletedDailyChallenges'])}'),
-          Wrap(spacing:8,runSpacing:8,children:[for(final badge in sessionRows(data['Badges']))Chip(avatar:const Icon(Icons.military_tech,color:Color(0xFFF59E0B)),label:Text(sessionText(badge,ar?'TitleAr':'TitleEn')))]),
+        Text(pickLocaleText(lang,'إنجازات التدريب والتحديات','Practice and challenge achievements','Oefen- en uitdagingsprestaties'),style:Theme.of(context).textTheme.titleMedium),
+        achievements.when(loading:()=>const LinearProgressIndicator(),error:(_,__)=>TextButton(onPressed:()=>ref.invalidate(_sessionAchievementsProvider(user.id)),child:Text(pickLocaleText(lang,'إعادة المحاولة','Retry','Opnieuw proberen'))),data:(data)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('${pickLocaleText(lang,'جلسات مكتملة','Completed sessions','Voltooide sessies')}: ${sessionInt(data['CompletedPracticeSessions'])} · ${pickLocaleText(lang,'تحديات','Challenges','Uitdagingen')}: ${sessionInt(data['CompletedDailyChallenges'])}'),
+          Wrap(spacing:8,runSpacing:8,children:[for(final badge in sessionRows(data['Badges']))Chip(avatar:const Icon(Icons.military_tech,color:Color(0xFFF59E0B)),label:Text(pickLocalizedField(lang,ar:sessionText(badge,'TitleAr'),en:sessionText(badge,'TitleEn'),nl:sessionText(badge,'TitleNl'))))]),
         ])),
       ])),
       const SizedBox(height:16),

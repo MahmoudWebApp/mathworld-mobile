@@ -6,6 +6,7 @@ import '../providers/repositories_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/leaderboard_provider.dart';
 import 'glass_card.dart';
+import '../utils/locale_text.dart';
 
 final leaderboardNamePreferenceProvider=FutureProvider.autoDispose.family<bool,int>((ref,id) async{
   final user=ref.watch(authProvider.select((s)=>s.user));
@@ -26,14 +27,14 @@ class _LeaderboardNamePreferenceState extends ConsumerState<LeaderboardNamePrefe
   bool failed=false;
   @override
   Widget build(BuildContext context){
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
     final provider=leaderboardNamePreferenceProvider(widget.userId);
     final q=ref.watch(provider);
     return GlassCard(padding:EdgeInsets.zero,child:q.when(
       loading:()=>const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator())),
-      error:(_,__)=>ListTile(title:Text(ar?'تعذّر تحميل الخصوصية':'Could not load privacy'),trailing:TextButton(onPressed:()=>ref.invalidate(provider),child:Text(ar?'إعادة المحاولة':'Retry'))),
+      error:(_,__)=>ListTile(title:Text(pickLocaleText(lang,'تعذّر تحميل الخصوصية','Could not load privacy','Kan privacy-instelling niet laden')),trailing:TextButton(onPressed:()=>ref.invalidate(provider),child:Text(pickLocaleText(lang,'إعادة المحاولة','Retry','Opnieuw proberen')))),
       data:(value)=>Column(children:[
-        SwitchListTile(title:Text(ar?'عرض اسمي الكامل للطلاب في مرحلتي':'Show my full name to students in my stage'),value:value,onChanged:saving?null:(next)async{
+        SwitchListTile(title:Text(pickLocaleText(lang,'عرض اسمي الكامل للطلاب في مرحلتي','Show my full name to students in my stage','Mijn volledige naam tonen aan leerlingen in mijn niveau')),value:value,onChanged:saving?null:(next)async{
           setState((){saving=true;failed=false;});
           try{
             if(ref.read(authProvider).user?.id!=widget.userId)return;
@@ -44,7 +45,7 @@ class _LeaderboardNamePreferenceState extends ConsumerState<LeaderboardNamePrefe
           }catch(_){if(mounted)setState(()=>failed=true);}
           finally{if(mounted)setState(()=>saving=false);}
         }),
-        if(failed)Padding(padding:const EdgeInsets.all(12),child:Text(ar?'تعذّر حفظ الاختيار':'Could not save preference')),
+        if(failed)Padding(padding:const EdgeInsets.all(12),child:Text(pickLocaleText(lang,'تعذّر حفظ الاختيار','Could not save preference','Kan voorkeur niet opslaan'))),
       ]),
     ));
   }

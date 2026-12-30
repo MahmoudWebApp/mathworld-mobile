@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/locale_text.dart';
 
 enum ChallengeStationState { correct, review, current, upcoming }
 
@@ -10,6 +11,7 @@ class ChallengeStationPath extends StatelessWidget {
   final VoidCallback? onCurrent;
   @override
   Widget build(BuildContext context){
+    final lang=arabic?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
     final scheme=Theme.of(context).colorScheme;
     final dark=Theme.of(context).brightness==Brightness.dark;
     final motion=MediaQuery.disableAnimationsOf(context)||!TickerMode.of(context);
@@ -37,10 +39,10 @@ class ChallengeStationPath extends StatelessWidget {
                 ChallengeStationState.upcoming=>scheme.onSurfaceVariant,
               };
               final label=switch(state){
-                ChallengeStationState.correct=>arabic?'صحيحة':'Correct',
-                ChallengeStationState.review=>arabic?'تحتاج مراجعة':'Needs review',
-                ChallengeStationState.current=>arabic?'الحالية':'Current',
-                ChallengeStationState.upcoming=>arabic?'قادمة':'Upcoming',
+                ChallengeStationState.correct=>pickLocaleText(lang,'صحيحة','Correct','Juist'),
+                ChallengeStationState.review=>pickLocaleText(lang,'تحتاج مراجعة','Needs review','Nakijken'),
+                ChallengeStationState.current=>pickLocaleText(lang,'الحالية','Current','Huidig'),
+                ChallengeStationState.upcoming=>pickLocaleText(lang,'قادمة','Upcoming','Volgend'),
               };
               final ink=current?(practice?scheme.onPrimary:Colors.white):color;
               final node=SizedBox(key:ValueKey('challenge-station-$i'),width:diameter,height:diameter,child:CustomPaint(
@@ -51,7 +53,7 @@ class ChallengeStationPath extends StatelessWidget {
                 ]))),
               ));
               final shown=current&&!motion?TweenAnimationBuilder<double>(tween:Tween(begin:.9,end:1),duration:const Duration(milliseconds:350),child:node,builder:(_,scale,child)=>Transform.scale(scale:scale,child:child)):node;
-              return Semantics(label:arabic?'المسألة ${i+1}: $label':'Question ${i+1}: $label',button:actionable?true:null,
+              return Semantics(label:pickLocaleText(lang,'المسألة ${i+1}: $label','Question ${i+1}: $label','Vraag ${i+1}: $label'),button:actionable?true:null,
                 child:Padding(padding:practice?EdgeInsets.zero:EdgeInsets.only(top:i.isOdd?16:0,bottom:i.isEven?16:0),child:actionable?Material(type:MaterialType.transparency,child:InkWell(key:const ValueKey('current-challenge-entry'),onTap:onCurrent,child:shown)):shown));
             }),
         ]),
@@ -102,15 +104,20 @@ class ExamJourneyPath extends StatelessWidget{
   final bool arabic;
   final double? progress;
   @override Widget build(BuildContext context){
+    final lang=arabic?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
     final theme=Theme.of(context), scheme=theme.colorScheme;
     final dark=theme.brightness==Brightness.dark;
     final motion=MediaQuery.disableAnimationsOf(context)||!TickerMode.of(context);
-    final labels=arabic?['اختيار الامتحان','حل المسائل','النتيجة']:['Choose','Solve','Results'];
+    final labels=[
+      pickLocaleText(lang,'اختيار الامتحان','Choose','Kiezen'),
+      pickLocaleText(lang,'حل المسائل','Solve','Oplossen'),
+      pickLocaleText(lang,'النتيجة','Results','Resultaat'),
+    ];
     return Stack(children:[
       Positioned(top:28,left:40,right:40,child:Container(height:2,color:scheme.outlineVariant)),
       Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
         for(var i=0;i<3;i++)Expanded(child:Semantics(
-          label:labels[i]+(i==phase?(arabic?'، الحالية':', Current'):i<phase?(arabic?'، مكتملة':', Completed'):''),
+          label:labels[i]+(i==phase?pickLocaleText(lang,'، الحالية',', Current',', Huidig'):i<phase?pickLocaleText(lang,'، مكتملة',', Completed',', Voltooid'):''),
           child:Column(mainAxisSize:MainAxisSize.min,children:[
             TweenAnimationBuilder<double>(tween:Tween(begin:i==phase&&!motion ? .9 : 1,end:1),duration:motion?Duration.zero:const Duration(milliseconds:350),builder:(_,scale,child)=>Transform.scale(scale:scale,child:child),
               child: SizedBox(key:ValueKey('exam-phase-$i'),width:56,height:56,child:CustomPaint(
@@ -125,7 +132,7 @@ class ExamJourneyPath extends StatelessWidget{
               ))),
             const SizedBox(height:8),
             ExcludeSemantics(child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Text(labels[i],textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(fontWeight:i==phase?FontWeight.w800:FontWeight.w500,color:i==phase?scheme.primary:scheme.onSurfaceVariant)))),
-            if(i==1&&phase==1&&progress!=null)Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),child:LinearProgressIndicator(value:progress!.clamp(0.0,1.0).toDouble(),semanticsLabel:arabic?'الأسئلة المجاب عنها':'Answered questions',minHeight:5)),
+            if(i==1&&phase==1&&progress!=null)Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),child:LinearProgressIndicator(value:progress!.clamp(0.0,1.0).toDouble(),semanticsLabel:pickLocaleText(lang,'الأسئلة المجاب عنها','Answered questions','Beantwoorde vragen'),minHeight:5)),
           ]),
         )),
       ]),

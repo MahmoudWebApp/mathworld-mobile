@@ -1,30 +1,33 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../utils/locale_text.dart';
 import 'mobile_section.dart';
 
 /// Mirrors the web benefits catalogue; these descriptions never grant access.
 class PlanFeature {
   final String id, ar, en;
+  final String? nl;
   final IconData icon;
-  const PlanFeature(this.id,this.ar,this.en,this.icon);
-  String label(bool arabic)=>arabic?ar:en;
+  const PlanFeature(this.id,this.ar,this.en,this.icon,{this.nl});
+  String label(bool arabic,{String? languageCode}) =>
+    pickLocaleText(languageCode ?? (arabic ? 'ar' : 'en'), ar, en, nl ?? en);
 }
 
 const freePlanFeatures = [
-  PlanFeature('topics','فئتان مفتوحتان من كل مرحلة','Two unlocked categories per stage',Icons.lock_open_rounded),
-  PlanFeature('practice','حل عدد غير محدود من المسائل المتاحة','Unlimited problems in your open categories',Icons.functions_rounded),
-  PlanFeature('progress','الاحتفاظ بالنقاط والتقدم في كل مرحلة','Stage points and progress are preserved',Icons.insights_outlined),
+  PlanFeature('topics','فئتان مفتوحتان من كل مرحلة','Two unlocked categories per stage',Icons.lock_open_rounded,nl:'Twee ontgrendelde categorieën per niveau'),
+  PlanFeature('practice','حل عدد غير محدود من المسائل المتاحة','Unlimited problems in your open categories',Icons.functions_rounded,nl:'Onbeperkt opgaven oplossen in je open categorieën'),
+  PlanFeature('progress','الاحتفاظ بالنقاط والتقدم في كل مرحلة','Stage points and progress are preserved',Icons.insights_outlined,nl:'Punten en voortgang per niveau blijven bewaard'),
 ];
 
 const _premiumPlanFeatures = [
-  PlanFeature('practice','حل عدد غير محدود من المسائل في جميع الفئات','Unlimited problems in all categories',Icons.functions_rounded),
-  PlanFeature('topics','فتح جميع فئات الصف أو المساق الحالي','Unlock all topics in the selected grade or course',Icons.lock_open_rounded),
-  PlanFeature('hints','تلميحات متدرجة تساعد على حل المسائل','Progressive hints to help solve problems',Icons.lightbulb_outline),
-  PlanFeature('documents','تحميل السؤال وطريقة الحل بصيغتي PDF وWord بعد الإجابة الصحيحة','Download the question and solution as PDF and Word after a correct answer',Icons.file_download_outlined),
-  PlanFeature('analytics','تقارير وإحصائيات شخصية مع تصدير PDF وExcel','Personal analytics with PDF and Excel reports',Icons.insights_outlined),
-  PlanFeature('challenge','تحدٍ يومي تفاعلي حتى خمس مسائل متتالية','Sequential daily challenge with up to five questions',Icons.emoji_events_outlined),
-  PlanFeature('exams','امتحانات مخصصة وشهادة عند الاجتياز','Custom exams with a certificate on passing',Icons.school_outlined),
-  PlanFeature('adfree','بدون إعلانات ضمن MathSuper','Ad-free MathSuper',Icons.shield_outlined),
+  PlanFeature('practice','حل عدد غير محدود من المسائل في جميع الفئات','Unlimited problems in all categories',Icons.functions_rounded,nl:'Onbeperkt opgaven in alle categorieën'),
+  PlanFeature('topics','فتح جميع فئات الصف أو المساق الحالي','Unlock all topics in the selected grade or course',Icons.lock_open_rounded,nl:'Alle onderwerpen in de huidige groep of vak ontgrendelen'),
+  PlanFeature('hints','تلميحات متدرجة تساعد على حل المسائل','Progressive hints to help solve problems',Icons.lightbulb_outline,nl:'Stapsgewijze hints om opgaven op te lossen'),
+  PlanFeature('documents','تحميل السؤال وطريقة الحل بصيغتي PDF وWord بعد الإجابة الصحيحة','Download the question and solution as PDF and Word after a correct answer',Icons.file_download_outlined,nl:'Download de opgave en uitwerking als PDF en Word na een goed antwoord'),
+  PlanFeature('analytics','تقارير وإحصائيات شخصية مع تصدير PDF وExcel','Personal analytics with PDF and Excel reports',Icons.insights_outlined,nl:'Persoonlijke analyses met PDF- en Excel-export'),
+  PlanFeature('challenge','تحدٍ يومي تفاعلي حتى خمس مسائل متتالية','Sequential daily challenge with up to five questions',Icons.emoji_events_outlined,nl:'Dagelijkse uitdaging met maximaal vijf opeenvolgende vragen'),
+  PlanFeature('exams','امتحانات مخصصة وشهادة عند الاجتياز','Custom exams with a certificate on passing',Icons.school_outlined,nl:'Aangepaste examens met een certificaat bij slagen'),
+  PlanFeature('adfree','بدون إعلانات ضمن MathSuper','Ad-free MathSuper',Icons.shield_outlined,nl:'Advertentievrij MathSuper'),
 ];
 
 List<PlanFeature> premiumPlanFeatures({required bool examsEnabled}) =>
@@ -32,7 +35,8 @@ List<PlanFeature> premiumPlanFeatures({required bool examsEnabled}) =>
 
 class AtlasPlanComparison extends StatelessWidget {
   final bool arabic, premium, examsEnabled;
-  const AtlasPlanComparison({super.key,required this.arabic,required this.premium,required this.examsEnabled});
+  final String? languageCode;
+  const AtlasPlanComparison({super.key,required this.arabic,required this.premium,required this.examsEnabled,this.languageCode});
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -43,6 +47,7 @@ class AtlasPlanComparison extends StatelessWidget {
 
   Widget _tier(BuildContext context,{required String title,required bool selected,required List<PlanFeature> features}){
     final theme=Theme.of(context), scheme=theme.colorScheme;
+    final lang=languageCode??(arabic?'ar':'en');
     final accent=title=='Premium'
       ? (theme.brightness==Brightness.dark?AppColors.rewardGoldBright:AppColors.rewardGoldInk)
       : scheme.primary;
@@ -58,7 +63,7 @@ class AtlasPlanComparison extends StatelessWidget {
           if(selected)...[
             const SizedBox(height:6),
             Row(children:[Icon(Icons.check_circle_outline,color:iconAccent,size:18),const SizedBox(width:6),
-              Expanded(child:Text(arabic?'خطتك الحالية':'Current plan',style:theme.textTheme.labelLarge?.copyWith(color:accent,fontWeight:FontWeight.w700)))]),
+              Expanded(child:Text(pickLocaleText(lang,'خطتك الحالية','Current plan','Huidig abonnement'),style:theme.textTheme.labelLarge?.copyWith(color:accent,fontWeight:FontWeight.w700)))]),
           ],
         ])),
         for(final feature in features)...[
@@ -66,7 +71,7 @@ class AtlasPlanComparison extends StatelessWidget {
           Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Icon(feature.icon,size:20,color:feature.id=='challenge'?scheme.error:iconAccent),
             const SizedBox(width:10),
-            Expanded(child:Text(feature.label(arabic),style:theme.textTheme.bodyMedium)),
+            Expanded(child:Text(feature.label(arabic,languageCode:lang),style:theme.textTheme.bodyMedium)),
           ])),
         ],
       ]));

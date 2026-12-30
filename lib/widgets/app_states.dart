@@ -5,6 +5,7 @@ import '../config/design_tokens.dart';
 import '../config/atlas_geometry_tokens.dart';
 import 'glass_card.dart';
 import 'mobile_section.dart';
+import '../utils/locale_text.dart';
 
 /// Standard error state used across the application.
 class AppErrorView extends StatelessWidget {
@@ -134,7 +135,7 @@ class AppInlineLoader extends StatelessWidget {
   const AppInlineLoader({super.key,this.size=20});
   final double size;
   @override Widget build(BuildContext context)=>Semantics(
-    label:Localizations.localeOf(context).languageCode=='ar'?'جارٍ التحميل':'Loading',
+    label:pickLocaleText(Localizations.localeOf(context).languageCode,'جارٍ التحميل','Loading','Laden'),
     child:SizedBox.square(
       dimension:size,
       child:CircularProgressIndicator(strokeWidth:2.5,
@@ -227,7 +228,7 @@ class AppContentSkeleton extends StatelessWidget {
             children:[bar(double.infinity,15),const SizedBox(height:8),bar(120,15),const SizedBox(height:8),bar(75,12)],
           )),const SizedBox(width:8),bar(34,16)]),
     );
-    final ar=Localizations.localeOf(context).languageCode=='ar';
+    final lang=Localizations.localeOf(context).languageCode;
     return LayoutBuilder(builder:(context,constraints){
       final count=this.count.clamp(1,8).toInt();
       final height=constraints.hasBoundedHeight?constraints.maxHeight:320.0;
@@ -241,7 +242,7 @@ class AppContentSkeleton extends StatelessWidget {
       return SizedBox(height:height,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         if(title!=null)Padding(padding:const EdgeInsets.fromLTRB(16,12,16,4),child:Text(title!,style:Theme.of(context).textTheme.headlineSmall)),
         if(sectionTitle!=null)Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:MobileSectionTitle(title:sectionTitle!)),
-        Expanded(child:Semantics(label:ar?'جارٍ تحميل المحتوى':'Loading content',child:AppSkeletonPulse(child:child))),
+        Expanded(child:Semantics(label:pickLocaleText(lang,'جارٍ تحميل المحتوى','Loading content','Inhoud laden'),child:AppSkeletonPulse(child:child))),
       ]));
     });
   }

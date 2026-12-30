@@ -27,17 +27,19 @@ import '../../widgets/mobile_section.dart';
 import '../../widgets/learning_track_workspace.dart';
 import '../../widgets/student_browse_navigation.dart';
 import '../stages/stage_categories_screen.dart';
+import '../../utils/locale_text.dart';
 
 class CurrentGradeReportScreen extends ConsumerWidget {
   const CurrentGradeReportScreen({super.key,this.embedded=false});
   final bool embedded;
   @override Widget build(BuildContext context,WidgetRef ref){
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
+    final ar=lang=='ar';
     final entitlement=ref.watch(studentPremiumProvider);
     return Scaffold(appBar:embedded?null:AppBar(),
       bottomNavigationBar:embedded?null:const StudentBrowseNavigation(parentIndex:1),
       body:SafeArea(top:false,child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'رحلتي التعليمية':'My Learning Journey',color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:pickLocaleText(lang,'رحلتي التعليمية','My Learning Journey','Mijn leerpad'),color:const Color(0xFF251747),accent:const Color(0xFFFF80CA),icon:Icons.route_outlined)),
         Expanded(child:entitlement.when(skipLoadingOnRefresh:false,skipLoadingOnReload:false,
         loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
         error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(studentPremiumProvider)),
@@ -46,9 +48,9 @@ class CurrentGradeReportScreen extends ConsumerWidget {
           error:(e,_){
             final code=e is AppException?e.serverMessage?.trim():null;
             final message=code=='TrackReportIsolationUnavailable'
-              ?(ar?'تقرير الصف غير متاح حالياً. تقدمك محفوظ ولم يُحذف.':'The grade report is currently unavailable. Your progress is preserved.')
+              ?pickLocaleText(lang,'تقرير الصف غير متاح حالياً. تقدمك محفوظ ولم يُحذف.','The grade report is currently unavailable. Your progress is preserved.','Het leerjaarrapport is momenteel niet beschikbaar. Je voortgang blijft bewaard.')
               :code=='LearningTrackRequired'
-                ?(ar?'اختر الصف أو المستوى التعليمي لعرض التقرير.':'Choose a grade or level to view the report.')
+                ?pickLocaleText(lang,'اختر الصف أو المستوى التعليمي لعرض التقرير.','Choose a grade or level to view the report.','Kies een leerjaar of niveau om het rapport te bekijken.')
                 :localizedErrorMessage(e);
             return AppErrorView(message:message,onRetry:(){ref.invalidate(trackSelectionProvider);ref.invalidate(currentGradeReportProvider);});
           },
@@ -62,20 +64,21 @@ class CurrentGradeReportScreen extends ConsumerWidget {
 class _BasicJourney extends ConsumerWidget {
   const _BasicJourney();
   @override Widget build(BuildContext context,WidgetRef ref){
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
+    final ar=lang=='ar';
     final selection=ref.watch(trackSelectionProvider);
     final selected=selection.hasError||selection.isLoading?null:selection.valueOrNull;
     return ref.watch(learningJourneyProvider).when(skipLoadingOnReload:false,skipLoadingOnRefresh:false,
       loading:()=>const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
       error:(e,_)=>AppErrorView(message:localizedErrorMessage(e),onRetry:()=>ref.invalidate(learningJourneyProvider)),
-      data:(j)=>j==null?Center(child:Text(ar?'اختر مرحلتك لعرض تقدمك.':'Select your stage to see progress.')):CurrentGradeReportBody(
+      data:(j)=>j==null?Center(child:Text(pickLocaleText(lang,'اختر مرحلتك لعرض تقدمك.','Select your stage to see progress.','Kies je niveau om je voortgang te zien.'))):CurrentGradeReportBody(
         ar:ar,basic:true,presentation:journeyPresentation(selected,j.stageId,j.trackId),
         onRefresh:() async {try{await ref.refresh(learningJourneyProvider.future).then((_) {});}catch(_){}},
         report:{
-          'Track':{'NameAr':j.nameAr,'NameEn':j.nameEn},'TrackId':j.trackId,'StageId':j.stageId,
+          'Track':{'NameAr':j.nameAr,'NameEn':j.nameEn,'NameNl':j.nameNl},'TrackId':j.trackId,'StageId':j.stageId,
           'Solved':j.solvedProblems,'ProblemsCount':j.totalProblems,'Points':j.totalPoints,
           'Categories':[for(final c in j.categories){
-            'CategoryId':c.categoryId,'NameAr':c.nameAr,'NameEn':c.nameEn,'Solved':c.solvedProblems,'ProblemsCount':c.totalProblems,
+            'CategoryId':c.categoryId,'NameAr':c.nameAr,'NameEn':c.nameEn,'NameNl':c.nameNl,'Solved':c.solvedProblems,'ProblemsCount':c.totalProblems,
             'Attempts':c.attemptedProblems,'IsLocked':c.isLocked,'AccessVerified':c.accessVerified,
           }],
         },
@@ -93,10 +96,11 @@ class CurrentGradeReportBody extends StatelessWidget {
   final Widget? exportActions;
   String percent(Object? v)=>v is num?'${v.toStringAsFixed(1)}%':'—';
   @override Widget build(BuildContext context){
+    final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
     final theme=Theme.of(context), colors=theme.colorScheme;
     final early=presentation==StudentPresentation.early;
     final professional=presentation==StudentPresentation.professional||presentation==StudentPresentation.independent;
-    final continueLabel=ar?'استمر':'Continue';
+    final continueLabel=pickLocaleText(lang,'استمر','Continue','Ga verder');
     // Match the square MathSuper CTA in the Web journey without changing routes.
     final journeyAction=FilledButton.styleFrom(
       minimumSize:const Size(0,48),
@@ -121,12 +125,12 @@ class CurrentGradeReportBody extends StatelessWidget {
     VoidCallback? openStation(Map<String,dynamic> c){
       final id=trackNumber(c['CategoryId']);
       if(id<=0||trackNumber(c['ProblemsCount'])<=0||c['IsLocked']==true||(basic&&(c['AccessVerified']!=true||c['IsLocked']!=false)))return null;
-      if(trackId>0)return ()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:trackId,categoryId:id,name:trackText(c,'Name',ar))));
+      if(trackId>0)return ()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>TrackPracticeScreen(id:trackId,categoryId:id,name:trackText(c,'Name',ar,languageCode:lang))));
       // The verified legacy stage journey has no track. Preserve its existing
       // stage/category route rather than inventing a grade or redirecting away.
       final stageId=trackNumber(report['StageId']);
       if(!basic||stageId<=0)return null;
-      return ()=>Navigator.pushNamed(context,AppRoutes.problems,arguments:{'categoryId':id,'stageId':stageId,'title':trackText(c,'Name',ar)});
+      return ()=>Navigator.pushNamed(context,AppRoutes.problems,arguments:{'categoryId':id,'stageId':stageId,'title':trackText(c,'Name',ar,languageCode:lang)});
     }
     final shared=report['ProgressScope']=='SharedStagePracticeCycle';
     return RefreshIndicator(onRefresh:onRefresh,child:ListView(
@@ -137,12 +141,12 @@ class CurrentGradeReportBody extends StatelessWidget {
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             Row(children:[
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(trackText(track,'Name',ar),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700)),
+                Text(trackText(track,'Name',ar,languageCode:lang),style:theme.textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700)),
                 const SizedBox(height:8),
                 Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
                   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                     Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,style:theme.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
-                    Text(ar?'مسألة منجزة':'Problems solved',style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                    Text(pickLocaleText(lang,'مسألة منجزة','Problems solved','Opgeloste opgaven'),style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
                   ])),
                   if(progress!=null)...[const SizedBox(width:6),Text(percent(progress*100),style:theme.textTheme.labelLarge?.copyWith(color:colors.primary,fontWeight:FontWeight.w800))],
                 ]),
@@ -155,8 +159,8 @@ class CurrentGradeReportBody extends StatelessWidget {
             Divider(color:colors.outlineVariant,height:1),
             const SizedBox(height:9),
             Wrap(key:const ValueKey('grade-report-metrics'),spacing:16,runSpacing:10,children:[
-              if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:ar?'دقة إجاباتك':'Answer accuracy',value:percent(report['AccuracyPercent']),accent:colors.primary),
-              _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:ar?'نقاطك':'Your points',value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
+              if(!basic)_JourneyMetric(key:const ValueKey('journey-accuracy'),icon:Icons.track_changes,label:pickLocaleText(lang,'دقة إجاباتك','Answer accuracy','Nauwkeurigheid'),value:percent(report['AccuracyPercent']),accent:colors.primary),
+              _JourneyMetric(key:const ValueKey('journey-points'),icon:Icons.star_rounded,label:pickLocaleText(lang,'نقاطك','Your points','Jouw punten'),value:'${report['Points']??'—'}',accent:AppColors.pointsGold(context),isReward:true),
             ]),
             if(!basic&&exportActions!=null)...[
               const SizedBox(height:8),
@@ -167,13 +171,13 @@ class CurrentGradeReportBody extends StatelessWidget {
         ),
         const SizedBox(height:12),
         JourneyMilestone(kind:JourneyMilestoneKind.journey,arabic:ar,scope:'${report['StageId']??''}:${report['TrackId']??''}',complete:done),
-        MobileSectionTitle(title:early||professional?(ar?'الفئات':'Topics'):(ar?'محطات رحلتك':'Your stations')),
+        MobileSectionTitle(title:early||professional?pickLocaleText(lang,'الفئات','Topics','Onderwerpen'):pickLocaleText(lang,'محطات رحلتك','Your stations','Jouw stations')),
         const SizedBox(height:6),
-        if(categories.isEmpty)Text(ar?'لا توجد محطات بعد.':'No stations yet.'),
+        if(categories.isEmpty)Text(pickLocaleText(lang,'لا توجد محطات بعد.','No stations yet.','Nog geen stations.')),
         if(categories.isNotEmpty)Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:720),child:DecoratedBox(decoration:BoxDecoration(
           gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[colors.primary.withValues(alpha:.075),colors.surface.withValues(alpha:0),const Color(0xFFFF2399).withValues(alpha:.055)]),
         ),child:CustomPaint(painter:_JourneyMapGrid(colors.primary.withValues(alpha:.13)),child:Column(children:[
-          _JourneyEndpoint(key:const ValueKey('journey-map-start'),label:ar?'البداية':'Start',start:true,complete:false),
+          _JourneyEndpoint(key:const ValueKey('journey-map-start'),label:pickLocaleText(lang,'البداية','Start','Start'),start:true,complete:false),
         for(final entry in categories.asMap().entries)
           _JourneyStation(
             category:entry.value,ar:ar,index:entry.key,presentation:presentation,continueLabel:continueLabel,
@@ -183,21 +187,21 @@ class CurrentGradeReportBody extends StatelessWidget {
             previousComplete:completed(entry.value)&&(entry.key==0||completed(categories[entry.key-1])),
             nextComplete:completed(entry.value)&&(entry.key==categories.length-1?done:completed(categories[entry.key+1])),
           ),
-          _JourneyEndpoint(key:const ValueKey('journey-map-finish'),label:ar?'إنجاز الرحلة':'Journey goal',start:false,complete:done),
+          _JourneyEndpoint(key:const ValueKey('journey-map-finish'),label:pickLocaleText(lang,'إنجاز الرحلة','Journey goal','Leerdoel bereikt'),start:false,complete:done),
         ]))))),
         const SizedBox(height:16),
         const SizedBox(height:12),
         if(next==null||openStation(next)==null||done)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(ar?'استكشف المزيد':'Explore more',style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
+          Text(pickLocaleText(lang,'استكشف المزيد','Explore more','Ontdek meer'),style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
           const SizedBox(height:6),
-          Text(ar?'اختر فئة وتدرّب.':'Choose a topic to practise.'),
+          Text(pickLocaleText(lang,'اختر فئة وتدرّب.','Choose a topic to practise.','Kies een onderwerp om te oefenen.')),
           const SizedBox(height:12),
-          FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(ar?'استكشف الفئات':'Explore topics')),
+          FilledButton(style:journeyAction,onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(),body:const CurrentStageCategoriesScreen()))),child:Text(pickLocaleText(lang,'استكشف الفئات','Explore topics','Onderwerpen ontdekken'))),
         ])),
-        if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(ar?'التحليلات المتقدمة وتحميل التقدم من مزايا Premium':'Advanced analytics and progress downloads are Premium features'),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(ar?'ترقية الحساب':'Upgrade account'))])),
-        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(ar?'عن أرقام رحلتي':'About your progress',style:theme.textTheme.bodySmall),children:[
-          Text(basic?(ar?'تقدمك الأساسي حسب الفئات في مرحلتك.':'Your basic progress across topics in your stage.'):shared?(ar?'الإنجاز يعكس التدريب المشترك للمرحلة ضمن مسائل صفك؛ المحاولات المشتركة لا تُنسب حصراً إلى الصف. الدقة والنقاط من سجل المحاولات.':'Completion reflects shared stage practice filtered to your grade; shared attempts are not exclusively grade-attributed. Accuracy and points reflect recorded attempts.'):(ar?'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.':'Completion reflects current practice; accuracy and points reflect recorded attempts.'),style:theme.textTheme.bodySmall),
-          Text(ar?'ترتيب المحطات يتبع ترتيب الفئات المنشورة. إكمال مسائل المحطة لا يعني بالضرورة إتقان جميع مهاراتها.':'Stations follow the published topic order. Solving all station problems does not necessarily mean every skill is mastered.',style:theme.textTheme.bodySmall),
+        if(basic)MobilePanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(pickLocaleText(lang,'التحليلات المتقدمة وتحميل التقدم من مزايا Premium','Advanced analytics and progress downloads are Premium features','Uitgebreide analyses en downloads zijn Premium-functies')),TextButton(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),child:Text(pickLocaleText(lang,'ترقية الحساب','Upgrade account','Account upgraden')))])),
+        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(pickLocaleText(lang,'عن أرقام رحلتي','About your progress','Over je voortgang'),style:theme.textTheme.bodySmall),children:[
+          Text(basic?pickLocaleText(lang,'تقدمك الأساسي حسب الفئات في مرحلتك.','Your basic progress across topics in your stage.','Je basisvoortgang per onderwerp in dit niveau.'):shared?pickLocaleText(lang,'الإنجاز يعكس التدريب المشترك للمرحلة ضمن مسائل صفك؛ المحاولات المشتركة لا تُنسب حصراً إلى الصف. الدقة والنقاط من سجل المحاولات.','Completion reflects shared stage practice filtered to your grade; shared attempts are not exclusively grade-attributed. Accuracy and points reflect recorded attempts.','Voltooiing weerspiegelt gedeelde niveau-oefening gefilterd op jouw leerjaar; gedeelde pogingen horen niet uitsluitend bij één leerjaar. Nauwkeurigheid en punten komen uit je pogingsgeschiedenis.'):pickLocaleText(lang,'الإنجاز يعكس دورة التدريب الحالية؛ الدقة والنقاط من سجل المحاولات.','Completion reflects current practice; accuracy and points reflect recorded attempts.','Voltooiing weerspiegelt je huidige oefenronde; nauwkeurigheid en punten komen uit je pogingsgeschiedenis.'),style:theme.textTheme.bodySmall),
+          Text(pickLocaleText(lang,'ترتيب المحطات يتبع ترتيب الفئات المنشورة. إكمال مسائل المحطة لا يعني بالضرورة إتقان جميع مهاراتها.','Stations follow the published topic order. Solving all station problems does not necessarily mean every skill is mastered.','Stations volgen de gepubliceerde volgorde van onderwerpen. Alle opgaven oplossen betekent niet automatisch dat elke vaardigheid beheerst is.'),style:theme.textTheme.bodySmall),
         ]),
       ],
     ));
@@ -289,12 +293,21 @@ class _JourneyStationState extends State<_JourneyStation>{
         key:current?const ValueKey('journey-recommendation'):null,
         padding:const EdgeInsets.symmetric(horizontal:4),
         child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
-          if(current||locked||unknown||done)Text(unknown?(ar?'الصلاحية غير مؤكدة':'Access unverified'):locked?'Premium':current?(ar?'أنت هنا':'You are here'):(ar?'أحسنت، اكتملت!':'Completed!'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700)),
-          Text(trackText(category,'Name',ar),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),
+          if(current||locked||unknown||done)Builder(builder:(ctx){
+            final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(ctx)?.languageCode == 'nl' ? 'nl' : 'en');
+            return Text(unknown?pickLocaleText(lang,'الصلاحية غير مؤكدة','Access unverified','Toegang niet bevestigd'):locked?'Premium':current?pickLocaleText(lang,'أنت هنا','You are here','Je bent hier'):pickLocaleText(lang,'أحسنت، اكتملت!','Completed!','Voltooid!'),textAlign:TextAlign.center,style:theme.textTheme.labelSmall?.copyWith(color:color,fontWeight:FontWeight.w700));
+          }),
+          Builder(builder:(ctx){
+            final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(ctx)?.languageCode == 'nl' ? 'nl' : 'en');
+            return Text(trackText(category,'Name',ar,languageCode:lang),textAlign:TextAlign.center,style:theme.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800));
+          }),
           const SizedBox(height:4),
           Text(mathRatio(solved,total),textDirection:ui.TextDirection.ltr,textAlign:TextAlign.center,style:theme.textTheme.bodyMedium?.copyWith(fontWeight:FontWeight.bold)),
           if(category['Mastered'] is num&&trackNumber(category['Mastered'])>=0&&trackNumber(category['Mastered'])<=total&&trackNumber(category['Mastered'])!=solved)
-            Text((ar?'إتقان: ':'Mastered: ')+trackNumber(category['Mastered']).toString(),textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+            Builder(builder:(ctx){
+              final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(ctx)?.languageCode == 'nl' ? 'nl' : 'en');
+              return Text('${pickLocaleText(lang,'إتقان: ','Mastered: ','Beheerst: ')}${trackNumber(category['Mastered'])}',textAlign:TextAlign.center,style:theme.textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant));
+            }),
 
         ]),
       );
@@ -374,21 +387,21 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
     if(owner==null)return;
     final trackId=widget.trackId;
     final stageId=widget.stageId;
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
+    final exportLang=lang=='nl'?'nl':(lang=='ar'?'ar':'en');
     setState(()=>_busy=true);
     try {
-      final language=ar?'ar':'en';
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       final selected=ref.read(trackSelectionProvider).valueOrNull;
       if(trackNumber(selected?['TrackId'])!=trackId)throw StateError('Report scope changed');
       final service=ref.read(premiumAnalyticsServiceProvider);
       final bytes=await prepareMathSuperFile(context,
-        message:ar?'جارٍ تجهيز الملف…':'Preparing file…',
-        prepare:()=>service.exportCurrentGrade(language:language,stageId:stageId,trackId:trackId,pdf:pdf),
+        message:pickLocaleText(lang,'جارٍ تجهيز الملف…','Preparing file…','Bestand voorbereiden…'),
+        prepare:()=>service.exportCurrentGrade(language:exportLang,stageId:stageId,trackId:trackId,pdf:pdf),
       );
       if(!mounted||ref.read(authProvider).user?.id!=owner||widget.trackId!=trackId||trackNumber(ref.read(trackSelectionProvider).valueOrNull?['TrackId'])!=trackId||ref.read(studentPremiumProvider).valueOrNull!=true)return;
       if(printReport){await Printing.layoutPdf(onLayout:(_)=>Uint8List.fromList(bytes));return;}
-      final name='MathSuper-grade-$trackId-$language.${pdf?'pdf':'xlsx'}';
+      final name='MathSuper-grade-$trackId-$exportLang.${pdf?'pdf':'xlsx'}';
       final box=context.findRenderObject();
       await SharePlus.instance.share(ShareParams(
         files:[XFile.fromData(bytes,name:name,mimeType:pdf?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
@@ -396,27 +409,27 @@ class _GradeExportActionsState extends ConsumerState<_GradeExportActions>{
         sharePositionOrigin:box is RenderBox?box.localToGlobal(Offset.zero)&box.size:null,
       ));
     }catch(error){
-      if(mounted&&ref.read(authProvider).user?.id==owner)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ar?'تعذّر تجهيز التقرير، حاول مرة أخرى.':'Could not prepare the report. Please retry.')));
+      if(mounted&&ref.read(authProvider).user?.id==owner)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(pickLocaleText(lang,'تعذّر تجهيز التقرير، حاول مرة أخرى.','Could not prepare the report. Please retry.','Kan het rapport niet voorbereiden. Probeer opnieuw.'))));
     }finally{if(mounted)setState(()=>_busy=false);}
   }
   @override
   Widget build(BuildContext context){
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
     if(widget.trackId<=0)return const SizedBox.shrink();
     return OutlinedButton.icon(onPressed:_busy?null:() async {
       final action=await showDialog<String>(context:context,builder:(dialogContext)=>SimpleDialog(
         title:Column(children:[
           Icon(Icons.explore_outlined,color:Theme.of(dialogContext).colorScheme.primary,size:40),
           const SizedBox(height:8),
-          Text(ar?'تحميل تقدمي':'Download my progress',textAlign:TextAlign.center),
+          Text(pickLocaleText(lang,'تحميل تقدمي','Download my progress','Mijn voortgang downloaden'),textAlign:TextAlign.center),
         ]),
         children:[
-          for(final item in [('pdf',Icons.picture_as_pdf_outlined,'PDF'),('excel',Icons.table_chart_outlined,'Excel'),('print',Icons.print_outlined,ar?'طباعة':'Print')])
+          for(final item in [('pdf',Icons.picture_as_pdf_outlined,'PDF'),('excel',Icons.table_chart_outlined,'Excel'),('print',Icons.print_outlined,pickLocaleText(lang,'طباعة','Print','Afdrukken'))])
             SimpleDialogOption(onPressed:()=>Navigator.pop(dialogContext,item.$1),child:Row(children:[Icon(item.$2),const SizedBox(width:12),Text(item.$3)])),
         ],
       ));
       if(!mounted||action==null)return;
       await _export(action!='excel',printReport:action=='print');
-    },icon:const Icon(Icons.file_download_outlined),label:Text(ar?'تحميل تقدمي':'Download my progress'));
+    },icon:const Icon(Icons.file_download_outlined),label:Text(pickLocaleText(lang,'تحميل تقدمي','Download my progress','Mijn voortgang downloaden')));
   }
 }

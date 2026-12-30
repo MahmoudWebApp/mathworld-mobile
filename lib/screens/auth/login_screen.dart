@@ -15,6 +15,7 @@ import '../../widgets/atlas_auth_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/social_sign_in_buttons.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays the email and password authentication form.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -93,15 +94,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _recoverPassword() async {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     // Only the official website handles recovery secrets; no arbitrary links,
     // WebView, browser credentials or reset token are passed from the app.
     try {
-      if (await launchUrl(AppConstants.passwordRecoveryUrl(ar ? 'ar' : 'en'),
+      if (await launchUrl(AppConstants.passwordRecoveryUrl(lang),
           mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
     if (!mounted) return;
-    showMathWorldNotice(context,ar?'تعذّر فتح صفحة الاستعادة.':'Could not open the recovery page.',kind:MathWorldNoticeKind.error);
+    showMathWorldNotice(context,pickLocaleText(lang,'تعذّر فتح صفحة الاستعادة.','Could not open the recovery page.','Kan de herstelpagina niet openen.'),kind:MathWorldNoticeKind.error);
   }
 
   @override
@@ -175,8 +176,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           alignment: AlignmentDirectional.centerEnd,
                           child: TextButton(
                             onPressed: isLoading ? null : _recoverPassword,
-                            child: Text(context.locale.languageCode == 'ar'
-                                ? 'نسيت كلمة المرور؟' : 'Forgot password?'),
+                            child: Text(pickLocaleText(context.locale.languageCode,
+                                'نسيت كلمة المرور؟',
+                                'Forgot password?',
+                                'Wachtwoord vergeten?')),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.sm),

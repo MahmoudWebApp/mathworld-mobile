@@ -7,6 +7,7 @@ import '../../core/utils/error_message.dart';
 import '../../models/premium_progress_report.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/premium_reports_provider.dart';
+import '../../utils/locale_text.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/mathworld_pagination.dart';
 import '../../widgets/glass_card.dart';
@@ -77,7 +78,7 @@ class _PremiumProgressReportScreenState
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppSpacing.lg),
                           children: [
-                            Padding(padding: const EdgeInsets.only(bottom: AppSpacing.md), child: Text(context.locale.languageCode == 'ar' ? 'الصف أو المساق الحالي' : 'Current grade or course')),
+                            Padding(padding: const EdgeInsets.only(bottom: AppSpacing.md), child: Text(pickLocaleText(context.locale.languageCode, 'الصف أو المساق الحالي', 'Current grade or course', 'Huidige groep of vak'))),
                             GlassCard(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

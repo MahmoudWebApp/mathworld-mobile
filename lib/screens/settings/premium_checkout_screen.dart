@@ -13,6 +13,7 @@ import '../../providers/premium_checkout_provider.dart';
 import '../../services/premium_checkout_service.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
+import '../../utils/locale_text.dart';
 
 /// Price previews and order history never activate Premium or take payment.
 class PremiumCheckoutScreen extends ConsumerStatefulWidget {
@@ -35,7 +36,8 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
   int _quoteGeneration = 0;
   int _historyGeneration = 0;
 
-  bool get _ar => context.locale.languageCode == 'ar';
+  String get _lang => context.locale.languageCode;
+  bool get _ar => _lang == 'ar';
   String _usd(double number) => 'USD ' + number.toStringAsFixed(2);
 
   @override
@@ -101,11 +103,11 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
 
   Future<void> _cancel(PremiumCheckoutOrder order) async {
     if (_cancelling) return;
-    final ar = _ar;
+    final lang = _lang;
     final confirm=await showMathWorldConfirmation(context,
-      title:ar?'إلغاء طلب الاشتراك؟':'Cancel checkout order?',
-      message:ar?'يمكن إلغاء الطلب المبدئي غير المدفوع فقط.':'Only unpaid checkout drafts can be cancelled.',
-      cancel:ar?'رجوع':'Back',confirm:ar?'تأكيد':'Confirm');
+      title:pickLocaleText(lang,'إلغاء طلب الاشتراك؟','Cancel checkout order?','Bestelling annuleren?'),
+      message:pickLocaleText(lang,'يمكن إلغاء الطلب المبدئي غير المدفوع فقط.','Only unpaid checkout drafts can be cancelled.','Alleen onbetaalde conceptbestellingen kunnen worden geannuleerd.'),
+      cancel:pickLocaleText(lang,'رجوع','Back','Terug'),confirm:pickLocaleText(lang,'تأكيد','Confirm','Bevestigen'));
     if (confirm != true || !mounted) return;
     setState(() => _cancelling = true);
     try {
@@ -121,12 +123,13 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
   }
 
   String _status(String status) {
+    final lang = _lang;
     switch (status) {
-      case 'Pending': return _ar ? 'بانتظار الدفع' : 'Pending payment';
-      case 'Paid': return _ar ? 'مدفوع' : 'Paid';
-      case 'Failed': return _ar ? 'فشل' : 'Failed';
-      case 'Cancelled': return _ar ? 'ملغى' : 'Cancelled';
-      case 'Refunded': return _ar ? 'مسترد' : 'Refunded';
+      case 'Pending': return pickLocaleText(lang, 'بانتظار الدفع', 'Pending payment', 'In afwachting van betaling');
+      case 'Paid': return pickLocaleText(lang, 'مدفوع', 'Paid', 'Betaald');
+      case 'Failed': return pickLocaleText(lang, 'فشل', 'Failed', 'Mislukt');
+      case 'Cancelled': return pickLocaleText(lang, 'ملغى', 'Cancelled', 'Geannuleerd');
+      case 'Refunded': return pickLocaleText(lang, 'مسترد', 'Refunded', 'Terugbetaald');
       default: return status;
     }
   }
@@ -142,10 +145,11 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = _lang;
     final ar = _ar;
     final pages = _history == null ? 1 : (_history!.total / 10).ceil().clamp(1, 1000000);
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'Premium والخصومات' : 'Premium & discounts')),
+      appBar: AppBar(title: Text(pickLocaleText(lang, 'Premium والخصومات', 'Premium & discounts', 'Premium en kortingen'))),
       body: MathBackground(
         showSymbols: false,
         child: ListView(
@@ -155,13 +159,14 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
               const Center(child: Icon(Icons.workspace_premium_rounded,
                 size: 40, color: AppColors.primary)),
               const SizedBox(height: 12),
-              Text(ar ? 'الاشتراك السنوي: 5 دولارات' : 'Annual Premium: USD 5',
+              Text(pickLocaleText(lang, 'الاشتراك السنوي: 5 دولارات', 'Annual Premium: USD 5', 'Jaarlijks Premium: USD 5'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
-              Text(ar
-                  ? 'المجاني: فئتان بكل مرحلة وحل غير محدود. Premium: جميع الفئات والحلول المسبقة والإحصائيات.'
-                  : 'Free: two categories per stage, unlimited practice. Premium: every category, solution previews and analytics.'),
+              Text(pickLocaleText(lang,
+                  'المجاني: فئتان بكل مرحلة وحل غير محدود. Premium: جميع الفئات والحلول المسبقة والإحصائيات.',
+                  'Free: two categories per stage, unlimited practice. Premium: every category, solution previews and analytics.',
+                  'Gratis: twee onderwerpen per niveau, onbeperkt oefenen. Premium: alle onderwerpen, uitwerkingen en analyses.')),
               const SizedBox(height: 16),
               TextField(
                 controller: _code,
@@ -180,44 +185,45 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
                 },
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  labelText: ar ? 'كود خصم' : 'Discount code',
+                  labelText: pickLocaleText(lang, 'كود خصم', 'Discount code', 'Kortingscode'),
                   hintText: 'MD-XXXXXXXXXXXX-XXXXXXXXXXXX-XXXXXXXXXXXX',
                 ),
               ),
               FilledButton(
                 onPressed: _checking || _code.text.trim().isEmpty ? null : _preview,
-                child: Text(_checking ? (ar ? 'جارٍ التحقق…' : 'Checking…')
-                    : (ar ? 'معاينة الخصم' : 'Preview discount')),
+                child: Text(_checking ? pickLocaleText(lang, 'جارٍ التحقق…', 'Checking…', 'Controleren…')
+                    : pickLocaleText(lang, 'معاينة الخصم', 'Preview discount', 'Korting bekijken')),
               ),
               if (_quoteError != null)
                 Text(_quoteError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               if (_quote != null) ...[
                 const SizedBox(height: 16),
-                _price(ar ? 'السعر الأصلي' : 'Subtotal', _quote!.subtotalUsd),
-                _price(ar ? 'الخصم' : 'Discount', -_quote!.discountUsd),
+                _price(pickLocaleText(lang, 'السعر الأصلي', 'Subtotal', 'Subtotaal'), _quote!.subtotalUsd),
+                _price(pickLocaleText(lang, 'الخصم', 'Discount', 'Korting'), -_quote!.discountUsd),
                 const Divider(),
-                _price(ar ? 'بعد الخصم' : 'Total', _quote!.totalUsd, bold: true),
-                Text((ar ? 'ينتهي: ' : 'Expires: ') +
+                _price(pickLocaleText(lang, 'بعد الخصم', 'Total', 'Totaal'), _quote!.totalUsd, bold: true),
+                Text(pickLocaleText(lang, 'ينتهي: ', 'Expires: ', 'Verloopt: ') +
                     MaterialLocalizations.of(context).formatMediumDate(_quote!.endsAtUtc.toLocal())),
               ],
               const SizedBox(height: 14),
-              Text(ar
-                  ? 'هذه معاينة فقط: الدفع الإلكتروني غير مفعّل، والسعر غير محجوز ولا يفعّل Premium.'
-                  : 'Preview only: payment is not enabled; the price is not reserved and Premium is not activated.',
+              Text(pickLocaleText(lang,
+                  'هذه معاينة فقط: الدفع الإلكتروني غير مفعّل، والسعر غير محجوز ولا يفعّل Premium.',
+                  'Preview only: payment is not enabled; the price is not reserved and Premium is not activated.',
+                  'Alleen voorbeeld: online betalen is niet ingeschakeld; de prijs wordt niet gereserveerd en Premium wordt niet geactiveerd.'),
                   style: Theme.of(context).textTheme.bodySmall),
               TextButton.icon(
                 onPressed: () => Navigator.pushNamed(context, AppRoutes.premiumGiftRedeem),
                 icon: const Icon(Icons.card_giftcard_outlined),
-                label: Text(ar ? 'تفعيل كود هدية' : 'Redeem a Premium gift'),
+                label: Text(pickLocaleText(lang, 'تفعيل كود هدية', 'Redeem a Premium gift', 'Cadeaucode inwisselen')),
               ),
             ])),
             const SizedBox(height: AppSpacing.lg),
             GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: Text(ar ? 'سجل الطلبات' : 'Order history',
+                Expanded(child: Text(pickLocaleText(lang, 'سجل الطلبات', 'Order history', 'Bestelgeschiedenis'),
                     style: Theme.of(context).textTheme.titleLarge)),
                 IconButton(onPressed: _loading ? null : _loadOrders,
-                    tooltip: ar ? 'تحديث' : 'Refresh',
+                    tooltip: pickLocaleText(lang, 'تحديث', 'Refresh', 'Vernieuwen'),
                     icon: const Icon(Icons.refresh_rounded)),
               ]),
               if (_loading)
@@ -225,7 +231,7 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
               else if (_historyError != null)
                 Text(_historyError!, style: TextStyle(color: Theme.of(context).colorScheme.error))
               else if (_history?.orders.isEmpty ?? true)
-                Text(ar ? 'لا توجد طلبات حتى الآن.' : 'No orders yet.')
+                Text(pickLocaleText(lang, 'لا توجد طلبات حتى الآن.', 'No orders yet.', 'Nog geen bestellingen.'))
               else ..._history!.orders.map((order) => Column(children: [
                 const Divider(),
                 ListTile(
@@ -233,7 +239,7 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
                   title: Text(order.reference, textDirection: ui.TextDirection.ltr),
                   subtitle: Text(_status(order.status) + ' · ' +
                       MaterialLocalizations.of(context).formatMediumDate(order.createdAtUtc.toLocal()) +
-                      '\n' + (ar ? 'الخصم: ' : 'Discount: ') + _usd(order.discountUsd)),
+                      '\n' + pickLocaleText(lang, 'الخصم: ', 'Discount: ', 'Korting: ') + _usd(order.discountUsd)),
                   trailing: Text(_usd(order.totalUsd),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
@@ -241,7 +247,7 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
                   Align(alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       onPressed: _cancelling ? null : () => _cancel(order),
-                      child: Text(ar ? 'إلغاء الطلب' : 'Cancel draft'),
+                      child: Text(pickLocaleText(lang, 'إلغاء الطلب', 'Cancel draft', 'Concept annuleren')),
                     )),
               ])),
               MathWorldPagination(page:_page,pageCount:pages,arabic:ar,disabled:_loading||_history==null,onChanged:(p){setState(()=>_page=p);_loadOrders();}),

@@ -18,6 +18,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/problem_card.dart';
 import '../../widgets/student_grid_header.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays localized problems with search and pagination.
 class ProblemsListScreen extends ConsumerStatefulWidget {
@@ -92,6 +93,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.locale.languageCode;
     final learnerStageId = ref.watch(authProvider.select((state) =>
       state.user?.role == 'Student' ? state.user?.currentStageId : null));
     final effectiveStageId = learnerStageId ?? _stageId;
@@ -127,8 +129,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                 trailing: [
                   if (_searchController.text.isNotEmpty)
                     IconButton(
-                      tooltip: context.locale.languageCode == 'ar'
-                          ? 'مسح البحث' : 'Clear search',
+                      tooltip: pickLocaleText(lang, 'مسح البحث', 'Clear search', 'Zoekopdracht wissen'),
                       onPressed: () {
                         _debounce?.cancel();
                         _searchController.clear();
@@ -163,8 +164,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                 child: FilterChip(
                   selected: _hideSolved,
                   avatar: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                  label: Text(context.locale.languageCode == 'ar'
-                      ? 'إخفاء المحلولة' : 'Hide solved'),
+                  label: Text(pickLocaleText(lang, 'إخفاء المحلولة', 'Hide solved', 'Opgeloste verbergen')),
                   onSelected: (selected) => setState(() {
                     _hideSolved = selected;
                     _page = 1;
@@ -221,29 +221,32 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                             child: AppEmptyView(
                               icon: Icons.search_off_rounded,
                               title: _page > 1
-                                  ? (context.locale.languageCode == 'ar'
-                                      ? 'لا توجد مسائل في هذه الصفحة'
-                                      : 'No problems on this page')
+                                  ? pickLocaleText(lang,
+                                      'لا توجد مسائل في هذه الصفحة',
+                                      'No problems on this page',
+                                      'Geen opgaven op deze pagina')
                                   : _hideSolved && _query == null
-                                      ? (context.locale.languageCode == 'ar'
-                                          ? 'لا توجد مسائل غير محلولة'
-                                          : 'No unsolved problems')
+                                      ? pickLocaleText(lang,
+                                          'لا توجد مسائل غير محلولة',
+                                          'No unsolved problems',
+                                          'Geen onopgeloste opgaven')
                                       : 'no_results'.tr(),
                               subtitle: _page > 1
-                                  ? (context.locale.languageCode == 'ar'
-                                      ? 'يمكن أن يكون المحتوى تغيّر أثناء التصفح.'
-                                      : 'The question list may have changed.')
+                                  ? pickLocaleText(lang,
+                                      'يمكن أن يكون المحتوى تغيّر أثناء التصفح.',
+                                      'The question list may have changed.',
+                                      'De vragenlijst is mogelijk gewijzigd.')
                                   : _query == null
                                       ? null
-                                      : context.locale.languageCode == 'ar'
-                                          ? 'جرّب كلمة بحث أخرى أو امسح البحث لعرض المسائل.'
-                                          : 'Try another term or clear search to browse problems.',
+                                      : pickLocaleText(lang,
+                                          'جرّب كلمة بحث أخرى أو امسح البحث لعرض المسائل.',
+                                          'Try another term or clear search to browse problems.',
+                                          'Probeer een andere zoekterm of wis de zoekopdracht.'),
                               action: _page > 1
                                   ? FilledButton.icon(
                                       onPressed: () => setState(() => _page = 1),
                                       icon: const Icon(Icons.first_page_rounded),
-                                      label: Text(context.locale.languageCode == 'ar'
-                                          ? 'العودة لأول صفحة' : 'Back to first page'),
+                                      label: Text(pickLocaleText(lang, 'العودة لأول صفحة', 'Back to first page', 'Terug naar eerste pagina')),
                                     )
                                   : _query == null
                                       ? null
@@ -257,9 +260,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                                         });
                                       },
                                       icon: const Icon(Icons.close_rounded),
-                                      label: Text(context.locale.languageCode == 'ar'
-                                          ? 'مسح البحث'
-                                          : 'Clear search'),
+                                      label: Text(pickLocaleText(lang, 'مسح البحث', 'Clear search', 'Zoekopdracht wissen')),
                                     ),
                             ),
                           ),
@@ -280,7 +281,7 @@ class _ProblemsListScreenState extends ConsumerState<ProblemsListScreen> {
                       itemBuilder: (context, index) {
                         if (index == result.problems.length) {
                           return Padding(padding:const EdgeInsets.symmetric(vertical:AppSpacing.lg),child:MathWorldPagination(
-                            page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',
+                            page:result.page,pageCount:result.totalPages,arabic:lang=='ar',
                             onChanged:(page)=>setState(()=>_page=page),
                           ));
                         }

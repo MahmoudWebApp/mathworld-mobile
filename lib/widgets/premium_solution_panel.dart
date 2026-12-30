@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/app_routes.dart';
 import '../services/premium_api_service.dart';
 import 'rich_math_text.dart';
+import '../utils/locale_text.dart';
 
 /// The server controls both entitlement and progression. No solution preview.
 class PremiumHintPanel extends StatefulWidget {
@@ -41,22 +42,24 @@ class _PremiumHintPanelState extends State<PremiumHintPanel>{
     finally{if(mounted&&generation==_generation)setState(()=>_loading=false);}
   }
   @override Widget build(BuildContext context){
-    final ar=widget.isArabic;final hints=_hints;
+    final ar=widget.isArabic;
+    final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
+    final hints=_hints;
     return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(ar?'تلميحات تساعدك على الحل':'Hints to help you solve',style:Theme.of(context).textTheme.titleMedium),
+      Text(pickLocaleText(lang,'تلميحات تساعدك على الحل','Hints to help you solve','Hints om je te helpen oplossen'),style:Theme.of(context).textTheme.titleMedium),
       if(_loading)const LinearProgressIndicator(),
-      if(_error)TextButton(onPressed:_loading?null:()=>_load(),child:Text(ar?'تعذّر تحميل التلميحات. إعادة المحاولة':'Could not load hints. Retry')),
-      if(_entitlement?.isPremium==false)OutlinedButton.icon(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),icon:const Icon(Icons.lock_outline),label:Text(ar?'تلميحات Premium':'Premium hints')),
+      if(_error)TextButton(onPressed:_loading?null:()=>_load(),child:Text(pickLocaleText(lang,'تعذّر تحميل التلميحات. إعادة المحاولة','Could not load hints. Retry','Kan hints niet laden. Opnieuw proberen'))),
+      if(_entitlement?.isPremium==false)OutlinedButton.icon(onPressed:()=>Navigator.pushNamed(context,AppRoutes.premiumBenefits),icon:const Icon(Icons.lock_outline),label:Text(pickLocaleText(lang,'تلميحات Premium','Premium hints','Premium-hints'))),
       if(hints!=null)...[
-        if(!hints.available)Text(ar?'لا توجد تلميحات لهذه المسألة بعد.':'Hints are not yet available for this problem.'),
+        if(!hints.available)Text(pickLocaleText(lang,'لا توجد تلميحات لهذه المسألة بعد.','Hints are not yet available for this problem.','Er zijn nog geen hints beschikbaar voor deze opgave.')),
         for(var i=0;i<hints.hints.length;i++)...[
-          const SizedBox(height:8),Text('${ar?'التلميح':'Hint'} ${i+1}',style:Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height:8),Text('${pickLocaleText(lang,'التلميح','Hint','Hint')} ${i+1}',style:Theme.of(context).textTheme.titleSmall),
           RichMathText(text:hints.hints[i],isArabic:ar),
         ],
-        if(hints.available&&hints.revealedCount<hints.hintCount)OutlinedButton(onPressed:_loading||_error?null:()=>_load(level:hints.revealedCount+1),child:Text('${ar?'عرض التلميح':'Reveal hint'} ${hints.revealedCount+1}')),
+        if(hints.available&&hints.revealedCount<hints.hintCount)OutlinedButton(onPressed:_loading||_error?null:()=>_load(level:hints.revealedCount+1),child:Text('${pickLocaleText(lang,'عرض التلميح','Reveal hint','Toon hint')} ${hints.revealedCount+1}')),
       ],
       const SizedBox(height:8),
-      Text(ar?'الإجابة وطريقة الحل تظهران بعد الحل الصحيح لجميع الطلاب.':'The answer and solution appear after a correct solve for all learners.',style:Theme.of(context).textTheme.bodySmall),
+      Text(pickLocaleText(lang,'الإجابة وطريقة الحل تظهران بعد الحل الصحيح لجميع الطلاب.','The answer and solution appear after a correct solve for all learners.','Het antwoord en de uitwerking verschijnen na een goed antwoord voor alle leerlingen.'),style:Theme.of(context).textTheme.bodySmall),
     ])));
   }
 }

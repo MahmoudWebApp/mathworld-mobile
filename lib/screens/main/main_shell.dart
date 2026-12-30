@@ -23,6 +23,7 @@ import '../../providers/repositories_provider.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/atlas_mobile_navigation.dart';
 import '../../widgets/student_browse_navigation.dart';
+import '../../utils/locale_text.dart';
 import '../../providers/auth_provider.dart';
 import '../dashboard/favorites_screen.dart';
 import '../home/home_screen.dart';
@@ -207,8 +208,7 @@ class _MainShellState extends ConsumerState<MainShell> with WidgetsBindingObserv
           title: const BrandLogo(width: 148, height: 44),
           actions: [
             IconButton(
-              tooltip: context.locale.languageCode == 'ar'
-                  ? 'الإشعارات' : 'Notifications',
+              tooltip: pickLocaleText(context.locale.languageCode, 'الإشعارات', 'Notifications', 'Meldingen'),
               onPressed: () async {
                 ref.invalidate(notificationInboxProvider);
                 final destination = await Navigator.pushNamed<dynamic>(

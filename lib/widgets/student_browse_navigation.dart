@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
+import '../utils/locale_text.dart';
 import 'atlas_mobile_navigation.dart';
 
 /// The existing shell owns its tabs. A browsing route can return to that
@@ -46,7 +47,7 @@ class StudentShellBinding {
 
 List<NavigationDestination> studentNavigationDestinations(BuildContext context)=>[
   NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home_rounded),label:'home'.tr()),
-  NavigationDestination(icon:const Icon(Icons.route_outlined),selectedIcon:const Icon(Icons.route),label:Localizations.localeOf(context).languageCode=='ar'?'رحلتي':'My Journey'),
+  NavigationDestination(icon:const Icon(Icons.route_outlined),selectedIcon:const Icon(Icons.route),label:pickLocaleText(Localizations.localeOf(context).languageCode,'رحلتي','My Journey','Mijn leerpad')),
   NavigationDestination(icon:const Icon(Icons.auto_stories_outlined),selectedIcon:const Icon(Icons.auto_stories_rounded),label:'active_stage_categories'.tr()),
   NavigationDestination(icon:const Icon(Icons.favorite_border_rounded),selectedIcon:const Icon(Icons.favorite_rounded),label:'favorites'.tr()),
   NavigationDestination(icon:const Icon(Icons.settings_outlined),selectedIcon:const Icon(Icons.settings_rounded),label:'settings'.tr()),

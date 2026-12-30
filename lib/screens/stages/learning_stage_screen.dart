@@ -15,6 +15,7 @@ import '../../widgets/math_background.dart';
 import '../../widgets/stage_math_glyph.dart';
 import '../../widgets/premium_button.dart';
 import '../../widgets/curriculum_framework_note.dart';
+import '../../utils/locale_text.dart';
 
 /// First-login stage onboarding and later stage switching.
 /// All progress stays assigned to the original question stage in the API.
@@ -82,9 +83,10 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
       // by design (disabled or 404); an actual request failure is not fallback.
       if (mode == StageSelectionMode.noPublishedTracks) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
-          Localizations.localeOf(context).languageCode=='ar'
-            ? 'لا توجد صفوف أو مستويات منشورة حالياً.'
-            : 'No published grades or levels are available yet.',
+          pickLocaleText(Localizations.localeOf(context).languageCode,
+            'لا توجد صفوف أو مستويات منشورة حالياً.',
+            'No published grades or levels are available yet.',
+            'Nog geen gepubliceerde leerjaren of niveaus beschikbaar.'),
         )));
         return;
       }
@@ -117,8 +119,8 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.onCreateAccount != null
-          ? (Localizations.localeOf(context).languageCode == 'ar' ? 'اختيار المرحلة' : 'Choose a stage')
-          : (language=='ar'?'المرحلة والصف':'Stage and grade'))),
+          ? pickLocaleText(language, 'اختيار المرحلة', 'Choose a stage', 'Kies een niveau')
+          : pickLocaleText(language, 'المرحلة والصف', 'Stage and grade', 'Niveau en leerjaar'))),
       body: MathBackground(
         showSymbols: false,
         child: SafeArea(
@@ -148,9 +150,10 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                             color: Theme.of(context).colorScheme.onSurfaceVariant),
                           const SizedBox(height: AppSpacing.md),
                           Text(
-                            language == 'ar'
-                                ? 'لا توجد مراحل تعليمية متاحة حالياً'
-                                : 'No learning stages are available yet',
+                            pickLocaleText(language,
+                                'لا توجد مراحل تعليمية متاحة حالياً',
+                                'No learning stages are available yet',
+                                'Er zijn nog geen onderwijsniveaus beschikbaar'),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
@@ -168,12 +171,13 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 MobilePanel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(language == 'ar' ? 'مسار تعلم يناسب مستواك' : 'A learning path for your level',
+                  Text(pickLocaleText(language, 'مسار تعلم يناسب مستواك', 'A learning path for your level', 'Een leerpad voor jouw niveau'),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: AppSpacing.sm),
-                  Text(language == 'ar'
-                    ? 'يمكنك تغيير المرحلة لاحقاً دون فقدان نقاطك أو حلولك القديمة.'
-                    : 'You can switch stages later without losing earlier points or solutions.',
+                  Text(pickLocaleText(language,
+                    'يمكنك تغيير المرحلة لاحقاً دون فقدان نقاطك أو حلولك القديمة.',
+                    'You can switch stages later without losing earlier points or solutions.',
+                    'Je kunt later van niveau wisselen zonder eerdere punten of oplossingen te verliezen.'),
                     style: Theme.of(context).textTheme.bodyMedium),
                 ])),
                 const SizedBox(height: AppSpacing.md),
@@ -203,7 +207,7 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                                   leading: StageMathGlyph(stageOrder: stage.order, color: accent, size: 43),
                                   title: Text(stage.getName(language), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                                   subtitle: user?.currentStageId == stage.id
-                                    ? Text(language == 'ar' ? 'المرحلة الحالية' : 'Current stage') : null,
+                                    ? Text(pickLocaleText(language, 'المرحلة الحالية', 'Current stage', 'Huidig niveau')) : null,
                                   trailing: Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked, color: selected ? accent : scheme.onSurfaceVariant),
                                   enabled: !_saving,
                                   onTap: _saving ? null : () => setState(() => _selectedStageId = stage.id),
@@ -220,8 +224,8 @@ class _LearningStageScreenState extends ConsumerState<LearningStageScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 PremiumButton(
                   label: widget.onCreateAccount != null
-                      ? (language == 'ar' ? 'إكمال إنشاء الحساب' : 'Finish registration')
-                      : (language == 'ar' ? 'متابعة' : 'Continue'),
+                      ? pickLocaleText(language, 'إكمال إنشاء الحساب', 'Finish registration', 'Registratie voltooien')
+                      : pickLocaleText(language, 'متابعة', 'Continue', 'Doorgaan'),
                   trailingIcon: Icons.arrow_forward_rounded,
                   onPressed: effective == null || _saving
                       ? null

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/constants.dart';
+import '../utils/locale_text.dart';
 
 /// Reject inconsistent or untrusted policies; a failed check must not strand users.
 class MobileReleaseDecision {
@@ -105,7 +106,8 @@ class _MobileReleaseGateState extends State<MobileReleaseGate> with WidgetsBindi
   Widget build(BuildContext context){
     final p=_decision;
     if(p==null||(p.action=='optional'&&p.revision==_dismissedRevision))return widget.child;
-    final ar=Localizations.localeOf(context).languageCode=='ar';
+    final lang=Localizations.localeOf(context).languageCode;
+    final ar=lang=='ar';
     final maintenance=p.action=='maintenance',required=p.action=='required';
     final blocked=maintenance||required;
     final content=SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Center(child:ConstrainedBox(
@@ -113,14 +115,14 @@ class _MobileReleaseGateState extends State<MobileReleaseGate> with WidgetsBindi
       mainAxisSize:MainAxisSize.min,children:[
         Icon(maintenance?Icons.build_circle_outlined:Icons.system_update,size:40,color:Theme.of(context).colorScheme.primary),
         const SizedBox(height:12),
-        Text(maintenance?(ar?'التطبيق تحت الصيانة':'App maintenance'):required?(ar?'التحديث مطلوب':'Update required'):(ar?'تحديث جديد متوفر':'Update available'),style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
+        Text(maintenance?pickLocaleText(lang,'التطبيق تحت الصيانة','App maintenance','Onderhoud'):required?pickLocaleText(lang,'التحديث مطلوب','Update required','Update vereist'):pickLocaleText(lang,'تحديث جديد متوفر','Update available','Update beschikbaar'),style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),
         if(!maintenance)Text(p.version,textDirection:TextDirection.ltr),
         const SizedBox(height:10),Text(ar?p.ar:p.en,textAlign:TextAlign.center),
-        if(_linkFailed)Text(ar?'تعذر فتح المتجر. حاول مجدداً.':'Unable to open the store. Please retry.'),
+        if(_linkFailed)Text(pickLocaleText(lang,'تعذر فتح المتجر. حاول مجدداً.','Unable to open the store. Please retry.','Kan de winkel niet openen. Probeer opnieuw.')),
         const SizedBox(height:16),
-        if(!maintenance)FilledButton.icon(onPressed:_launching?null:_openStore,icon:const Icon(Icons.download),label:Text(ar?'حدّث الآن':'Update now')),
-        if(blocked)TextButton(onPressed:_checking?null:()=>unawaited(_check(force:true)),child:Text(ar?'إعادة التحقق':'Check again'))
-        else TextButton(onPressed:()=>setState(()=>_dismissedRevision=p.revision),child:Text(ar?'لاحقاً':'Later')),
+        if(!maintenance)FilledButton.icon(onPressed:_launching?null:_openStore,icon:const Icon(Icons.download),label:Text(pickLocaleText(lang,'حدّث الآن','Update now','Nu bijwerken'))),
+        if(blocked)TextButton(onPressed:_checking?null:()=>unawaited(_check(force:true)),child:Text(pickLocaleText(lang,'إعادة التحقق','Check again','Opnieuw controleren')))
+        else TextButton(onPressed:()=>setState(()=>_dismissedRevision=p.revision),child:Text(pickLocaleText(lang,'لاحقاً','Later','Later'))),
       ]))))))));
     return Stack(fit:StackFit.expand,children:[
       ExcludeFocus(excluding:blocked,child:ExcludeSemantics(excluding:blocked,child:IgnorePointer(ignoring:blocked,child:widget.child))),

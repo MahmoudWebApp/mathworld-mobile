@@ -17,6 +17,7 @@ import '../../config/design_tokens.dart';
 import '../../config/atlas_geometry_tokens.dart';
 import '../../utils/layout_utils.dart';
 import '../../utils/student_presentation.dart';
+import '../../utils/locale_text.dart';
 import '../../core/utils/error_message.dart';
 import '../../models/problem.dart';
 import '../../providers/auth_provider.dart';
@@ -112,7 +113,7 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
 
     final loggedIn = ref.watch(authProvider.select((state) => state.user != null));
     if (!loggedIn) {
-      final ar = context.locale.languageCode == 'ar';
+      final lang = context.locale.languageCode;
       return Scaffold(
         appBar: AppBar(title: Text('problem_details'.tr())),
         body: MathBackground(
@@ -125,14 +126,14 @@ class _ProblemDetailsScreenState extends ConsumerState<ProblemDetailsScreen> {
                   const Icon(Icons.login_rounded, size: 42),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    ar ? 'سجّل دخولك حتى تحل هذه المسألة' : 'Sign in to solve this problem',
+                    pickLocaleText(lang, 'سجّل دخولك حتى تحل هذه المسألة', 'Sign in to solve this problem', 'Log in om deze opgave op te lossen'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   FilledButton(
                     onPressed: () => Navigator.pushNamed(context, AppRoutes.login),
-                    child: Text(ar ? 'تسجيل الدخول' : 'Sign in'),
+                    child: Text(pickLocaleText(lang, 'تسجيل الدخول', 'Sign in', 'Inloggen')),
                   ),
                 ],
               ),
@@ -362,7 +363,8 @@ class _ProblemContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final isArabic = lang == 'ar';
     final early=presentation==StudentPresentation.early;
     final canSelect = state.answerResult == null &&
         (!problem.hasAttempted || state.isRetryMode);
@@ -388,7 +390,7 @@ class _ProblemContent extends ConsumerWidget {
           final activeState=dialogRef.watch(problemDetailsProvider(problem.id));
           final activeProblem=activeState.problem.valueOrNull;
           if(activeProblem==null||activeState.answerResult==null||activeState.isRetryMode){
-            return AlertDialog(content:Text(isArabic?'النتيجة غير متاحة':'Result unavailable'));
+            return AlertDialog(content:Text(pickLocaleText(lang,'النتيجة غير متاحة','Result unavailable','Resultaat niet beschikbaar')));
           }
     final solution = _solutionText(activeProblem, activeState);
     final structure = !activeState.isRetryMode&&(activeState.answerResult?.isCorrect??activeProblem.isSolved)?activeState.answerResult?.solutionStructure??activeProblem.solutionStructure:null;
@@ -404,14 +406,14 @@ class _ProblemContent extends ConsumerWidget {
           final hasNext=nextTrackKey==null?onNextProblem!=null:next?.valueOrNull!=null&&!nextLoading&&!nextError;
           return MobileStudyDialog(
             stackActions: true,
-            title: solved ? (isArabic?'أحسنت!':'Well done!') : (isArabic?'حاول مرة أخرى':'Try again'),
+            title: solved ? pickLocaleText(lang,'أحسنت!','Well done!','Goed gedaan!') : pickLocaleText(lang,'حاول مرة أخرى','Try again','Probeer opnieuw'),
             accent: solved ? AppColors.success : AppColors.error,
             content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               _AnswerResultCard(result:activeState.answerResult!),
               if(solved)...[
                 _ProblemDocumentActions(problemId:activeProblem.id,isArabic:isArabic),
                 const SizedBox(height:16),
-                Text(isArabic?'السؤال':'Question',style:Theme.of(dialogContext).textTheme.titleMedium),
+                Text(pickLocaleText(lang,'السؤال','Question','Opgave'),style:Theme.of(dialogContext).textTheme.titleMedium),
                 RichMathText(text:activeProblem.questionText,isArabic:isArabic),
                 OriginalProblemVisual(visual:activeProblem.questionVisual,problemId:activeProblem.id,scope:'question',isArabic:isArabic),
                 if(solved && !activeState.isRetryMode) OriginalProblemVisual(visual:activeState.answerResult?.solutionVisual,problemId:activeProblem.id,scope:'solution',isArabic:isArabic),
@@ -434,13 +436,13 @@ class _ProblemContent extends ConsumerWidget {
                   )),
               ],
             ) : structure==null ? const SizedBox.shrink() : Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(isArabic?'الفكرة والقانون':'Idea and formula',style:Theme.of(context).textTheme.titleMedium),
+              Text(pickLocaleText(lang,'الفكرة والقانون','Idea and formula','Idee en formule'),style:Theme.of(context).textTheme.titleMedium),
               RichMathText(text:structure.idea,isArabic:isArabic),
               RichMathText(text:structure.formulaLatex,isArabic:isArabic,inline:true,assumeMath:true),
               const SizedBox(height:12),
-              Text(isArabic?'خطوات الحل':'Solution steps',style:Theme.of(context).textTheme.titleMedium),
+              Text(pickLocaleText(lang,'خطوات الحل','Solution steps','Stappen van de oplossing'),style:Theme.of(context).textTheme.titleMedium),
               for(var i=0;i<structure.steps.length;i++) Padding(padding:const EdgeInsets.only(top:6),child:RichMathText(text:'${i+1}. ${structure.steps[i]}',isArabic:isArabic)),
-              for(final entry in <(String,String)>[(isArabic?'التعويض':'Substitution',structure.substitution),(isArabic?'النتيجة والوحدة':'Result and unit','${structure.result} ${structure.unit}'),(isArabic?'التحقق':'Verification',structure.verification),(isArabic?'الخطأ الشائع':'Common error',structure.commonError)])...[
+              for(final entry in <(String,String)>[(pickLocaleText(lang,'التعويض','Substitution','Substitutie'),structure.substitution),(pickLocaleText(lang,'النتيجة والوحدة','Result and unit','Uitkomst en eenheid'),'${structure.result} ${structure.unit}'),(pickLocaleText(lang,'التحقق','Verification','Controle'),structure.verification),(pickLocaleText(lang,'الخطأ الشائع','Common error','Veelgemaakte fout'),structure.commonError)])...[
                 const SizedBox(height:12),Text(entry.$1,style:Theme.of(context).textTheme.titleMedium),
                 RichMathText(text:entry.$2,isArabic:isArabic),
               ],
@@ -456,23 +458,23 @@ class _ProblemContent extends ConsumerWidget {
           ),
         ],
 
-                if(solution.isEmpty&&structure==null)Text(isArabic?'الحل التفصيلي غير متوفر.':'Detailed solution unavailable.'),
+                if(solution.isEmpty&&structure==null)Text(pickLocaleText(lang,'الحل التفصيلي غير متوفر.','Detailed solution unavailable.','Uitgewerkte oplossing niet beschikbaar.')),
               ]else ...[
                 const SizedBox(height:12),
                 DeferredProblemHintSection(key:ValueKey((activeProblem.id,activeProblem.practiceScopeId,activeProblem.practiceCycleVersion)),problemId:activeProblem.id,practiceScopeId:activeProblem.practiceScopeId,practiceCycleVersion:activeProblem.practiceCycleVersion,isArabic:isArabic),
               ],
               if(!isDailyChallenge)...[
-                if(nextError && !nextLoading)OutlinedButton(onPressed:onRetryNext,child:Text(isArabic?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
-                else if(!nextLoading&&!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(isArabic?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
+                if(nextError && !nextLoading)OutlinedButton(onPressed:onRetryNext,child:Text(pickLocaleText(lang,'إعادة تحميل المسألة التالية','Retry loading the next problem','Volgende opgave opnieuw laden'))),
+                if(!nextError&&!nextLoading&&!hasNext&&(nextTrackKey!=null||nextTrackExhausted))Text(pickLocaleText(lang,'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.','No other available unsolved problems in this topic.','Geen andere onopgeloste opgaven in dit onderwerp.')),
               ],
-              if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(isArabic?'إيقاف الانتقال التلقائي':'Pause auto-advance')),
+              if(solved&&isDailyChallenge&&!challengeAdvancePaused)OutlinedButton(onPressed:(){onPauseChallengeAdvance();Navigator.pop(dialogContext,'review');},child:Text(pickLocaleText(lang,'إيقاف الانتقال التلقائي','Pause auto-advance','Automatisch doorgaan pauzeren'))),
             ]),
             actions:[
               if(!isDailyChallenge)TextButton.icon(onPressed:()=>Navigator.pop(dialogContext,'back'),icon:const Icon(Icons.list_alt_rounded),label:Text('back_to_problems'.tr()),style:TextButton.styleFrom(minimumSize:const Size(0,44))),
-              if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(isArabic?'إعادة المحاولة':'Try again')),
-              if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(isArabic?'متابعة التحدي':'Continue challenge')),
+              if(!solved&&activeProblem.canRetry)FilledButton(onPressed:()=>Navigator.pop(dialogContext,'retry'),child:Text(pickLocaleText(lang,'إعادة المحاولة','Try again','Opnieuw proberen'))),
+              if(isDailyChallenge&&canContinueAfterResult(solved:solved,daily:isDailyChallenge))FilledButton(onPressed:()=>Navigator.pop(dialogContext,'challenge'),child:Text(pickLocaleText(lang,'متابعة التحدي','Continue challenge','Ga verder met uitdaging'))),
               if(!isDailyChallenge)FilledButton.icon(style:FilledButton.styleFrom(minimumSize:const Size(0,48),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(dialogContext)))),onPressed: hasNext || (nextLoading && nextTrackKey != null) ? () => Navigator.pop(dialogContext,'next') : null,
-                icon:LayoutUtils.forwardIcon(dialogContext),label:Text(isArabic?'المسألة التالية':'Next problem')),
+                icon:LayoutUtils.forwardIcon(dialogContext),label:Text(pickLocaleText(lang,'المسألة التالية','Next problem','Volgende opgave'))),
             ],
           );
         },
@@ -512,7 +514,7 @@ class _ProblemContent extends ConsumerWidget {
     return ListView(
       padding: AppSpacing.studentPage,
       children: [
-        Semantics(header:true,child:Text(isArabic?'حل المسألة':'Solve the problem',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
+        Semantics(header:true,child:Text(pickLocaleText(lang,'حل المسألة','Solve the problem','Los de opgave op'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
         const SizedBox(height:AppSpacing.sm),
         _ProblemHeader(
           problem: problem,
@@ -590,7 +592,7 @@ class _ProblemContent extends ConsumerWidget {
                   },
             label: state.isRetryMode
                 ? 'submit_training_answer'.tr()
-                : early?(isArabic?'تحقق من إجابتي':'Check my answer'):'submit_answer'.tr(),
+                : early?pickLocaleText(lang,'تحقق من إجابتي','Check my answer','Controleer mijn antwoord'):'submit_answer'.tr(),
             // A checkmark denotes submitting an answer in both RTL and LTR.
             // A paper-plane/send arrow misleadingly points the wrong way in Arabic.
             trailingIcon: Icons.check_circle_outline_rounded,
@@ -600,7 +602,7 @@ class _ProblemContent extends ConsumerWidget {
         ],
         if (state.answerResult != null && !state.isRetryMode) ...[
           const SizedBox(height:AppSpacing.lg),
-          OutlinedButton.icon(onPressed:openResult,icon:Icon(solved?Icons.check_circle_outline:Icons.lightbulb_outline),label:Text(solved?(isArabic?'عرض الحل والنتيجة':'View result and solution'):(isArabic?'التلميحات وإعادة المحاولة':'Hints and retry'))),
+          OutlinedButton.icon(onPressed:openResult,icon:Icon(solved?Icons.check_circle_outline:Icons.lightbulb_outline),label:Text(solved?pickLocaleText(lang,'عرض الحل والنتيجة','View result and solution','Resultaat en oplossing bekijken'):pickLocaleText(lang,'التلميحات وإعادة المحاولة','Hints and retry','Hints en opnieuw proberen'))),
           if(canContinueAfterResult(solved:solved,daily:isDailyChallenge))ProblemContinuationActions(ar:isArabic,daily:isDailyChallenge,loading:nextTrackLoading,error:nextTrackError,exhausted:nextTrackExhausted,onNext:onNextProblem,onRetry:onRetryNext,onChallenge:onContinueChallenge),
         ],
         if ((allowNotebookRetry || !isDailyChallenge || state.answerResult?.isCorrect == false) && problem.hasAttempted &&
@@ -729,16 +731,17 @@ class ProblemContinuationActions extends StatelessWidget {
   final bool ar,daily,loading,error,exhausted;
   final VoidCallback? onNext,onRetry,onChallenge;
   @override Widget build(BuildContext context){
+    final lang = ar ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
     final style=FilledButton.styleFrom(minimumSize:const Size(0,48),shape:const RoundedRectangleBorder());
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const SizedBox(height:12),
-      if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(ar?'متابعة التحدي':'Continue challenge'))
+      if(daily)FilledButton(style:style,onPressed:onChallenge,child:Text(pickLocaleText(lang,'متابعة التحدي','Continue challenge','Ga verder met uitdaging')))
       else ...[
-        if(!loading && error)OutlinedButton(onPressed:onRetry,child:Text(ar?'إعادة تحميل المسألة التالية':'Retry loading the next problem'))
-        else if(exhausted)Text(ar?'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.':'No other available unsolved problems in this topic.'),
+        if(!loading && error)OutlinedButton(onPressed:onRetry,child:Text(pickLocaleText(lang,'إعادة تحميل المسألة التالية','Retry loading the next problem','Volgende opgave opnieuw laden')))
+        else if(exhausted)Text(pickLocaleText(lang,'لا توجد مسائل أخرى غير محلولة ومتاحة في هذه الفئة.','No other available unsolved problems in this topic.','Geen andere onopgeloste opgaven in dit onderwerp.')),
         FilledButton.icon(key:const ValueKey('problem-next-inline'),style:style,
           onPressed:loading||error||exhausted?null:onNext,icon:LayoutUtils.forwardIcon(context),
-          label:Text(ar?'المسألة التالية':'Next problem')),
+          label:Text(pickLocaleText(lang,'المسألة التالية','Next problem','Volgende opgave'))),
       ],
     ]);
   }
@@ -759,10 +762,10 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
     final owner=ref.read(authProvider).user?.id;
     if(owner==null)return;
     setState((){_busy=true;_failed=false;});
-    final lang=widget.isArabic?'ar':'en';
+    final lang = widget.isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
     try{
       final bytes=await prepareMathSuperFile(context,
-        message:lang=='ar'?'جارٍ تجهيز الملف…':'Preparing file…',
+        message:pickLocaleText(lang,'جارٍ تجهيز الملف…','Preparing file…','Bestand voorbereiden…'),
         prepare:()=>ref.read(apiClientProvider).getBinary('/problems/${widget.problemId}/export',queryParameters:{'format':format,'language':lang}),
       );
       if(!mounted||ref.read(authProvider).user?.id!=owner||ref.read(studentPremiumProvider).valueOrNull!=true)return;
@@ -781,15 +784,15 @@ class _ProblemDocumentActionsState extends ConsumerState<_ProblemDocumentActions
   @override Widget build(BuildContext context){
     final premium=ref.watch(studentPremiumProvider).valueOrNull==true;
     if(!premium)return const SizedBox.shrink();
-    final ar=widget.isArabic;
+    final lang = widget.isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
     return Padding(padding:const EdgeInsets.only(top:16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(ar?'تحميل السؤال والحل':'Download question and solution',style:Theme.of(context).textTheme.titleSmall),
+      Text(pickLocaleText(lang,'تحميل السؤال والحل','Download question and solution','Opgave en uitwerking downloaden'),style:Theme.of(context).textTheme.titleSmall),
       const SizedBox(height:8),
       Wrap(spacing:8,runSpacing:8,children:[
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('pdf'),icon:const Icon(Icons.picture_as_pdf_outlined,size:18),label:const Text('PDF')),
         FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF2563EB),foregroundColor:Colors.white,minimumSize:const Size(48,48),padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),shape:RoundedRectangleBorder(borderRadius:AtlasGeometryTokens.actionRadius.resolve(Directionality.of(context)))),onPressed:_busy?null:()=>_download('docx'),icon:const Icon(Icons.description_outlined,size:18),label:const Text('Word')),
       ]),
-      if(_failed)Text(ar?'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.':'Could not prepare the document. Check access and connection, then retry.',style:TextStyle(color:Theme.of(context).colorScheme.error)),
+      if(_failed)Text(pickLocaleText(lang,'تعذّر تجهيز الملف. تحقق من الاشتراك والاتصال وحاول مجدداً.','Could not prepare the document. Check access and connection, then retry.','Kan het document niet voorbereiden. Controleer toegang en verbinding en probeer opnieuw.'),style:TextStyle(color:Theme.of(context).colorScheme.error)),
     ]));
   }
 }
@@ -807,13 +810,16 @@ class DeferredProblemHintSection extends StatefulWidget{
 }
 class DeferredProblemHintSectionState extends State<DeferredProblemHintSection>{
   bool _opened=false;
-  @override Widget build(BuildContext context)=>Card(child:ExpansionTile(
-    leading:const Icon(Icons.lightbulb_outline_rounded,color:AppColors.rewardGold),
-    title:Text(widget.isArabic?'التلميحات':'Hints'),
-    maintainState:_opened,
-    onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
-    children:[if(_opened)widget.panelBuilder?.call(context)??PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
-  ));
+  @override Widget build(BuildContext context){
+    final lang = widget.isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en');
+    return Card(child:ExpansionTile(
+      leading:const Icon(Icons.lightbulb_outline_rounded,color:AppColors.rewardGold),
+      title:Text(pickLocaleText(lang,'التلميحات','Hints','Hints')),
+      maintainState:_opened,
+      onExpansionChanged:(open){if(open&&!_opened)setState(()=>_opened=true);},
+      children:[if(_opened)widget.panelBuilder?.call(context)??PremiumHintPanel(problemId:widget.problemId,practiceScopeId:widget.practiceScopeId,practiceCycleVersion:widget.practiceCycleVersion,service:PremiumApiService(ApiService()),isArabic:widget.isArabic)],
+    ));
+  }
 }
 
 class _LearningSummaryCard extends StatelessWidget {
@@ -826,7 +832,7 @@ class _LearningSummaryCard extends StatelessWidget {
     final needsReview = !solved && problem.hasAttempted;
     final color = solved ? AppColors.success :
         needsReview ? AppColors.error : AppColors.brandPurple;
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     return GlassCard(
       child: Row(children: [
         Icon(solved ? Icons.check_circle_outline_rounded :
@@ -834,9 +840,9 @@ class _LearningSummaryCard extends StatelessWidget {
           color: color),
         const SizedBox(width: AppSpacing.sm),
         Expanded(child: Text(
-          solved ? (ar ? 'محلولة بنجاح' : 'Solved successfully') :
-          needsReview ? (ar ? 'تحتاج مراجعة' : 'Needs review') :
-          (ar ? 'جديدة' : 'New'),
+          solved ? pickLocaleText(lang,'محلولة بنجاح','Solved successfully','Goed opgelost') :
+          needsReview ? pickLocaleText(lang,'تحتاج مراجعة','Needs review','Opnieuw bekijken') :
+          pickLocaleText(lang,'جديدة','New','Nieuw'),
           style: Theme.of(context).textTheme.titleMedium,
         )),
       ]),
@@ -998,11 +1004,11 @@ class _AnswerOptionCard extends StatelessWidget {
                 : null,
         title: Semantics(
           value: isCorrect
-              ? (isArabic ? 'إجابة صحيحة' : 'Correct answer')
+              ? pickLocaleText(isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en'), 'إجابة صحيحة', 'Correct answer', 'Goed antwoord')
               : isWrong
-                  ? (isArabic ? 'إجابة خاطئة' : 'Incorrect answer')
+                  ? pickLocaleText(isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en'), 'إجابة خاطئة', 'Incorrect answer', 'Fout antwoord')
                   : isSelected
-                      ? (isArabic ? 'الإجابة المختارة' : 'Selected answer')
+                      ? pickLocaleText(isArabic ? 'ar' : (Localizations.maybeLocaleOf(context)?.languageCode == 'nl' ? 'nl' : 'en'), 'الإجابة المختارة', 'Selected answer', 'Gekozen antwoord')
                       : null,
           child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             RichMathText(
@@ -1059,10 +1065,10 @@ class _CorrectAnswerCelebration extends StatelessWidget {
   final int points;
   @override
   Widget build(BuildContext context) {
-    final ar=context.locale.languageCode=='ar';
-    final earned=NumberFormat.decimalPattern(context.locale.languageCode).format(points);
+    final lang=context.locale.languageCode;
+    final earned=NumberFormat.decimalPattern(intlLocaleFor(lang)).format(points);
     return Center(child:Material(type:MaterialType.transparency,child:Semantics(
-      label:ar?'إجابة صحيحة':'Correct answer',
+      label:pickLocaleText(lang,'إجابة صحيحة','Correct answer','Goed antwoord'),
       child:TweenAnimationBuilder<double>(
         tween:Tween(begin:0.0,end:1.0),duration:const Duration(milliseconds:1400),
         onEnd:(){if(context.mounted&&ModalRoute.of(context)?.isCurrent==true)Navigator.pop(context);},
@@ -1071,7 +1077,7 @@ class _CorrectAnswerCelebration extends StatelessWidget {
             Positioned.fill(child:CustomPaint(painter:GeometricCelebrationPainter(value))),
             Transform.scale(scale:.6+.4*Curves.easeOutBack.transform(value.clamp(0.0,1.0).toDouble()),child:const Icon(Icons.check_rounded,color:Colors.white,size:40)),
           ])),
-          Text(ar?'أحسنت!':'Well done!',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
+          Text(pickLocaleText(lang,'أحسنت!','Well done!','Goed gedaan!'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w800)),
           if(points>0)...[
             const SizedBox(height:8),
             Text('points_earned_value'.tr(namedArgs:{'count':earned}),style:Theme.of(context).textTheme.titleLarge?.copyWith(color:const Color(0xFFFFE5A3),fontWeight:FontWeight.w800)),
@@ -1090,10 +1096,10 @@ class _AnswerResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resultColor = result.isCorrect ? AppColors.success : AppColors.error;
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
     final seconds=result.attemptTimeSeconds;
-    final number=NumberFormat.decimalPattern(context.locale.languageCode);
-    final duration=seconds<60?'${number.format(seconds)} ${ar?'ث':'s'}':'${number.format(seconds~/60)} ${ar?'د':'min'} ${number.format(seconds%60)} ${ar?'ث':'s'}';
+    final number=NumberFormat.decimalPattern(intlLocaleFor(lang));
+    final duration=seconds<60?'${number.format(seconds)} ${pickLocaleText(lang,'ث','s','s')}':'${number.format(seconds~/60)} ${pickLocaleText(lang,'د','min','min')} ${number.format(seconds%60)} ${pickLocaleText(lang,'ث','s','s')}';
     return GlassCard(
       color: resultColor.withValues(alpha: 0.08),
       border: BorderSide(color: resultColor.withValues(alpha: 0.30)),
@@ -1127,16 +1133,18 @@ class _AnswerResultCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   result.isCorrect
-                      ? (context.locale.languageCode == 'ar'
-                          ? 'انتقلت المسألة إلى المحلولة بنجاح.'
-                          : 'This problem is now solved successfully.')
-                      : (context.locale.languageCode == 'ar'
-                          ? 'المسألة الآن في دفتر الأخطاء. يمكنك مراجعتها وحلها من هناك.'
-                          : 'This problem is in your error notebook. Review and solve it there.'),
+                      ? pickLocaleText(lang,
+                          'انتقلت المسألة إلى المحلولة بنجاح.',
+                          'This problem is now solved successfully.',
+                          'Deze opgave is nu succesvol opgelost.')
+                      : pickLocaleText(lang,
+                          'المسألة الآن في دفتر الأخطاء. يمكنك مراجعتها وحلها من هناك.',
+                          'This problem is in your error notebook. Review and solve it there.',
+                          'Deze opgave staat in je foutenschrift. Bekijk en los haar daar opnieuw op.'),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(spacing:12,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[
-                  if(seconds>=0)Text('${ar?'وقت الحل':'Time'}: $duration',style:Theme.of(context).textTheme.bodySmall),
+                  if(seconds>=0)Text('${pickLocaleText(lang,'وقت الحل','Time','Tijd')}: $duration',style:Theme.of(context).textTheme.bodySmall),
                   if(result.pointsEarned>0)Row(mainAxisSize:MainAxisSize.min,children:[
                     Icon(Icons.star_rounded,size:18,color:AppColors.pointsGold(context)),
                     const SizedBox(width:4),
@@ -1214,13 +1222,13 @@ class _LoaderState extends State<_ProblemLoading> with SingleTickerProviderState
   void dispose(){spin.dispose();super.dispose();}
   @override
   Widget build(BuildContext context){
-    final ar=widget.ar;
+    final lang=widget.ar?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
     return SingleChildScrollView(child:Semantics(liveRegion:true,child:Column(mainAxisSize:MainAxisSize.min,children:[
       RepaintBoundary(child:CustomPaint(size:const Size.square(184),painter:_OrbitPainter(spin))),
       const SizedBox(height:16),
-      Text(ar?'قدّها! كمّل التحدّي':'Keep the momentum!',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      Text(pickLocaleText(lang,'قدّها! كمّل التحدّي','Keep the momentum!','Ga zo door!'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
       const SizedBox(height:8),
-      Text(ar?'جارٍ تجهيز المسألة…':'Preparing your problem…'),
+      Text(pickLocaleText(lang,'جارٍ تجهيز المسألة…','Preparing your problem…','Je opgave voorbereiden…')),
     ])));
   }
 }

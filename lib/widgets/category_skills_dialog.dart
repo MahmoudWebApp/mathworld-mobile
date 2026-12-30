@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/design_tokens.dart';
 import '../models/category.dart';
 import '../providers/published_curriculum_skills_provider.dart';
+import '../utils/locale_text.dart';
 
 /// Published curriculum metadata shared with MathWorld web. No solutions or
 /// Premium-only question details are returned by this dialog.
@@ -13,7 +14,7 @@ Future<void> showCategorySkillsDialog(
   required int stageId,
   required int stageOrder,
 }) async {
-  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  final lang = Localizations.localeOf(context).languageCode;
   final accent = AppColors.stageForOrder(stageOrder);
   await showDialog<void>(
     context: context,
@@ -25,7 +26,7 @@ Future<void> showCategorySkillsDialog(
             children: [
               Icon(Icons.fact_check_outlined, color: accent),
               const SizedBox(width: 8),
-              Expanded(child: Text(ar ? 'المهارات التعليمية' : 'Learning skills')),
+              Expanded(child: Text(pickLocaleText(lang, 'المهارات التعليمية', 'Learning skills', 'Leerdoelen'))),
             ],
           ),
           content: SizedBox(
@@ -34,7 +35,7 @@ Future<void> showCategorySkillsDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(category.getName(ar ? 'ar' : 'en'),
+                Text(category.getName(lang),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   )),
@@ -51,13 +52,14 @@ Future<void> showCategorySkillsDialog(
                     error: (_, __) => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(ar ? 'تعذّر تحميل المهارات من الخادم.' :
-                          'Could not load learning skills.'),
+                        Text(pickLocaleText(lang, 'تعذّر تحميل المهارات من الخادم.',
+                          'Could not load learning skills.',
+                          'Kan leerdoelen niet laden.')),
                         TextButton.icon(
                           onPressed: () => ref.invalidate(
                             publishedCurriculumSkillsProvider(stageId)),
                           icon: const Icon(Icons.refresh_rounded),
-                          label: Text(ar ? 'إعادة المحاولة' : 'Retry'),
+                          label: Text(pickLocaleText(lang, 'إعادة المحاولة', 'Retry', 'Opnieuw proberen')),
                         ),
                       ],
                     ),
@@ -65,9 +67,10 @@ Future<void> showCategorySkillsDialog(
                       final own = all.where((skill) =>
                         skill.categoryId == category.id).toList(growable: false);
                       if (own.isEmpty) {
-                        return Text(ar
-                          ? 'مهارات هذه الفئة قيد المراجعة التعليمية، وما منشورة بعد.'
-                          : 'Learning objectives for this topic are under editorial review.');
+                        return Text(pickLocaleText(lang,
+                          'مهارات هذه الفئة قيد المراجعة التعليمية، وما منشورة بعد.',
+                          'Learning objectives for this topic are under editorial review.',
+                          'De leerdoelen voor dit onderwerp worden nog redactiewijs beoordeeld.'));
                       }
                       return SingleChildScrollView(
                         child: Column(
@@ -90,19 +93,18 @@ Future<void> showCategorySkillsDialog(
                                       fontSize: 11, fontWeight: FontWeight.bold,
                                       color: accent)),
                                   ),
-                                  title: Text(own[index].localizedName(ar ? 'ar' : 'en'),
+                                  title: Text(own[index].localizedName(lang),
                                     style: const TextStyle(fontWeight: FontWeight.bold)),
                                   // Existing published records often copy
                                   // the title into Description; don't show it twice.
                                   subtitle: own[index].localizedDescription(
-                                        ar ? 'ar' : 'en').trim().isEmpty ||
+                                        lang).trim().isEmpty ||
                                       own[index].localizedDescription(
-                                        ar ? 'ar' : 'en').trim() ==
+                                        lang).trim() ==
                                       own[index].localizedName(
-                                        ar ? 'ar' : 'en').trim()
+                                        lang).trim()
                                     ? null
-                                    : Text(own[index].localizedDescription(
-                                        ar ? 'ar' : 'en')),
+                                    : Text(own[index].localizedDescription(lang)),
                                 ),
                               ),
                           ],
@@ -112,9 +114,10 @@ Future<void> showCategorySkillsDialog(
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(ar
-                  ? 'هذه أهداف تعلّم وليست نسب إتقان أو اعتماداً رسمياً.'
-                  : 'These are objectives, not mastery percentages or accreditation.',
+                Text(pickLocaleText(lang,
+                  'هذه أهداف تعلّم وليست نسب إتقان أو اعتماداً رسمياً.',
+                  'These are objectives, not mastery percentages or accreditation.',
+                  'Dit zijn leerdoelen, geen beheersingspercentages of accreditatie.'),
                   style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
@@ -122,7 +125,7 @@ Future<void> showCategorySkillsDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(ar ? 'إغلاق' : 'Close'),
+              child: Text(pickLocaleText(lang, 'إغلاق', 'Close', 'Sluiten')),
             ),
           ],
         );

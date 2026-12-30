@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/design_tokens.dart';
+import '../utils/locale_text.dart';
 
 /// Explains MathWorld's independent curriculum references to learners.
 class CurriculumFrameworkNote extends StatelessWidget {
@@ -14,7 +15,7 @@ class CurriculumFrameworkNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final lang = Localizations.localeOf(context).languageCode;
     final colors = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
@@ -33,27 +34,35 @@ class CurriculumFrameworkNote extends StatelessWidget {
         ),
         leading: Icon(Icons.menu_book_rounded, color: colors.primary),
         title: Text(
-          ar ? 'كيف ننظّم تعلمك في الرياضيات؟'
-             : 'How do we organize mathematics learning?',
+          pickLocaleText(lang,
+            'كيف ننظّم تعلمك في الرياضيات؟',
+            'How do we organize mathematics learning?',
+            'Hoe organiseren wij het wiskundeleren?'),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         subtitle: Text(
-          ar ? 'فئات حسب الموضوع وتدريب متنوع حسب المهارة، بدون عدد ثابت أو تكرار بلا فائدة.'
-             : 'Focused topics and varied practice by skill, not fixed question quotas.',
+          pickLocaleText(lang,
+            'فئات حسب الموضوع وتدريب متنوع حسب المهارة، بدون عدد ثابت أو تكرار بلا فائدة.',
+            'Focused topics and varied practice by skill, not fixed question quotas.',
+            'Gerichte onderwerpen en gevarieerde oefening per vaardigheid.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         children: [
           Text(
-            ar ? 'نسترشد بـCambridge وCommon Core لترتيب مهارات الرياضيات المدرسية، وPISA للتفكير والتطبيق، وMSC2020 لتصنيف الموضوعات الجامعية. عدد الفئات والمسائل يعتمد على أهداف التعلم، ونتابع تقدمك من محاولاتك وحلولك الفعلية.'
-               : 'We draw on Cambridge and Common Core for school skill progression, PISA for mathematical reasoning, and MSC2020 for university subjects. Question volume follows learning goals; your progress uses actual attempts and solutions.',
+            pickLocaleText(lang,
+              'نسترشد بـCambridge وCommon Core لترتيب مهارات الرياضيات المدرسية، وPISA للتفكير والتطبيق، وMSC2020 لتصنيف الموضوعات الجامعية. عدد الفئات والمسائل يعتمد على أهداف التعلم، ونتابع تقدمك من محاولاتك وحلولك الفعلية.',
+              'We draw on Cambridge and Common Core for school skill progression, PISA for mathematical reasoning, and MSC2020 for university subjects. Question volume follows learning goals; your progress uses actual attempts and solutions.',
+              'We baseren de leerlijn op Cambridge en Common Core voor schoolvaardigheden, PISA voor redeneren en MSC2020 voor universitaire onderwerpen. Je voortgang gebruikt je echte pogingen en oplossingen.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            ar ? 'هذه مراجع نسترشد بها، وليست اعتماداً أو شراكة رسمية مع الجهات المذكورة.'
-               : 'These are reference frameworks, not official endorsement or partnership.',
+            pickLocaleText(lang,
+              'هذه مراجع نسترشد بها، وليست اعتماداً أو شراكة رسمية مع الجهات المذكورة.',
+              'These are reference frameworks, not official endorsement or partnership.',
+              'Dit zijn referentiekaders, geen officiële goedkeuring of partnerschap.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.sm),

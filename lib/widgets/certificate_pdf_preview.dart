@@ -2,19 +2,22 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
+import '../utils/locale_text.dart';
 
 /// One consistent action bar for exam and learning certificates.
 class CertificatePdfPreview extends StatefulWidget {
   final Uint8List bytes;
   final String fileName,title;
   final bool arabic;
+  final String? languageCode;
   final bool Function() canUse;
-  const CertificatePdfPreview({super.key,required this.bytes,required this.fileName,required this.title,required this.arabic,required this.canUse});
+  const CertificatePdfPreview({super.key,required this.bytes,required this.fileName,required this.title,required this.arabic,required this.canUse,this.languageCode});
   @override State<CertificatePdfPreview> createState()=>_CertificatePdfPreviewState();
 }
 class _CertificatePdfPreviewState extends State<CertificatePdfPreview>{
   bool _busy=false;
   String? _error;
+  String get _lang=>widget.languageCode??(widget.arabic?'ar':'en');
   Future<void> _action(bool print)async{
     if(_busy||!widget.canUse())return;
     setState((){_busy=true;_error=null;});
@@ -27,11 +30,11 @@ class _CertificatePdfPreviewState extends State<CertificatePdfPreview>{
         await SharePlus.instance.share(ShareParams(files:[XFile.fromData(widget.bytes,name:widget.fileName,mimeType:'application/pdf')],fileNameOverrides:[widget.fileName],sharePositionOrigin:origin));
       }
     }catch(_){
-      if(mounted)setState(()=>_error=widget.arabic?'تعذّر إكمال العملية. حاول مجدداً.':'Could not complete the action. Please retry.');
+      if(mounted)setState(()=>_error=pickLocaleText(_lang,'تعذّر إكمال العملية. حاول مجدداً.','Could not complete the action. Please retry.','De actie kon niet worden voltooid. Probeer het opnieuw.'));
     }finally{if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context){
-    final ar=widget.arabic,theme=Theme.of(context);
+    final lang=_lang,theme=Theme.of(context);
     return Scaffold(
       appBar:AppBar(title:Text(widget.title)),
       body:PdfPreview(build:(_)=>widget.bytes,pdfFileName:widget.fileName,canChangePageFormat:false,canChangeOrientation:false,canDebug:false,allowPrinting:false,allowSharing:false,useActions:false),
@@ -42,9 +45,9 @@ class _CertificatePdfPreviewState extends State<CertificatePdfPreview>{
           if(_busy)const LinearProgressIndicator(),
           if(_error!=null)Padding(padding:const EdgeInsets.only(bottom:8),child:Text(_error!,style:TextStyle(color:theme.colorScheme.error))),
           Row(children:[
-            Expanded(child:FilledButton.icon(onPressed:_busy?null:()=>_action(true),icon:const Icon(Icons.print_outlined,size:20),label:Text(ar?'طباعة':'Print'),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF475569),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
+            Expanded(child:FilledButton.icon(onPressed:_busy?null:()=>_action(true),icon:const Icon(Icons.print_outlined,size:20),label:Text(pickLocaleText(lang,'طباعة','Print','Afdrukken')),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF475569),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
             const SizedBox(width:10),
-            Expanded(flex:2,child:FilledButton.icon(onPressed:_busy?null:()=>_action(false),icon:const Icon(Icons.ios_share_rounded,size:20),label:Text(ar?'حفظ أو مشاركة':'Save or share'),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
+            Expanded(flex:2,child:FilledButton.icon(onPressed:_busy?null:()=>_action(false),icon:const Icon(Icons.ios_share_rounded,size:20),label:Text(pickLocaleText(lang,'حفظ أو مشاركة','Save or share','Opslaan of delen')),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))))),
           ]),
         ]),
       )),

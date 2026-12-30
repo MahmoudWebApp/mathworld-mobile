@@ -14,6 +14,7 @@ import '../../widgets/atlas_home_panel.dart';
 import '../../widgets/student_grid_header.dart';
 import '../../widgets/math_background.dart';
 import '../../utils/layout_utils.dart';
+import '../../utils/locale_text.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -39,8 +40,7 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
   bool _all=false,_busy=false;
   String? _error;
   bool get _active=>mounted&&ref.read(authProvider).user?.id==widget.owner;
-  bool get _ar=>context.locale.languageCode=='ar';
-  String tr(String ar,String en)=>_ar?ar:en;
+  String tr(String ar,String en,[String? nl])=>pickLocaleText(context.locale.languageCode,ar,en,nl??en);
   int get _count=>_all?(_page?.totalCount??0):_selected.length;
   NotificationApiService get _api=>ref.read(notificationApiServiceProvider);
   @override void initState(){
@@ -95,9 +95,9 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
     if(!_active||_busy||_count==0||_page==null)return;
     final all=_all,snapshot=_page!.snapshotId,ids=_selected.toList();
     final approved=await showMathWorldConfirmation(context,
-      title:tr('حذف الإشعارات','Delete notifications'),
-      message:tr('هل تريد حذف الإشعارات المحددة نهائياً؟','Permanently delete the selected notifications?'),
-      cancel:tr('إغلاق','Close'),confirm:tr('حذف','Delete'),destructive:true);
+      title:tr('حذف الإشعارات','Delete notifications','Meldingen verwijderen'),
+      message:tr('هل تريد حذف الإشعارات المحددة نهائياً؟','Permanently delete the selected notifications?','De geselecteerde meldingen definitief verwijderen?'),
+      cancel:tr('إغلاق','Close','Sluiten'),confirm:tr('حذف','Delete','Verwijderen'),destructive:true);
     if(approved!=true||!_active)return;
     await _run(() async {
       await _api.deleteSelection(all:all,snapshotId:snapshot,ids:ids);
@@ -131,19 +131,19 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
     final canNext=(_visiblePage+1)*_pageSize<_items.length||_page?.hasMore==true;
     return Scaffold(
       appBar:AppBar(actions:[
-        IconButton(onPressed:_busy?null:_refresh,tooltip:tr('تحديث','Refresh'),icon:const Icon(Icons.refresh)),
+        IconButton(onPressed:_busy?null:_refresh,tooltip:tr('تحديث','Refresh','Vernieuwen'),icon:const Icon(Icons.refresh)),
       ]),
       body:MathBackground(showSymbols:false,child:SafeArea(top:false,child:Column(children:[
-        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:tr('الإشعارات','Notifications'),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.notifications_outlined)),
+        Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:tr('الإشعارات','Notifications','Meldingen'),color:const Color(0xFF334155),accent:const Color(0xFFCBD5E1),icon:Icons.notifications_outlined)),
         Padding(padding:const EdgeInsets.symmetric(horizontal:AppSpacing.lg),child:AtlasHomePanel(accent:scheme.primary,index:'15 / ∞',showConstruction:false,child:Wrap(
           spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
             Row(mainAxisSize:MainAxisSize.min,children:[
               Checkbox(value:_all,onChanged:_busy||(_page?.totalCount??0)==0?null:(v)=>setState((){_all=v==true;_selected.clear();})),
-              Text(tr('تحديد الكل','Select all')),
+              Text(tr('تحديد الكل','Select all','Alles selecteren')),
             ]),
-            Text('$_count ${tr('محدد','selected')}'),
-            TextButton.icon(onPressed:_busy||_count==0?null:_delete,icon:Icon(Icons.delete_outline,color:scheme.error),label:Text(tr('حذف','Delete'),style:TextStyle(color:scheme.error))),
-            TextButton.icon(onPressed:_busy||_items.isEmpty?null:_readAll,icon:const Icon(Icons.done_all),label:Text(tr('قراءة الكل','Read all'))),
+            Text('$_count ${tr('محدد','selected','geselecteerd')}'),
+            TextButton.icon(onPressed:_busy||_count==0?null:_delete,icon:Icon(Icons.delete_outline,color:scheme.error),label:Text(tr('حذف','Delete','Verwijderen'),style:TextStyle(color:scheme.error))),
+            TextButton.icon(onPressed:_busy||_items.isEmpty?null:_readAll,icon:const Icon(Icons.done_all),label:Text(tr('قراءة الكل','Read all','Alles gelezen'))),
           ],
         ))),
         if(_error!=null)Padding(padding:const EdgeInsets.all(8),child:Text(_error!,style:TextStyle(color:scheme.error))),
@@ -155,22 +155,23 @@ class _ManagedInboxState extends ConsumerState<_ManagedInbox>{
             separatorBuilder:(_,__)=>const Divider(height:1,indent:16,endIndent:16),
             itemBuilder:(context,index){
               if(index==visible.length){
-                if(_items.isEmpty)return Padding(padding:const EdgeInsets.all(16),child:Center(child:Text(tr('لا توجد إشعارات','No notifications'))));
+                if(_items.isEmpty)return Padding(padding:const EdgeInsets.all(16),child:Center(child:Text(tr('لا توجد إشعارات','No notifications','Geen meldingen'))));
                 final pages=((_page?.totalCount??0)+_pageSize-1)~/_pageSize;
                 return Padding(padding:const EdgeInsets.symmetric(vertical:16),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[
-                  OutlinedButton(onPressed:_busy||_visiblePage==0?null:_previous,child:Tooltip(message:tr('السابق','Previous'),child:LayoutUtils.previousPageIcon(context,size:18))),
+                  OutlinedButton(onPressed:_busy||_visiblePage==0?null:_previous,child:Tooltip(message:tr('السابق','Previous','Vorige'),child:LayoutUtils.previousPageIcon(context,size:18))),
                   const SizedBox(width:12),
                   if(_busy)const AppInlineLoader()else Text('${_visiblePage+1} / ${pages>_visiblePage?pages:_visiblePage+1}'),
                   const SizedBox(width:12),
-                  OutlinedButton(onPressed:_busy||!canNext?null:_more,child:Tooltip(message:tr('التالي','Next'),child:LayoutUtils.nextPageIcon(context,size:18))),
+                  OutlinedButton(onPressed:_busy||!canNext?null:_more,child:Tooltip(message:tr('التالي','Next','Volgende'),child:LayoutUtils.nextPageIcon(context,size:18))),
                 ]));
               }
               final n=visible[index],unread=n.isUnread&&!_read.contains(n.id);
+              final lang=context.locale.languageCode;
               return Material(key:ValueKey(n.id),color:unread?scheme.primaryContainer.withValues(alpha:.25):scheme.surface,child:ListTile(
                 leading:Checkbox(value:_all||_selected.contains(n.id),onChanged:_busy||_all?null:(v)=>setState((){if(v==true){_selected.add(n.id);}else{_selected.remove(n.id);}})),
-                title:Text(_ar?n.titleAr:n.titleEn,style:TextStyle(fontWeight:unread?FontWeight.w800:FontWeight.w600)),
+                title:Text(n.localizedTitle(lang),style:TextStyle(fontWeight:unread?FontWeight.w800:FontWeight.w600)),
                 subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  const SizedBox(height:6),Text(_ar?n.bodyAr:n.bodyEn),const SizedBox(height:6),
+                  const SizedBox(height:6),Text(n.localizedBody(lang)),const SizedBox(height:6),
                   Text(MaterialLocalizations.of(context).formatMediumDate(n.createdAtUtc.toLocal()),style:Theme.of(context).textTheme.bodySmall),
                 ]),
                 onTap:_busy?null:()=>_open(n),
