@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/config/locale_policy.dart';
-import '../lib/models/category.dart';
-import '../lib/models/stage.dart';
-import '../lib/models/problem.dart';
+import 'package:mathworld_mobile/config/locale_policy.dart';
+import 'package:mathworld_mobile/models/category.dart';
+import 'package:mathworld_mobile/models/stage.dart';
+import 'package:mathworld_mobile/models/problem.dart';
 
 void main() {
   test('Dutch requires both QA flags and a local API', () {
