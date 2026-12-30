@@ -6,7 +6,7 @@ Use a disposable local full-schema backend/DB, never a production service. Set t
 flutter run --dart-define=MATHWORLD_QA_BUILD=true --dart-define=MATHWORLD_DUTCH_QA_ENABLED=true
 ```
 
-Nederlands (QA) appears in Settings only with both flags and a local API. A saved NL locale is normalized to AR in non-QA builds. Use a synthetic learner; do not activate Dutch on the production backend. The v037 minimal rehearsal database alone is not sufficient for a full student journey. Inline copy, track/journey labels, source approvals and end-to-end tests remain launch gates. EN fallback is not evidence that Dutch data is approved.
+Nederlands (QA) appears in Settings only with both flags and a local API. A saved NL locale is normalized to AR in non-QA builds. Use a synthetic learner; do not activate Dutch on the production backend. Against a real local backend, enable `DutchContent` there first: without it the backend answers an `nl` request in Arabic, its default language. The v037 minimal rehearsal database alone is not sufficient for a full student journey. Inline copy, track/journey labels, source approvals and end-to-end tests remain launch gates. EN fallback is not evidence that Dutch data is approved.
 
 ## Dutch student journey widgets
 

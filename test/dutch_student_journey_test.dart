@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,12 +15,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathworld_mobile/config/app_routes.dart';
 import 'package:mathworld_mobile/models/category.dart';
 import 'package:mathworld_mobile/models/daily_challenge.dart';
+import 'package:mathworld_mobile/models/problem.dart';
 import 'package:mathworld_mobile/models/stage.dart';
 import 'package:mathworld_mobile/providers/stages_provider.dart';
 import 'package:mathworld_mobile/screens/home/home_screen.dart';
 import 'package:mathworld_mobile/screens/stages/stages_screen.dart';
 import 'package:mathworld_mobile/widgets/atlas_topic_card.dart';
 import 'package:mathworld_mobile/widgets/mathworld_pagination.dart';
+import 'package:mathworld_mobile/widgets/rich_math_text.dart';
 
 const dutchLocales = [Locale('ar'), Locale('en'), Locale('nl')];
 final arabicText = RegExp(r'[\u0600-\u06FF]');
@@ -228,6 +231,53 @@ void main() {
       expect(find.text('Geen resultaten gevonden'), findsOneWidget);
       expect(find.text('Opnieuw proberen'), findsOneWidget);
       expectNoArabic(tester, 'empty stages');
+    });
+  });
+  group('Dutch math content', () {
+    // Student DTO as the backend returns it for an approved Dutch translation:
+    // the Dutch overlay sits in the locale-resolved fields. Synthetic copy.
+    final dutchDto = {
+      'Id': 1, 'Title': 'Optellen tot tien', 'QuestionText': 'Hoeveel is \$1+1\$?',
+      'StageId': 1, 'StageName': 'Basisonderwijs', 'CategoryId': 1,
+      'CategoryName': 'Getallen', 'Points': 10, 'IsSolved': true,
+      'HasAttempted': true, 'WasCorrect': true,
+      'DetailedSolution': 'Eén plus één is twee: \$1+1=2\$.',
+      'Options': [
+        {'Id': 10, 'LatexCode': '2', 'Order': 1},
+        {'Id': 11, 'LatexCode': '3', 'Order': 2},
+      ],
+    };
+
+    test('the student problem keeps its Dutch statement, options and solution', () {
+      final problem = Problem.fromJson(dutchDto, languageCode: 'nl');
+      expect(problem.title, 'Optellen tot tien');
+      expect(problem.questionText, 'Hoeveel is \$1+1\$?');
+      expect(problem.detailedSolution, 'Eén plus één is twee: \$1+1=2\$.');
+      expect(problem.stageName, 'Basisonderwijs');
+      expect(problem.categoryName, 'Getallen');
+      expect(problem.options.map((option) => option.latexCode), ['2', '3']);
+    });
+
+    testWidgets('renders the Dutch statement and solution in LTR with LaTeX mathematics', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final problem = Problem.fromJson(dutchDto, languageCode: 'nl');
+      await tester.pumpWidget(dutchApp(Scaffold(
+        body: ListView(children: [
+          RichMathText(text: problem.questionText, isArabic: false),
+          RichMathText(text: problem.detailedSolution!, isArabic: false),
+        ]),
+      )));
+      await settle(tester);
+      expect(find.byType(RichMathText), findsNWidgets(2));
+      expect(find.textContaining('Hoeveel is', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Eén plus één is twee', findRichText: true), findsOneWidget);
+      // One inline formula per text.
+      expect(find.byType(Math), findsNWidgets(2));
+      expect(Directionality.of(tester.element(find.byType(RichMathText).first)), ui.TextDirection.ltr);
+      expectNoArabic(tester, 'Dutch math text');
     });
   });
 }
