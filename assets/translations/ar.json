@@ -91,6 +91,8 @@
   "privacy_security_body": "نستخدم وسائل تخزين آمنة للتوكن ونتبع ممارسات تقلل الوصول غير المصرح به إلى بيانات الحساب.",
   "privacy_rights_title": "حقوقك",
   "privacy_rights_body": "يمكنك طلب تحديث بياناتك أو حذف حسابك وبياناته عند توفر ميزة إدارة الحساب من الخادم.",
+  "privacy_marketing_title": "قياس الزيارات والإعلانات",
+  "privacy_marketing_body": "لا يستخدم تطبيق MathSuper حالياً أدوات التتبع التسويقي Meta Pixel أو GA4 أو Microsoft Clarity. الإحصائيات التعليمية داخل حسابك مستقلة عنها.",
   "privacy_contact_title": "التواصل",
   "privacy_contact_body": "للاستفسارات المتعلقة بالخصوصية، تواصل مع فريق MathSuper عبر قنوات الدعم الرسمية.",
   "privacy": "سياسة الخصوصية",

@@ -91,6 +91,8 @@
   "privacy_security_body": "We use secure token storage and practices designed to reduce unauthorized access to account information.",
   "privacy_rights_title": "Your Rights",
   "privacy_rights_body": "You may request updates to your information or deletion of your account and data when account management is supported by the server.",
+  "privacy_marketing_title": "Audience measurement and advertising",
+  "privacy_marketing_body": "The MathSuper app does not currently use Meta Pixel, GA4 or Microsoft Clarity marketing trackers. Your in-account learning statistics are separate from these tools.",
   "privacy_contact_title": "Contact",
   "privacy_contact_body": "For privacy questions, contact the MathSuper team through the official support channels.",
   "privacy": "Privacy Policy",
