@@ -4,12 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('marketing SDKs and advertising identifiers stay excluded', () {
-    final dependencies = File('pubspec.yaml').readAsStringSync() + '\n' +
-        File('pubspec.lock').readAsStringSync();
+    final manifestText = File('pubspec.yaml').readAsStringSync();
+    final lockText = File('pubspec.lock').readAsStringSync();
+    final dependencies = '$manifestText\n$lockText';
     for (final name in ['firebase_analytics', 'google_mobile_ads',
       'facebook_app_events', 'facebook_pixel', 'clarity_flutter',
       'advertising_id', 'app_tracking_transparency']) {
-      expect(RegExp('^\\s*'+name+r'\s*:', multiLine: true)
+      expect(RegExp('^\\s*$name\\s*:', multiLine: true)
           .hasMatch(dependencies), isFalse, reason: name);
     }
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
