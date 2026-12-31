@@ -58,6 +58,11 @@ class PrivacyScreen extends StatelessWidget {
                 Icons.insights_outlined
               ),
               (
+                'privacy_marketing_title',
+                'privacy_marketing_body',
+                Icons.shield_outlined
+              ),
+              (
                 'privacy_security_title',
                 'privacy_security_body',
                 Icons.lock_outline_rounded
