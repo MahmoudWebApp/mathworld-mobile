@@ -29,6 +29,21 @@ void main() {
     expect(LocalePolicy.normalize('ar', allowDutch: true), 'ar');
   });
 
+  test('Dutch production opt-in flag (NL-v056) defaults closed', () {
+    // The pure decision function: the compile-time flag itself defaults to false
+    // (bool.fromEnvironment defaultValue), so a build without the define stays closed.
+    expect(LocalePolicy.isDutchProductionEnabled(true), isTrue);
+    expect(LocalePolicy.isDutchProductionEnabled(false), isFalse);
+    expect(LocalePolicy.dutchProductionEnabled, isFalse,
+        reason: 'this test build passes no --dart-define, so Dutch stays closed');
+    // The QA gate must stay closed for production origins regardless of the flags.
+    expect(
+      LocalePolicy.allowsDutch(
+          qaBuild: true, dutchFlag: true, apiUrl: 'https://mathwordbackend.onrender.com/api'),
+      isFalse,
+    );
+  });
+
   test('stage and category retain approved Dutch names through cache', () {
     final json = {'Id': 1, 'NameAr': 'AR', 'NameEn': 'EN', 'NameNl': 'NL'};
     final stage = Stage.fromJson(json, languageCode: 'nl');
