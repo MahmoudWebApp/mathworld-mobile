@@ -56,6 +56,7 @@ class _PremiumBenefitsScreenState
               AtlasPlanComparison(arabic:ar,languageCode:lang,premium:premium,examsEnabled:examsEnabled),
               const SizedBox(height:AppSpacing.lg),
               if (!premium) ...[
+              Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(pickLocaleText(lang, 'الشراء الإلكتروني غير متاح حالياً داخل التطبيق.', 'Online purchases are currently unavailable in the app.', 'Online aankopen zijn momenteel niet beschikbaar in de app.'), textAlign: TextAlign.center)),
                 FilledButton.icon(
                   onPressed: () => Navigator.pushNamed(
                     context, AppRoutes.premiumGiftRedeem,
