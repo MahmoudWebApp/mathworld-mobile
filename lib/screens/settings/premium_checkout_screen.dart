@@ -159,7 +159,7 @@ class _PremiumCheckoutScreenState extends ConsumerState<PremiumCheckoutScreen> {
               const Center(child: Icon(Icons.workspace_premium_rounded,
                 size: 40, color: AppColors.primary)),
               const SizedBox(height: 12),
-              Text(pickLocaleText(lang, 'الاشتراك السنوي: 5 دولارات', 'Annual Premium: USD 5', 'Jaarlijks Premium: USD 5'),
+              Text(pickLocaleText(lang, 'الاشتراك السنوي', 'Annual Premium', 'Jaarlijks Premium'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
