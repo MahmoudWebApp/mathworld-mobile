@@ -12,6 +12,7 @@ import 'student_grid_header.dart';
 import 'atlas_achievement_tile.dart';
 import 'app_states.dart';
 import '../services/student_badges_service.dart';
+import '../utils/locale_text.dart';
 
 IconData _badgeIcon(String icon) => switch (icon) {
   'graduation' => Icons.school_rounded,
@@ -26,12 +27,12 @@ IconData _badgeIcon(String icon) => switch (icon) {
   _ => Icons.military_tech_rounded,
 };
 
-String _badgeUnit(String unit, bool ar) => switch (unit) {
-  'days' => ar ? 'أيام متتالية' : 'Consecutive days',
-  'categories' => ar ? 'فئات مكتملة' : 'Completed categories',
-  'mastered' => ar ? 'مسائل متقنة' : 'Mastered problems',
-  'stages' => ar ? 'مراحل' : 'Stages',
-  _ => ar ? 'مسائل' : 'Problems',
+String _badgeUnit(String unit, String lang) => switch (unit) {
+  'days' => pickLocaleText(lang, 'أيام متتالية', 'Consecutive days', 'Opeenvolgende dagen'),
+  'categories' => pickLocaleText(lang, 'فئات مكتملة', 'Completed categories', 'Voltooide onderwerpen'),
+  'mastered' => pickLocaleText(lang, 'مسائل متقنة', 'Mastered problems', 'Beheerste opgaven'),
+  'stages' => pickLocaleText(lang, 'مراحل', 'Stages', 'Niveaus'),
+  _ => pickLocaleText(lang, 'مسائل', 'Problems', 'Opgaven'),
 };
 
 class StudentBadgesCard extends ConsumerStatefulWidget {
@@ -45,7 +46,7 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
   int _page=1;
   bool get showAll=>widget.showAll;
   bool get loadSummary=>widget.loadSummary;
-  void _showPremiumBadge(BuildContext context, String badgeName, bool ar) {
+  void _showPremiumBadge(BuildContext context, String badgeName, String lang) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -61,16 +62,19 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
                   size: 32, color: AppColors.brandViolet),
               const SizedBox(height: AppSpacing.md),
               Text(
-                ar ? 'شارة Premium مقفولة' : 'Locked Premium badge',
+                pickLocaleText(lang, 'شارة Premium مقفولة', 'Locked Premium badge', 'Vergrendelde Premium-badge'),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                ar
-                    ? 'شارة «$badgeName» تظهر لك للتعرّف عليها، ويمكن فتحها عند ترقية حسابك إلى Premium.'
-                    : 'The “$badgeName” badge stays visible for you to discover. Upgrade to Premium to unlock it.',
+                pickLocaleText(
+                  lang,
+                  'شارة «$badgeName» تظهر لك للتعرّف عليها، ويمكن فتحها عند ترقية حسابك إلى Premium.',
+                  'The “$badgeName” badge stays visible for you to discover. Upgrade to Premium to unlock it.',
+                  'De badge “$badgeName” blijft zichtbaar zodat je hem kunt ontdekken. Upgrade naar Premium om hem te ontgrendelen.',
+                ),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -81,9 +85,12 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
                     Navigator.pop(sheetContext);
                     Navigator.pushNamed(context, AppRoutes.premiumBenefits);
                   },
-                  child: Text(ar
-                      ? 'عرض المميزات وترقية الحساب'
-                      : 'View benefits and upgrade'),
+                  child: Text(pickLocaleText(
+                    lang,
+                    'عرض المميزات وترقية الحساب',
+                    'View benefits and upgrade',
+                    'Voordelen bekijken en upgraden',
+                  )),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -106,45 +113,48 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     final pending=badges.where((b)=>b.isAvailable&&!b.earned).toList()..sort((a,b)=>_progress(b).compareTo(_progress(a)));
     return [...earned,...pending,...badges.where((b)=>!b.isAvailable)].take(4).toList();
   }
-  Widget _tile(BuildContext context,MathBadge badge,bool ar){
+  Widget _tile(BuildContext context,MathBadge badge,String lang){
     final locked=!badge.isAvailable,earned=badge.isAvailable&&badge.earned;
-    final name=ar?badge.titleAr:badge.titleEn,description=ar?badge.descriptionAr:badge.descriptionEn;
+    final name=badge.localizedTitle(lang),description=badge.localizedDescription(lang);
     final progress = _progress(badge);
     final theme = Theme.of(context);
     return AtlasAchievementTile(
       name: name,
-      stateLabel: locked ? (ar ? 'Premium مقفولة' : 'Premium locked')
-          : earned ? (ar ? 'مكتسبة' : 'Earned') : (ar ? 'قيد الإنجاز' : 'In progress'),
+      stateLabel: locked
+          ? pickLocaleText(lang, 'Premium مقفولة', 'Premium locked', 'Premium vergrendeld')
+          : earned
+              ? pickLocaleText(lang, 'مكتسبة', 'Earned', 'Behaald')
+              : pickLocaleText(lang, 'قيد الإنجاز', 'In progress', 'Bezig'),
       icon: _badgeIcon(badge.icon),
       earned: earned,
       locked: locked,
-      onTap: locked ? () => _showPremiumBadge(context,name,ar) : null,
+      onTap: locked ? () => _showPremiumBadge(context,name,lang) : null,
       details: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if(showAll && earned && badge.milestoneReachedAtUtc!=null)
-          Text((ar?'بلوغ الهدف: ':'Milestone reached: ')+DateFormat.yMMMd(context.locale.languageCode).format(badge.milestoneReachedAtUtc!.toLocal()),style:theme.textTheme.bodySmall),
+          Text(pickLocaleText(lang,'بلوغ الهدف: ','Milestone reached: ','Mijlpaal behaald: ')+DateFormat.yMMMd(intlLocaleFor(lang)).format(badge.milestoneReachedAtUtc!.toLocal()),style:theme.textTheme.bodySmall),
         if(showAll && description.isNotEmpty)
           Text(description,style:theme.textTheme.bodySmall),
         if(!locked)...[
           Directionality(textDirection:ui.TextDirection.ltr,child:Text('${badge.currentProgress}/${badge.requiredSolved}',style:theme.textTheme.labelLarge)),
-          if(showAll)Text(_badgeUnit(badge.unit,ar),style:theme.textTheme.labelSmall),
+          if(showAll)Text(_badgeUnit(badge.unit,lang),style:theme.textTheme.labelSmall),
           const SizedBox(height:6),
           LearningProgressBar(value:progress,height:4),
         ] else
-          Text(ar?'ترقية الحساب':'Upgrade account',style:theme.textTheme.labelSmall?.copyWith(color:theme.colorScheme.primary)),
+          Text(pickLocaleText(lang,'ترقية الحساب','Upgrade account','Account upgraden'),style:theme.textTheme.labelSmall?.copyWith(color:theme.colorScheme.primary)),
       ]),
     );
   }
-  Widget _grid(BuildContext context,List<MathBadge> badges,bool ar)=>LayoutBuilder(builder:(context,limits){
+  Widget _grid(BuildContext context,List<MathBadge> badges,String lang)=>LayoutBuilder(builder:(context,limits){
     final columns=limits.maxWidth<350||MediaQuery.textScalerOf(context).scale(14)>18?1:limits.maxWidth>=760?3:2;
     final width=(limits.maxWidth-(columns-1)*12)/columns;
-    return Wrap(spacing:12,runSpacing:16,children:[for(final b in badges)SizedBox(width:width,child:_tile(context,b,ar))]);
+    return Wrap(spacing:12,runSpacing:16,children:[for(final b in badges)SizedBox(width:width,child:_tile(context,b,lang))]);
   });
   Widget _placeholder(BuildContext context)=>LayoutBuilder(builder:(context,limits){
     final columns=limits.maxWidth<350||MediaQuery.textScalerOf(context).scale(14)>18?1:limits.maxWidth>=760?3:2;
     final width=(limits.maxWidth-(columns-1)*12)/columns;
     final base=Theme.of(context).colorScheme.onSurface.withValues(alpha:.11);
     Widget bar(double w,double h)=>Container(width:w,height:h,decoration:BoxDecoration(color:base,borderRadius:BorderRadius.circular(6)));
-    return Semantics(label:context.locale.languageCode=='ar'?'جارٍ تحميل الشارات':'Loading badges',child:AppSkeletonPulse(
+    return Semantics(label:pickLocaleText(context.locale.languageCode,'جارٍ تحميل الشارات','Loading badges','Badges laden'),child:AppSkeletonPulse(
       child:Wrap(spacing:12,runSpacing:16,children:[
         for(var i=0;i<(showAll?5:4);i++)SizedBox(width:width,child:MobilePanel(padding:const EdgeInsets.all(12),child:Column(children:[
           bar(showAll?54:44,showAll?54:44),const SizedBox(height:12),
@@ -154,20 +164,21 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
     ));
   });
   @override Widget build(BuildContext context){
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
+    final ar=lang=='ar';
     final state=loadSummary||showAll?ref.watch(studentBadgesProvider):null;
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      if(showAll)StudentGridHeader(title:ar?'الشارات والإنجازات':'Badges & achievements',color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.military_tech_outlined),
-      if(showAll)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تحديث':'Refresh'))) else MobileSectionTitle(title:ar?'الشارات والإنجازات':'Badges & achievements',actionLabel:showAll?(ar?'تحديث':'Refresh'):(ar?'عرض الكل':'View all'),onAction:showAll?()=>ref.invalidate(studentBadgesProvider):()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(ar?'جميع الشارات':'All badges')),body:SafeArea(child:SingleChildScrollView(padding:AppSpacing.studentPage,child:const StudentBadgesCard(showAll:true))))))),
+      if(showAll)StudentGridHeader(title:pickLocaleText(lang,'الشارات والإنجازات','Badges & achievements','Badges en prestaties'),color:const Color(0xFF514018),accent:AppColors.rewardGold,icon:Icons.military_tech_outlined),
+      if(showAll)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(pickLocaleText(lang,'تحديث','Refresh','Vernieuwen')))) else MobileSectionTitle(title:pickLocaleText(lang,'الشارات والإنجازات','Badges & achievements','Badges en prestaties'),actionLabel:showAll?pickLocaleText(lang,'تحديث','Refresh','Vernieuwen'):pickLocaleText(lang,'عرض الكل','View all','Alles bekijken'),onAction:showAll?()=>ref.invalidate(studentBadgesProvider):()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>Scaffold(appBar:AppBar(title:Text(pickLocaleText(lang,'جميع الشارات','All badges','Alle badges'))),body:SafeArea(child:SingleChildScrollView(padding:AppSpacing.studentPage,child:const StudentBadgesCard(showAll:true))))))),
       const SizedBox(height:8),
-      if(state==null)Text(ar?'عرض الشارات والإنجازات':'View badges and achievements',style:Theme.of(context).textTheme.bodySmall)
-      else state.when(loading:()=>_placeholder(context),error:(_,__)=>TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(ar?'تعذّر تحميل الشارات':'Could not load badges')),data:(result){
+      if(state==null)Text(pickLocaleText(lang,'عرض الشارات والإنجازات','View badges and achievements','Bekijk badges en prestaties'),style:Theme.of(context).textTheme.bodySmall)
+      else state.when(loading:()=>_placeholder(context),error:(_,__)=>TextButton.icon(onPressed:()=>ref.invalidate(studentBadgesProvider),icon:const Icon(Icons.refresh),label:Text(pickLocaleText(lang,'تعذّر تحميل الشارات','Could not load badges','Kan badges niet laden'))),data:(result){
         final badges=result.badges;
         final featured=_featured(badges);
         final groups=<String,List<MathBadge>>{
-          ar?'مكتسبة':'Earned':badges.where((b)=>b.isAvailable&&b.earned).toList(),
-          ar?'قيد الإنجاز':'In progress':badges.where((b)=>b.isAvailable&&!b.earned).toList(),
-          ar?'شارات Premium':'Premium badges':badges.where((b)=>!b.isAvailable).toList(),
+          pickLocaleText(lang,'مكتسبة','Earned','Behaald'):badges.where((b)=>b.isAvailable&&b.earned).toList(),
+          pickLocaleText(lang,'قيد الإنجاز','In progress','Bezig'):badges.where((b)=>b.isAvailable&&!b.earned).toList(),
+          pickLocaleText(lang,'شارات Premium','Premium badges','Premium-badges'):badges.where((b)=>!b.isAvailable).toList(),
         };
         final ordered=[for(final group in groups.values)...group];
         final pages=(ordered.length+4)~/5;
@@ -177,12 +188,12 @@ class _StudentBadgesCardState extends ConsumerState<StudentBadgesCard>{
           MobilePanel(child:Row(children:[
             MobileMedal(icon:Icons.emoji_events_rounded,earned:result.earnedCount>0,size:48),
             const SizedBox(width:12),
-            Expanded(child:Text(ar?'الشارات المكتسبة':'Earned badges',style:Theme.of(context).textTheme.titleSmall)),
+            Expanded(child:Text(pickLocaleText(lang,'الشارات المكتسبة','Earned badges','Behaalde badges'),style:Theme.of(context).textTheme.titleSmall)),
             Flexible(child:Directionality(textDirection:ui.TextDirection.ltr,child:Text('${result.earnedCount} / ${badges.where((b)=>b.isAvailable).length}',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)))),
           ])),
           const SizedBox(height:12),
-          if(showAll)...[for(final group in groups.entries)if(group.value.any((b)=>visible.contains(b.key)))...[Text(group.key,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),_grid(context,group.value.where((b)=>visible.contains(b.key)).toList(),ar),const SizedBox(height:16)],if(pages>1)MathWorldPagination(page:page,pageCount:pages,arabic:ar,onChanged:(p)=>setState(()=>_page=p))]else...[
-            if(featured.isEmpty)Text(ar?'ابدأ التدريب لجمع الشارات.':'Start practicing to earn badges.')else _grid(context,featured,ar),
+          if(showAll)...[for(final group in groups.entries)if(group.value.any((b)=>visible.contains(b.key)))...[Text(group.key,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),_grid(context,group.value.where((b)=>visible.contains(b.key)).toList(),lang),const SizedBox(height:16)],if(pages>1)MathWorldPagination(page:page,pageCount:pages,arabic:ar,onChanged:(p)=>setState(()=>_page=p))]else...[
+            if(featured.isEmpty)Text(pickLocaleText(lang,'ابدأ التدريب لجمع الشارات.','Start practicing to earn badges.','Begin met oefenen om badges te verdienen.'))else _grid(context,featured,lang),
           ],
         ]);
       }),

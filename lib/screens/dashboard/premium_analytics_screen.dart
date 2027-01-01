@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/design_tokens.dart';
 import '../../utils/math_ratio.dart';
+import '../../utils/locale_text.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/premium_analytics_provider.dart';
 import '../../providers/stage_category_access_provider.dart';
@@ -31,7 +32,7 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
   int _days=0;
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     final entitlement = ref.watch(studentPremiumProvider);
     final j=entitlement.valueOrNull==true?ref.watch(learningJourneyProvider).valueOrNull:null;
     final enabled=j?.learningSessionsEnabled==true;
@@ -43,7 +44,7 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(ar ? 'تقريري الشخصي' : 'My progress report'),
+        title: Text(pickLocaleText(lang, 'تقريري الشخصي', 'My progress report', 'Mijn voortgangsrapport')),
       ),
       body: entitlement.when(
         loading: () => const AppContentSkeleton(count:3,layout:AppSkeletonLayout.report),
@@ -54,16 +55,16 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
         data: (premium) => premium
             ? Column(children:[
                 if(enabled&&j!=null)Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:Column(children:[
-                  DropdownButtonFormField<String>(decoration:InputDecoration(labelText:ar?'النطاق':'Scope',border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))),isExpanded:true,initialValue:scope,key:ValueKey(scope),onChanged:(v)=>setState(()=>_scope=v??'track'),items:[
-                    DropdownMenuItem(value:'track',child:Text(ar?'الصف أو المساق الحالي':'Current grade or course')),
+                  DropdownButtonFormField<String>(decoration:InputDecoration(labelText:pickLocaleText(lang,'النطاق','Scope','Bereik'),border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))),isExpanded:true,initialValue:scope,key:ValueKey(scope),onChanged:(v)=>setState(()=>_scope=v??'track'),items:[
+                    DropdownMenuItem(value:'track',child:Text(pickLocaleText(lang,'الصف أو المساق الحالي','Current grade or course','Huidig leerjaar of cursus'))),
                     
                     
-                    for(final c in j.categories)DropdownMenuItem(value:'category:'+c.categoryId.toString(),child:Text(c.getName(context.locale.languageCode),overflow:TextOverflow.ellipsis)),
+                    for(final c in j.categories)DropdownMenuItem(value:'category:'+c.categoryId.toString(),child:Text(c.getName(lang),overflow:TextOverflow.ellipsis)),
                   ]),
                   const SizedBox(height:12),
-                  DropdownButtonFormField<int>(decoration:InputDecoration(labelText:ar?'الفترة':'Period',border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))),isExpanded:true,initialValue:_days,key:ValueKey(_days),onChanged:(v)=>setState(()=>_days=v??0),items:[
-                    DropdownMenuItem(value:0,child:Text(ar?'كل الوقت':'All time')),
-                    for(final d in [7,30,90,365])DropdownMenuItem(value:d,child:Text(ar?'آخر $d يوم':'Last $d days')),
+                  DropdownButtonFormField<int>(decoration:InputDecoration(labelText:pickLocaleText(lang,'الفترة','Period','Periode'),border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))),isExpanded:true,initialValue:_days,key:ValueKey(_days),onChanged:(v)=>setState(()=>_days=v??0),items:[
+                    DropdownMenuItem(value:0,child:Text(pickLocaleText(lang,'كل الوقت','All time','Alle tijd'))),
+                    for(final d in [7,30,90,365])DropdownMenuItem(value:d,child:Text(pickLocaleText(lang,'آخر $d يوم','Last $d days','Laatste $d dagen'))),
                   ]),
                 ])),
                 Expanded(child:ref.watch(reportProvider).when(skipLoadingOnRefresh:true,skipLoadingOnReload:false,
@@ -85,22 +86,25 @@ class _PremiumAnalyticsScreenState extends ConsumerState<PremiumAnalyticsScreen>
                             color: AppColors.primary, size: 42),
                         const SizedBox(height: AppSpacing.md),
                         Text(
-                          ar ? 'التقرير المتقدم من مزايا Premium'
-                              : 'Advanced reports are a Premium feature',
+                          pickLocaleText(lang, 'التقرير المتقدم من مزايا Premium',
+                              'Advanced reports are a Premium feature',
+                              'Uitgebreide rapporten zijn een Premium-functie'),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
-                          ar
-                              ? 'تقدر تحل عدد غير محدود من المسائل ضمن الفئتين المجانيتين بكل مرحلة.'
-                              : 'You can still solve unlimited questions in two free categories per stage.',
+                          pickLocaleText(lang,
+                              'تقدر تحل عدد غير محدود من المسائل ضمن الفئتين المجانيتين بكل مرحلة.',
+                              'You can still solve unlimited questions in two free categories per stage.',
+                              'Je kunt onbeperkt opgaven oplossen in twee gratis onderwerpen per niveau.'),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
-                          ar ? 'يمكن للأدمن تفعيل Premium حالياً.'
-                              : 'An administrator can grant Premium for now.',
+                          pickLocaleText(lang, 'يمكن للأدمن تفعيل Premium حالياً.',
+                              'An administrator can grant Premium for now.',
+                              'Een beheerder kan Premium voorlopig activeren.'),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -128,7 +132,9 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
   Future<void> Function() get onRefresh=>widget.onRefresh;
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final ar = lang == 'ar';
+    final exportLang = lang == 'nl' ? 'nl' : (ar ? 'ar' : 'en');
     final color = Theme.of(context).colorScheme.primary;
     final categoryPages=(report.categories.length+4)~/5;
     final attemptPages=((report.recentAttempts?.length??0)+4)~/5;
@@ -152,22 +158,22 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
     final weakest=attemptedCategories.length>1 && attemptedCategories.last.correctAttempts/attemptedCategories.last.attempts < attemptedCategories.first.correctAttempts/attemptedCategories.first.attempts?attemptedCategories.last:null;
     final metrics = <(String, int, IconData)>[
       (
-        ar ? 'مسائل محلولة' : 'Unique solved',
+        pickLocaleText(lang, 'مسائل محلولة', 'Unique solved', 'Uniek opgelost'),
         report.solvedProblems,
         Icons.verified_outlined,
       ),
       (
-        ar ? 'المحاولات' : 'Attempts',
+        pickLocaleText(lang, 'المحاولات', 'Attempts', 'Pogingen'),
         report.attempts,
         Icons.fact_check_outlined,
       ),
       (
-        ar ? 'إجابات صحيحة' : 'Correct answers',
+        pickLocaleText(lang, 'إجابات صحيحة', 'Correct answers', 'Goede antwoorden'),
         report.correctAttempts,
         Icons.check_circle_outline_rounded,
       ),
       (
-        ar ? 'النقاط' : 'Points',
+        pickLocaleText(lang, 'النقاط', 'Points', 'Punten'),
         report.awardedPoints,
         Icons.stars_rounded,
       ),
@@ -189,26 +195,28 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                       Icon(Icons.insights_rounded, color: color, size: 28),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(child: Text(
-                        ar ? 'إحصائياتي المتقدمة' : 'My advanced analytics',
+                        pickLocaleText(lang, 'إحصائياتي المتقدمة', 'My advanced analytics', 'Mijn uitgebreide analyses'),
                         style: Theme.of(context).textTheme.titleLarge,
                       )),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  Text(ar ? 'البيانات من محاولاتك المحفوظة، وليست أرقاماً تقديرية.'
-                      : 'Stats are calculated from saved attempts, not estimates.'),
-                  if(report.scoreBasis=='PermanentAchievements')Text(ar?'النقاط حسب تاريخ اكتسابها، ودفتر الأخطاء يعرض الحالة الحالية. زمن الجلسات الموجهة غير مقاس.':'Points follow original earn dates; review errors show current state. Guided-session time is not measured.'),
+                  Text(pickLocaleText(lang, 'البيانات من محاولاتك المحفوظة، وليست أرقاماً تقديرية.',
+                      'Stats are calculated from saved attempts, not estimates.',
+                      'Statistieken worden berekend uit opgeslagen pogingen, geen schattingen.')),
+                  if(report.scoreBasis=='PermanentAchievements')Text(pickLocaleText(lang,'النقاط حسب تاريخ اكتسابها، ودفتر الأخطاء يعرض الحالة الحالية. زمن الجلسات الموجهة غير مقاس.','Points follow original earn dates; review errors show current state. Guided-session time is not measured.','Punten volgen de oorspronkelijke datum; herhaalfouten tonen de huidige status. Tijd in begeleide sessies wordt niet gemeten.')),
                   const SizedBox(height: AppSpacing.md),
                   if (total != null && total > 0) ...[
-                    Text('${ar ? 'الإنجاز' : 'Completion'}: ${mathRatio(report.solvedProblems, total)}'),
+                    Text('${pickLocaleText(lang, 'الإنجاز', 'Completion', 'Voltooiing')}: ${mathRatio(report.solvedProblems, total)}'),
                     const SizedBox(height: AppSpacing.sm),
                     LearningProgressBar(value:completion,height:7),
                     Text('${(completion * 100).toStringAsFixed(1)}%'),
                     const SizedBox(height: AppSpacing.sm),
                   ],
                   Text(
-                    ar ? 'دقة المحاولات: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}'
-                        : 'Attempt accuracy: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}',
+                    pickLocaleText(lang, 'دقة المحاولات: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}',
+                        'Attempt accuracy: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}',
+                        'Nauwkeurigheid: ${correctness==null?"—":"${correctness.toStringAsFixed(1)}%"}'),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: color, fontWeight: FontWeight.bold,
                     ),
@@ -257,7 +265,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
             const SizedBox(height: AppSpacing.lg),
             if(chartTopics.isNotEmpty)...[
               GlassCard(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-                Text(ar?'مخطط المسائل المحلولة حسب الفئة':'Solved questions by topic',style:Theme.of(context).textTheme.titleMedium),
+                Text(pickLocaleText(lang,'مخطط المسائل المحلولة حسب الفئة','Solved questions by topic','Opgeloste opgaven per onderwerp'),style:Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height:12),
                 Directionality(textDirection:ui.TextDirection.ltr,child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
                   for(var i=0;i<=4;i++)Text('${i*chartStep}',style:Theme.of(context).textTheme.labelSmall),
@@ -265,13 +273,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                 for(final category in chartTopics)...[
                   const SizedBox(height:10),
                   Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                    Expanded(child:Text(ar?category.categoryNameAr:category.categoryNameEn,style:Theme.of(context).textTheme.bodySmall)),
+                    Expanded(child:Text(category.localizedCategoryName(lang),style:Theme.of(context).textTheme.bodySmall)),
                     const SizedBox(width:8),
                     Text('${category.solvedProblems}',style:TextStyle(color:color,fontWeight:FontWeight.w700)),
                   ]),
                   const SizedBox(height:5),
                   Directionality(textDirection:ui.TextDirection.ltr,child:Semantics(
-                    label:ar?'عدد المسائل المحلولة':'Solved questions',value:'${category.solvedProblems}',
+                    label:pickLocaleText(lang,'عدد المسائل المحلولة','Solved questions','Opgeloste opgaven'),value:'${category.solvedProblems}',
                     child:ClipRRect(borderRadius:BorderRadius.circular(2),child:SizedBox(height:10,child:ColoredBox(
                       color:color.withValues(alpha:.10),child:Align(alignment:Alignment.centerLeft,child:FractionallySizedBox(
                         widthFactor:(category.solvedProblems/chartMax).clamp(0.0,1.0).toDouble(),heightFactor:1,
@@ -280,7 +288,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                     ))),
                   )),
                 ],
-                if(report.categories.length>10)Padding(padding:const EdgeInsets.only(top:12),child:Text(ar?'أعلى 10 فئات حسب عدد المسائل المحلولة.':'Top 10 topics by solved questions.',style:Theme.of(context).textTheme.bodySmall)),
+                if(report.categories.length>10)Padding(padding:const EdgeInsets.only(top:12),child:Text(pickLocaleText(lang,'أعلى 10 فئات حسب عدد المسائل المحلولة.','Top 10 topics by solved questions.','Top 10 onderwerpen op opgeloste opgaven.'),style:Theme.of(context).textTheme.bodySmall)),
               ])),
               const SizedBox(height:AppSpacing.lg),
             ],
@@ -288,25 +296,26 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(ar ? 'تقدم الفئات' : 'Category progress',
+                  Text(pickLocaleText(lang, 'تقدم الفئات', 'Category progress', 'Voortgang per onderwerp'),
                       style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.md),
-                  if(strongest!=null) ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.trending_up,color:AppColors.success),title:Text(ar?'أعلى دقة مسجلة':'Highest observed accuracy'),subtitle:Text('${ar?strongest.categoryNameAr:strongest.categoryNameEn} · ${(100*strongest.correctAttempts/strongest.attempts).toStringAsFixed(0)}% · ${strongest.attempts} ${ar?'محاولة':'attempts'}')),
-                  if(weakest!=null) ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.refresh,color:AppColors.warning),title:Text(ar?'فئة تحتاج مراجعة':'Category to review'),subtitle:Text('${ar?weakest.categoryNameAr:weakest.categoryNameEn} · ${(100*weakest.correctAttempts/weakest.attempts).toStringAsFixed(0)}% · ${weakest.attempts} ${ar?'محاولة':'attempts'}')),
+                  if(strongest!=null) ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.trending_up,color:AppColors.success),title:Text(pickLocaleText(lang,'أعلى دقة مسجلة','Highest observed accuracy','Hoogste nauwkeurigheid')),subtitle:Text('${strongest.localizedCategoryName(lang)} · ${(100*strongest.correctAttempts/strongest.attempts).toStringAsFixed(0)}% · ${strongest.attempts} ${pickLocaleText(lang,'محاولة','attempts','pogingen')}')),
+                  if(weakest!=null) ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.refresh,color:AppColors.warning),title:Text(pickLocaleText(lang,'فئة تحتاج مراجعة','Category to review','Onderwerp om te herhalen')),subtitle:Text('${weakest.localizedCategoryName(lang)} · ${(100*weakest.correctAttempts/weakest.attempts).toStringAsFixed(0)}% · ${weakest.attempts} ${pickLocaleText(lang,'محاولة','attempts','pogingen')}')),
                   if (report.categories.isEmpty)
-                    Text(ar ? 'ما عندك محاولات بعد. ابدأ بحل المسائل.'
-                        : 'No attempts yet. Start practising.')
+                    Text(pickLocaleText(lang, 'ما عندك محاولات بعد. ابدأ بحل المسائل.',
+                        'No attempts yet. Start practising.',
+                        'Nog geen pogingen. Begin met oefenen.'))
                   else
                     ...report.categories.skip((categoryPage-1)*5).take(5).map((category) => Column(
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(ar ? category.categoryNameAr
-                              : category.categoryNameEn,
+                          title: Text(category.localizedCategoryName(lang),
                               style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(ar
-                              ? 'المحاولات: ${category.attempts} · الدقة: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'
-                              : 'Attempts: ${category.attempts} · Accuracy: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}'),
+                          subtitle: Text(pickLocaleText(lang,
+                              'المحاولات: ${category.attempts} · الدقة: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}',
+                              'Attempts: ${category.attempts} · Accuracy: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}',
+                              'Pogingen: ${category.attempts} · Nauwkeurigheid: ${category.attempts == 0 ? "—" : "${(100 * category.correctAttempts / category.attempts).toStringAsFixed(0)}%"}')),
                           trailing: Text(
                             mathRatio(category.solvedProblems, category.totalProblems),
                             style: TextStyle(fontWeight: FontWeight.bold, color: color),
@@ -315,7 +324,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                         if (category.masteredProblems != null) Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Row(children: [
-                            Expanded(child: Text(ar ? 'الإتقان الحالي' : 'Current mastery')),
+                            Expanded(child: Text(pickLocaleText(lang, 'الإتقان الحالي', 'Current mastery', 'Huidige beheersing'))),
                             Text(mathRatio(category.masteredProblems, category.totalProblems), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ]),
                         ),
@@ -329,15 +338,15 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
             const SizedBox(height: AppSpacing.lg),
             if (report.recentAttempts != null) ...[
               GlassCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(ar ? 'آخر المحاولات' : 'Recent attempts', style: Theme.of(context).textTheme.titleLarge),
-                if (report.recentAttempts!.isEmpty) Text(ar ? 'لا توجد محاولات في هذا النطاق.' : 'No attempts in this scope.'),
+                Text(pickLocaleText(lang, 'آخر المحاولات', 'Recent attempts', 'Recente pogingen'), style: Theme.of(context).textTheme.titleLarge),
+                if (report.recentAttempts!.isEmpty) Text(pickLocaleText(lang, 'لا توجد محاولات في هذا النطاق.', 'No attempts in this scope.', 'Geen pogingen in dit bereik.')),
                 for (final attempt in report.recentAttempts!.skip((attemptPage-1)*5).take(5))
                   ListTile(contentPadding: EdgeInsets.zero,
                     leading: Icon(attempt.isCorrect ? Icons.check_circle_outline : Icons.cancel_outlined,
                       color: attempt.isCorrect ? Colors.green : Theme.of(context).colorScheme.error),
-                    title: Text(ar ? attempt.titleAr : attempt.titleEn),
-                    subtitle: Text(DateFormat.yMMMd(context.locale.languageCode).add_jm().format(attempt.submittedAtUtc.toLocal())),
-                    trailing: Text(attempt.isCorrect ? (ar ? 'صحيحة' : 'Correct') : (ar ? 'خاطئة' : 'Incorrect'))),
+                    title: Text(attempt.localizedTitle(lang)),
+                    subtitle: Text(DateFormat.yMMMd(intlLocaleFor(lang)).add_jm().format(attempt.submittedAtUtc.toLocal())),
+                    trailing: Text(attempt.isCorrect ? pickLocaleText(lang, 'صحيحة', 'Correct', 'Goed') : pickLocaleText(lang, 'خاطئة', 'Incorrect', 'Fout'))),
                 if(attemptPages>1)MathWorldPagination(page:attemptPage,pageCount:attemptPages,arabic:ar,onChanged:(p)=>setState(()=>_attemptPage=p)),
               ])),
               const SizedBox(height: AppSpacing.lg),
@@ -348,8 +357,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
               onPressed: () async {
                 try {
                   final bytes=await prepareMathSuperFile(context,
-                    message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
-                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter),
+                    message: pickLocaleText(lang, 'جارٍ تجهيز الملف…', 'Preparing file…', 'Bestand voorbereiden…'),
+                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:exportLang,filter:report.filter),
                   );
                   if(!context.mounted)return;
                   final origin = context.findRenderObject() as RenderBox?;
@@ -359,7 +368,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                         XFile.fromData(bytes, mimeType: 'text/csv'),
                       ],
                       fileNameOverrides: const ['mathworld-premium-report.csv'],
-                      subject: ar ? 'تقرير MathWorld' : 'MathWorld report',
+                      subject: pickLocaleText(lang, 'تقرير MathWorld', 'MathWorld report', 'MathWorld-rapport'),
                       sharePositionOrigin: origin == null
                           ? null
                           : origin.localToGlobal(Offset.zero) & origin.size,
@@ -367,14 +376,15 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
                   );
                 } catch (_) {
                   if (!context.mounted) return;
-                  showMathWorldNotice(context,ar
-                        ? 'تعذّر مشاركة الملف. يمكنك نسخ البيانات بدلاً منها.'
-                        : 'Unable to share the CSV file. Try copying the table.',kind:MathWorldNoticeKind.error);
+                  showMathWorldNotice(context,pickLocaleText(lang,
+                        'تعذّر مشاركة الملف. يمكنك نسخ البيانات بدلاً منها.',
+                        'Unable to share the CSV file. Try copying the table.',
+                        'Kan het CSV-bestand niet delen. Probeer de tabel te kopiëren.'),kind:MathWorldNoticeKind.error);
                 }
               },
               style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
               icon: const Icon(Icons.table_chart_outlined),
-              label: Text(ar ? 'مشاركة ملف CSV / Excel' : 'Share Excel-ready CSV file'),
+              label: Text(pickLocaleText(lang, 'مشاركة ملف CSV / Excel', 'Share Excel-ready CSV file', 'Excel-compatibel CSV-bestand delen')),
             ),
             const SizedBox(height: AppSpacing.sm),
             _XlsxDownloadButton(filter:report.filter),
@@ -383,26 +393,28 @@ class _ReportBodyState extends ConsumerState<_ReportBody>{
               onPressed: () async {
                 try {
                   final bytes=await prepareMathSuperFile(context,
-                    message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
-                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:ar?'ar':'en',filter:report.filter),
+                    message: pickLocaleText(lang, 'جارٍ تجهيز الملف…', 'Preparing file…', 'Bestand voorbereiden…'),
+                    prepare: () => ref.read(premiumAnalyticsServiceProvider).exportCsv(language:exportLang,filter:report.filter),
                   );
                   if(!context.mounted)return;
                   await Clipboard.setData(ClipboardData(text:utf8.decode(bytes.sublist(3))));
-                }catch(_){if(context.mounted)showMathWorldNotice(context,ar?'تعذّر تحميل التقرير':'Could not load report',kind:MathWorldNoticeKind.error);return;}
+                }catch(_){if(context.mounted)showMathWorldNotice(context,pickLocaleText(lang,'تعذّر تحميل التقرير','Could not load report','Kan rapport niet laden'),kind:MathWorldNoticeKind.error);return;}
                 if (!context.mounted) return;
-                showMathWorldNotice(context,ar
-                      ? 'تم نسخ جدول CSV؛ يمكنك لصقه في برنامج جداول.'
-                      : 'CSV copied; paste it into your spreadsheet app.',kind:MathWorldNoticeKind.success);
+                showMathWorldNotice(context,pickLocaleText(lang,
+                      'تم نسخ جدول CSV؛ يمكنك لصقه في برنامج جداول.',
+                      'CSV copied; paste it into your spreadsheet app.',
+                      'CSV gekopieerd; plak het in je spreadsheet-app.'),kind:MathWorldNoticeKind.success);
               },
               icon: const Icon(Icons.content_copy_rounded),
-              label: Text(ar ? 'نسخ جدول CSV' : 'Copy CSV table'),
+              label: Text(pickLocaleText(lang, 'نسخ جدول CSV', 'Copy CSV table', 'CSV-tabel kopiëren')),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Text(
-                ar
-                    ? 'يمكنك مشاركة PDF وExcel وCSV باللغة الحالية وبنفس فلاتر التقرير من الخادم.'
-                    : 'Share PDF, Excel and CSV in the current language using the same server report filters.',
+                pickLocaleText(lang,
+                    'يمكنك مشاركة PDF وExcel وCSV باللغة الحالية وبنفس فلاتر التقرير من الخادم.',
+                    'Share PDF, Excel and CSV in the current language using the same server report filters.',
+                    'Deel PDF, Excel en CSV in de huidige taal met dezelfde rapportfilters van de server.'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -429,12 +441,13 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
   Future<void> _shareExcel() async {
     if (_sharing) return;
     setState(() => _sharing = true);
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final exportLang = lang == 'nl' ? 'nl' : (lang == 'ar' ? 'ar' : 'en');
     try {
       final bytes = await prepareMathSuperFile(context,
-        message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
+        message: pickLocaleText(lang, 'جارٍ تجهيز الملف…', 'Preparing file…', 'Bestand voorbereiden…'),
         prepare: () => ref.read(premiumAnalyticsServiceProvider)
-          .exportXlsx(language: ar ? 'ar' : 'en',filter:widget.filter),
+          .exportXlsx(language: exportLang,filter:widget.filter),
       );
       if (!mounted) return;
       final origin = context.findRenderObject() as RenderBox?;
@@ -447,16 +460,17 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
           ),
         ],
         fileNameOverrides: const ['mathworld-premium-analytics.xlsx'],
-        subject: ar ? 'تقرير MathWorld بصيغة Excel' : 'MathWorld Excel report',
+        subject: pickLocaleText(lang, 'تقرير MathWorld بصيغة Excel', 'MathWorld Excel report', 'MathWorld Excel-rapport'),
         sharePositionOrigin: origin == null
             ? null
             : origin.localToGlobal(Offset.zero) & origin.size,
       ));
     } catch (_) {
       if (!mounted) return;
-      showMathWorldNotice(context,ar
-            ? 'تعذّر تجهيز ملف Excel. تأكد من اشتراك Premium والاتصال.'
-            : 'Could not export Excel. Check Premium access and your connection.',kind:MathWorldNoticeKind.error);
+      showMathWorldNotice(context,pickLocaleText(lang,
+            'تعذّر تجهيز ملف Excel. تأكد من اشتراك Premium والاتصال.',
+            'Could not export Excel. Check Premium access and your connection.',
+            'Kan Excel niet exporteren. Controleer Premium-toegang en je verbinding.'),kind:MathWorldNoticeKind.error);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -464,7 +478,7 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     return FilledButton.icon(
       style:FilledButton.styleFrom(backgroundColor:const Color(0xFF217346),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
       onPressed: _sharing ? null : _shareExcel,
@@ -476,8 +490,8 @@ class _XlsxDownloadButtonState extends ConsumerState<_XlsxDownloadButton> {
             )
           : const Icon(Icons.table_chart_outlined),
       label: Text(_sharing
-          ? (ar ? 'جارٍ تجهيز Excel…' : 'Preparing Excel…')
-          : (ar ? 'مشاركة تقرير Excel (XLSX)' : 'Share native Excel workbook (XLSX)')),
+          ? pickLocaleText(lang, 'جارٍ تجهيز Excel…', 'Preparing Excel…', 'Excel voorbereiden…')
+          : pickLocaleText(lang, 'مشاركة تقرير Excel (XLSX)', 'Share native Excel workbook (XLSX)', 'Excel-werkmap delen (XLSX)')),
     );
   }
 }
@@ -499,11 +513,12 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
   Future<void> _sharePdf() async {
     if (_sharing) return;
     setState(() => _sharing = true);
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
+    final exportLang = lang == 'nl' ? 'nl' : (lang == 'ar' ? 'ar' : 'en');
     try {
       final bytes = await prepareMathSuperFile(context,
-        message: ar ? 'جارٍ تجهيز الملف…' : 'Preparing file…',
-        prepare: () => ref.read(premiumAnalyticsServiceProvider).exportPdf(language:ar?'ar':'en',filter:widget.report.filter),
+        message: pickLocaleText(lang, 'جارٍ تجهيز الملف…', 'Preparing file…', 'Bestand voorbereiden…'),
+        prepare: () => ref.read(premiumAnalyticsServiceProvider).exportPdf(language:exportLang,filter:widget.report.filter),
       );
       if (!mounted) return;
       final origin = context.findRenderObject() as RenderBox?;
@@ -516,15 +531,16 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
           ),
         ],
         fileNameOverrides: const ['mathworld-premium-analytics.pdf'],
-        subject: ar ? 'تقرير MathWorld PDF' : 'MathWorld PDF report',
+        subject: pickLocaleText(lang, 'تقرير MathWorld PDF', 'MathWorld PDF report', 'MathWorld PDF-rapport'),
         sharePositionOrigin: origin == null
             ? null : origin.localToGlobal(Offset.zero) & origin.size,
       ));
     } catch (_) {
       if (!mounted) return;
-      showMathWorldNotice(context,ar
-            ? 'تعذّر إنشاء PDF. تأكد من الاتصال بالإنترنت، ثم أعد المحاولة.'
-            : 'Could not create the PDF. Check your connection and retry.',kind:MathWorldNoticeKind.error);
+      showMathWorldNotice(context,pickLocaleText(lang,
+            'تعذّر إنشاء PDF. تأكد من الاتصال بالإنترنت، ثم أعد المحاولة.',
+            'Could not create the PDF. Check your connection and retry.',
+            'Kan PDF niet maken. Controleer je verbinding en probeer opnieuw.'),kind:MathWorldNoticeKind.error);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -532,7 +548,7 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     return FilledButton.icon(
       style:FilledButton.styleFrom(backgroundColor:const Color(0xFFB91C1C),foregroundColor:Colors.white,minimumSize:const Size(0,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12))),
       onPressed: _sharing ? null : _sharePdf,
@@ -541,8 +557,8 @@ class _PdfShareButtonState extends ConsumerState<_PdfShareButton> {
               child: AppInlineLoader(size:18))
           : const Icon(Icons.picture_as_pdf_outlined),
       label: Text(_sharing
-          ? (ar ? 'جارٍ تجهيز PDF…' : 'Preparing PDF…')
-          : (ar ? 'مشاركة تقرير PDF' : 'Share PDF report')),
+          ? pickLocaleText(lang, 'جارٍ تجهيز PDF…', 'Preparing PDF…', 'PDF voorbereiden…')
+          : pickLocaleText(lang, 'مشاركة تقرير PDF', 'Share PDF report', 'PDF-rapport delen')),
     );
   }
 }

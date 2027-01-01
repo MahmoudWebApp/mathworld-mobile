@@ -754,6 +754,18 @@ String? localizedNullableString(
   required String arabicKey,
   required String englishKey,
 }) {
+  if (languageCode == 'nl') {
+    // Student DTOs contain the approved overlay in the locale-resolved field.
+    // Preserve the server's fallback instead of preferring the raw Arabic source.
+    for (final candidate in [
+      json[localizedKey], json[_lowerCamel(localizedKey)],
+      json[localizedKey.toLowerCase()], json[englishKey], json[arabicKey],
+    ]) {
+      final value = _nullableString(candidate);
+      if (value != null) return value;
+    }
+    return null;
+  }
   final preferredKey = languageCode == 'en' ? englishKey : arabicKey;
   final fallbackKey = languageCode == 'en' ? arabicKey : englishKey;
   final candidates = [

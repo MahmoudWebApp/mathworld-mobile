@@ -7,6 +7,7 @@ import '../../config/design_tokens.dart';
 import '../../core/utils/error_message.dart';
 import '../../providers/stages_provider.dart';
 import '../../utils/layout_utils.dart';
+import '../../utils/locale_text.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/math_background.dart';
@@ -44,9 +45,12 @@ class StagesScreen extends ConsumerWidget {
                       AppEmptyView(
                         icon: Icons.school_outlined,
                         title: 'no_results'.tr(),
-                        subtitle: localeCode == 'ar'
-                            ? 'ما في مراحل تعليمية منشورة حالياً. اسحب للأسفل للتحديث.'
-                            : 'No learning stages are published yet. Pull down to refresh.',
+                        subtitle: pickLocaleText(
+                          localeCode,
+                          'ما في مراحل تعليمية منشورة حالياً. اسحب للأسفل للتحديث.',
+                          'No learning stages are published yet. Pull down to refresh.',
+                          'Er zijn nog geen schoolfasen gepubliceerd. Trek omlaag om te vernieuwen.',
+                        ),
                         action: OutlinedButton.icon(
                           onPressed: () => ref.invalidate(stagesProvider),
                           icon: const Icon(Icons.refresh_rounded),

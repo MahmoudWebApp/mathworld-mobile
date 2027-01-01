@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/design_tokens.dart';
 import '../providers/stage_category_access_provider.dart';
 import 'glass_card.dart';
+import '../utils/locale_text.dart';
 
 /// Compatibility widget kept for existing imports.
 /// Free learners have unlimited attempts within two stage categories.
@@ -22,7 +23,7 @@ class DailyQuotaCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (stageId <= 0) return const SizedBox.shrink();
-    final isArabic = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     final premium = ref.watch(studentPremiumProvider);
     final isPremium = premium.valueOrNull == true;
 
@@ -42,7 +43,7 @@ class DailyQuotaCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isArabic ? 'تدرّب بلا حدود' : 'Unlimited practice',
+                  pickLocaleText(lang, 'تدرّب بلا حدود', 'Unlimited practice', 'Onbeperkt oefenen'),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -50,18 +51,21 @@ class DailyQuotaCard extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   premium.isLoading
-                      ? (isArabic ? 'جارٍ التحقق من الاشتراك…' : 'Checking membership…')
+                      ? pickLocaleText(lang, 'جارٍ التحقق من الاشتراك…', 'Checking membership…', 'Lidmaatschap controleren…')
                       : premium.hasError
-                          ? (isArabic
-                              ? 'حل بلا حدود ضمن الفئات المفتوحة بحسابك.'
-                              : 'Unlimited practice in your unlocked categories.')
+                          ? pickLocaleText(lang,
+                              'حل بلا حدود ضمن الفئات المفتوحة بحسابك.',
+                              'Unlimited practice in your unlocked categories.',
+                              'Onbeperkt oefenen in je ontgrendelde onderwerpen.')
                           : isPremium
-                          ? (isArabic
-                              ? 'Premium: كل الفئات مفتوحة، والمسائل غير محدودة.'
-                              : 'Premium: all categories unlocked, unlimited questions.')
-                          : (isArabic
-                              ? 'Free: حل بلا حدود ضمن الفئتين المفتوحتين من كل مرحلة.'
-                              : 'Free: unlimited questions in two unlocked categories per stage.'),
+                          ? pickLocaleText(lang,
+                              'Premium: كل الفئات مفتوحة، والمسائل غير محدودة.',
+                              'Premium: all categories unlocked, unlimited questions.',
+                              'Premium: alle onderwerpen ontgrendeld, onbeperkt opgaven.')
+                          : pickLocaleText(lang,
+                              'Free: حل بلا حدود ضمن الفئتين المفتوحتين من كل مرحلة.',
+                              'Free: unlimited questions in two unlocked categories per stage.',
+                              'Gratis: onbeperkt opgaven in twee ontgrendelde onderwerpen per niveau.'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],

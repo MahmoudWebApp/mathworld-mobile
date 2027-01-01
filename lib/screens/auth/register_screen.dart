@@ -8,6 +8,7 @@ import '../../config/design_tokens.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/locale_text.dart';
 import '../../widgets/atlas_auth_panel.dart';
 import '../../widgets/math_background.dart';
 import '../../widgets/premium_button.dart';
@@ -206,7 +207,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: AppSpacing.xl),
                         PremiumButton(
                           onPressed: isLoading || _passwordSubmitting ? null : _submit,
-                          label: context.locale.languageCode == 'ar' ? 'متابعة' : 'Continue',
+                          label: pickLocaleText(context.locale.languageCode, 'متابعة', 'Continue', 'Doorgaan'),
                           leadingIcon: Icons.person_add_alt_1_rounded,
                           isLoading: _passwordSubmitting,
                           expand: true,

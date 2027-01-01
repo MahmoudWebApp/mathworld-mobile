@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
+import '../utils/locale_text.dart';
 
 /// Visual gate only: callers must use the server's actual access decision.
 class LockedCategoryCard extends StatelessWidget {
@@ -15,6 +16,7 @@ class LockedCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if(!locked)return child;
+    final lang=arabic?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
     final theme=Theme.of(context);
     final color=accent ?? theme.colorScheme.primary;
     final foreground=color.computeLuminance() > .179 ? Colors.black : Colors.white;
@@ -32,15 +34,15 @@ class LockedCategoryCard extends StatelessWidget {
                 border:Border.all(color:theme.colorScheme.outlineVariant)),
                 child:Icon(Icons.lock_rounded,color:color,size:22)),
               const SizedBox(height:6),
-              Text(arabic?'فئة مقفلة':'Locked topic',textAlign:TextAlign.center,
+              Text(pickLocaleText(lang,'فئة مقفلة','Locked topic','Vergrendeld onderwerp'),textAlign:TextAlign.center,
                 style:theme.textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800)),
               const SizedBox(height:8),
-              Tooltip(message:arabic?'ترقية الحساب لفتح $name':'Upgrade account to unlock $name',
+              Tooltip(message:pickLocaleText(lang,'ترقية الحساب لفتح $name','Upgrade account to unlock $name','Account upgraden om $name te ontgrendelen'),
                 child:FilledButton(
                   style:FilledButton.styleFrom(backgroundColor:color,foregroundColor:foreground,minimumSize:const Size(44,44),
                     padding:const EdgeInsets.symmetric(horizontal:8,vertical:8)),
                   onPressed:onUpgrade,
-                  child:Text(arabic?'ترقية الحساب':'Upgrade account',textAlign:TextAlign.center,
+                  child:Text(pickLocaleText(lang,'ترقية الحساب','Upgrade account','Account upgraden'),textAlign:TextAlign.center,
                     style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
                 )),
             ]),

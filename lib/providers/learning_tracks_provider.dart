@@ -11,8 +11,24 @@ int trackNumber(dynamic value) => value is num ? value.toInt() : int.tryParse(va
 List<Map<String,dynamic>> trackRows(dynamic value) => value is List
     ? value.whereType<Map>().map((row)=>Map<String,dynamic>.from(row)).toList()
     : [];
-String trackText(Map<String,dynamic> row, String key, bool ar) =>
-    (row['$key${ar?'Ar':'En'}'] ?? '').toString();
+String trackText(Map<String, dynamic> row, String key, bool ar, {String? languageCode}) {
+  final lang = languageCode ?? (ar ? 'ar' : 'en');
+  if (lang == 'nl') {
+    final nl = (row['${key}Nl'] ?? '').toString().trim();
+    if (nl.isNotEmpty) return nl;
+    final en = (row['${key}En'] ?? '').toString().trim();
+    if (en.isNotEmpty) return en;
+    return (row['${key}Ar'] ?? '').toString();
+  }
+  if (lang == 'ar') {
+    final arText = (row['${key}Ar'] ?? '').toString().trim();
+    if (arText.isNotEmpty) return arText;
+    return (row['${key}En'] ?? '').toString();
+  }
+  final enText = (row['${key}En'] ?? '').toString().trim();
+  if (enText.isNotEmpty) return enText;
+  return (row['${key}Ar'] ?? '').toString();
+}
 
 class TrackCatalog {
   final bool enabled;

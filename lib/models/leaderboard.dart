@@ -1,8 +1,11 @@
+import '../utils/locale_text.dart';
+
 /// Server-scored, stage-isolated leaderboard.
 class LeaderboardData {
   final int stageId;
   final String nameAr;
   final String nameEn;
+  final String? nameNl;
   final String period;
   final int page;
   final int pageSize;
@@ -16,6 +19,7 @@ class LeaderboardData {
     required this.stageId,
     required this.nameAr,
     required this.nameEn,
+    this.nameNl,
     required this.period,
     required this.page,
     required this.pageSize,
@@ -32,6 +36,7 @@ class LeaderboardData {
       stageId: _toInt(json['StageId'] ?? json['stageId']),
       nameAr: (json['NameAr'] ?? json['nameAr'] ?? '').toString(),
       nameEn: (json['NameEn'] ?? json['nameEn'] ?? '').toString(),
+      nameNl: (json['NameNl'] ?? json['nameNl'])?.toString(),
       period: (json['Period'] ?? json['period'] ?? 'all').toString(),
       page: _toInt(json['Page'] ?? json['page']),
       pageSize: _toInt(json['PageSize'] ?? json['pageSize']),
@@ -47,7 +52,7 @@ class LeaderboardData {
     );
   }
 
-  String stageName(String language) => language == 'en' ? nameEn : nameAr;
+  String stageName(String language) => pickLocalizedField(language, ar: nameAr, en: nameEn, nl: nameNl);
 }
 
 class LeaderboardEntry {

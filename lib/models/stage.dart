@@ -3,6 +3,8 @@ class Stage {
   final int id;
   final String nameAr;
   final String nameEn;
+  final String nameNl;
+  final String descriptionNl;
   final String descriptionAr;
   final String descriptionEn;
   final int order;
@@ -10,6 +12,8 @@ class Stage {
     required this.id,
     required this.nameAr,
     required this.nameEn,
+    this.nameNl = '',
+    this.descriptionNl = '',
     this.descriptionAr = '',
     this.descriptionEn = '',
     required this.order,
@@ -33,18 +37,22 @@ class Stage {
           : languageCode == 'en'
               ? localizedName
               : arabicName,
+      nameNl: _string(json['NameNl'] ?? json['nameNl']),
+      descriptionNl: _string(json['DescriptionNl'] ?? json['descriptionNl']),
       descriptionAr: _string(json['DescriptionAr'] ?? json['descriptionAr']),
       descriptionEn: _string(json['DescriptionEn'] ?? json['descriptionEn']),
       order: _int(json['Order'] ?? json['order']),
     );
   }
   String getName(String languageCode) {
-    final preferred = languageCode == 'en' ? nameEn : nameAr;
-    final fallback = languageCode == 'en' ? nameAr : nameEn;
+    if (languageCode == 'nl' && nameNl.trim().isNotEmpty) return nameNl;
+    final preferred = languageCode == 'en' || languageCode == 'nl' ? nameEn : nameAr;
+    final fallback = languageCode == 'en' || languageCode == 'nl' ? nameAr : nameEn;
     return preferred.trim().isNotEmpty ? preferred : fallback;
   }
 
   String getDescription(String languageCode) =>
+      languageCode == 'nl' ? (descriptionNl.isNotEmpty ? descriptionNl : descriptionEn) :
       languageCode == 'en' ? descriptionEn : descriptionAr;
 
   Map<String, dynamic> toJson() {
@@ -52,6 +60,8 @@ class Stage {
       'Id': id,
       'NameAr': nameAr,
       'NameEn': nameEn,
+      if (nameNl.isNotEmpty) 'NameNl': nameNl,
+      if (descriptionNl.isNotEmpty) 'DescriptionNl': descriptionNl,
       'DescriptionAr': descriptionAr,
       'DescriptionEn': descriptionEn,
       'Order': order,

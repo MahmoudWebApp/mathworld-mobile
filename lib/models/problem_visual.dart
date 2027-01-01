@@ -12,7 +12,7 @@ class ProblemVisual {
     final id=raw['ProblemId'], s=raw['Scope'], l=raw['Locale'], a=raw['AltText'],
       w=raw['Width'], h=raw['Height'], b=raw['PngBase64'];
     if(id is! int || id<=0 || (problemId!=null&&id!=problemId) || s!=scope ||
-      l!=(languageCode=='en'?'en':'ar') || a is! String || a.trim().isEmpty || a.length>500 ||
+      l!=(languageCode=='en'||languageCode=='nl'?languageCode:'ar') || a is! String || a.trim().isEmpty || a.length>500 ||
       w is! int || h is! int || w<1 || h<1 || w>2048 || h>2048 || b is! String ||
       b.length>170668 || !RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(b)) return null;
     try {

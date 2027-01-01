@@ -41,6 +41,7 @@ import '../../widgets/category_skills_dialog.dart';
 import '../../widgets/learning_track_workspace.dart';
 import '../../widgets/student_browse_navigation.dart';
 import '../../providers/learning_tracks_provider.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays localized categories for the selected educational stage.
 class StageCategoriesScreen extends ConsumerWidget {
@@ -91,15 +92,15 @@ class StageCategoriesScreen extends ConsumerWidget {
     }
     Future<void> restartPractice({int? categoryId, required String name}) async {
       if (!canRestartLegacy(categoryId:categoryId)) return;
-      final ar = context.locale.languageCode == 'ar';
+      final lang = context.locale.languageCode;
       final accepted=await showMathWorldConfirmation(context,
-        title:ar?'تأكيد إعادة التدريب':'Confirm practice restart',
-        message:(categoryId==null?(ar?'إعادة تدريب المرحلة كاملة: ':'Restart the entire stage: '):(ar?'إعادة تدريب الفئة: ':'Restart category: '))+name+'\n\n'+
-          (ar?'ستعود المسائل ضمن هذا النطاق جديدة وغير محلولة. يتصفّر تقدم التدريب ودفتر الأخطاء فقط؛ لا تتأثر النطاقات الأخرى، والمفضلة محفوظة. لا يمكن التراجع عن التصفير.':'Questions in this scope become new and unsolved. Only practice progress and error-notebook entries reset; other scopes and favorites remain. This reset cannot be undone.'),
-        cancel:ar?'إلغاء':'Cancel',confirm:ar?'تأكيد':'Confirm');
+        title:pickLocaleText(lang,'تأكيد إعادة التدريب','Confirm practice restart','Opnieuw oefenen bevestigen'),
+        message:(categoryId==null?pickLocaleText(lang,'إعادة تدريب المرحلة كاملة: ','Restart the entire stage: ','Hele niveau opnieuw starten: '):pickLocaleText(lang,'إعادة تدريب الفئة: ','Restart category: ','Onderwerp opnieuw starten: '))+name+'\n\n'+
+          pickLocaleText(lang,'ستعود المسائل ضمن هذا النطاق جديدة وغير محلولة. يتصفّر تقدم التدريب ودفتر الأخطاء فقط؛ لا تتأثر النطاقات الأخرى، والمفضلة محفوظة. لا يمكن التراجع عن التصفير.','Questions in this scope become new and unsolved. Only practice progress and error-notebook entries reset; other scopes and favorites remain. This reset cannot be undone.','Opgaven binnen dit bereik worden weer nieuw en onopgelost. Alleen oefenvoortgang en het foutenschrift worden gereset; andere bereiken en favorieten blijven bewaard. Dit kan niet ongedaan worden gemaakt.'),
+        cancel:pickLocaleText(lang,'إلغاء','Cancel','Annuleren'),confirm:pickLocaleText(lang,'تأكيد','Confirm','Bevestigen'));
       if (accepted != true || !context.mounted) return;
       if (!canRestartLegacy(categoryId:categoryId)) {
-        showMathWorldNotice(context,ar?'تغيّر نطاق التدريب أو لم يعد اكتماله مؤكداً.':'Practice scope or completion changed.',kind:MathWorldNoticeKind.error);
+        showMathWorldNotice(context,pickLocaleText(lang,'تغيّر نطاق التدريب أو لم يعد اكتماله مؤكداً.','Practice scope or completion changed.','Oefenbereik of voltooiing is gewijzigd.'),kind:MathWorldNoticeKind.error);
         return;
       }
       try {
@@ -120,8 +121,9 @@ class StageCategoriesScreen extends ConsumerWidget {
         ref.invalidate(leaderboardProvider);
         ref.invalidate(stageCategoryAccessProvider(stage.id));
         if (context.mounted) {
-          showMathWorldNotice(context,ar ? 'تم بدء دورة تدريب جديدة في $name.' :
-              'A new practice cycle started in $name.',kind:MathWorldNoticeKind.success);
+          showMathWorldNotice(context,pickLocaleText(lang,'تم بدء دورة تدريب جديدة في $name.',
+              'A new practice cycle started in $name.',
+              'Een nieuwe oefenronde is gestart in $name.'),kind:MathWorldNoticeKind.success);
         }
       } catch (error) {
         if (context.mounted) {
@@ -138,7 +140,7 @@ class StageCategoriesScreen extends ConsumerWidget {
         top: embedded,
         bottom: !embedded,
         child: Column(children:[
-          Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:localeCode=='ar'?'الفئات':'Topics',subtitle:stage.getName(localeCode),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),art:StageMathGlyph(stageOrder:stage.order,color:const Color(0xFFC4B5FD),size:72))),
+          Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:pickLocaleText(localeCode,'الفئات','Topics','Onderwerpen'),subtitle:stage.getName(localeCode),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),art:StageMathGlyph(stageOrder:stage.order,color:const Color(0xFFC4B5FD),size:72))),
           Expanded(child:accessState.when(
           loading: () => const AppContentSkeleton(cards:true,count:4),
           error: (error, __) => AppErrorView(
@@ -208,7 +210,6 @@ class StageCategoriesScreen extends ConsumerWidget {
               ...categories.where((category) => !hasFullAccess &&
                   !access.freeCategoryIds.contains(category.id)),
             ];
-            final ar = localeCode == 'ar';
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -257,7 +258,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                               onPressed: () => restartPractice(
                                 name: stage.getName(localeCode)),
                               icon: const Icon(Icons.restart_alt_rounded),
-                              label: Text(ar ? 'إعادة تدريب المرحلة' : 'Restart stage'),
+                              label: Text(pickLocaleText(localeCode, 'إعادة تدريب المرحلة', 'Restart stage', 'Niveau opnieuw starten')),
                             ),
                           ),
                         ),
@@ -269,7 +270,7 @@ class StageCategoriesScreen extends ConsumerWidget {
                         TextButton.icon(
                           onPressed: () => ref.invalidate(studentPremiumProvider),
                           icon: const Icon(Icons.refresh_rounded),
-                          label: Text(ar ? 'إعادة تحميل الصلاحيات' : 'Retry access'),
+                          label: Text(pickLocaleText(localeCode, 'إعادة تحميل الصلاحيات', 'Retry access', 'Toegang opnieuw laden')),
                         ),
                       ],
                       cards(ordered),
@@ -323,9 +324,9 @@ class CurrentStageCategoriesScreen extends ConsumerWidget {
       );
     }
 
-    final ar=context.locale.languageCode=='ar';
+    final lang = context.locale.languageCode;
     Widget topicsPending(Widget body)=>Column(children:[
-      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:ar?'الفئات':'Topics',color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined)),
+      Padding(padding:const EdgeInsets.fromLTRB(AppSpacing.lg,0,AppSpacing.lg,AppSpacing.md),child:StudentGridHeader(title:pickLocaleText(lang,'الفئات','Topics','Onderwerpen'),color:const Color(0xFF302060),accent:const Color(0xFFC4B5FD),icon:Icons.school_outlined)),
       Expanded(child:body),
     ]);
     final trackCatalog = ref.watch(publishedTracksProvider(stageId));
@@ -430,27 +431,28 @@ class _CategoryCard extends StatelessWidget {
         ),
         accent: accent, title: title, locked: locked,
         count: noPublishedProblems
-          ? (localeCode == 'ar' ? 'لا توجد مسائل' : 'No problems')
+          ? pickLocaleText(localeCode, 'لا توجد مسائل', 'No problems', 'Geen opgaven')
           : category.problemsCount != null
             ? 'problems_count_value'.tr(namedArgs: {'count': '${category.problemsCount}'})
             : 'browse_all'.tr(),
         progressLabel: category.solvedCount != null && category.solvedCount! > 0
-          ? (localeCode == 'ar' ? 'تم حل ${category.solvedCount} من ${category.problemsCount ?? 0}'
-            : 'Solved ${category.solvedCount} of ${category.problemsCount ?? 0}') : null,
+          ? pickLocaleText(localeCode,
+              'تم حل ${category.solvedCount} من ${category.problemsCount ?? 0}',
+              'Solved ${category.solvedCount} of ${category.problemsCount ?? 0}',
+              '${category.solvedCount} van ${category.problemsCount ?? 0} opgelost') : null,
         progress: category.progress,
-        openLabel: localeCode == 'ar' ? 'عرض المسائل' : 'View questions',
-        skillsLabel: localeCode == 'ar' ? 'عرض المهارات' : 'View skills',
-        restartLabel: localeCode == 'ar' ? 'إعادة التدريب' : 'Restart practice',
+        openLabel: pickLocaleText(localeCode, 'عرض المسائل', 'View questions', 'Bekijk opgaven'),
+        skillsLabel: pickLocaleText(localeCode, 'عرض المهارات', 'View skills', 'Bekijk vaardigheden'),
+        restartLabel: pickLocaleText(localeCode, 'إعادة التدريب', 'Restart practice', 'Opnieuw oefenen'),
         onOpen: noPublishedProblems || locked ? null : openQuestions,
         onHeaderTap: noPublishedProblems && !locked ? () => showMathWorldNotice(context,
-          localeCode == 'ar' ? 'هذه الفئة لا تحتوي على مسائل منشورة بعد.' : 'This category has no published problems yet.', kind: MathWorldNoticeKind.info) : null,
+          pickLocaleText(localeCode, 'هذه الفئة لا تحتوي على مسائل منشورة بعد.', 'This category has no published problems yet.', 'Dit onderwerp bevat nog geen gepubliceerde opgaven.'), kind: MathWorldNoticeKind.info) : null,
         onSkills: onShowSkills, onRestart: onRestart,
       ),
     );
   }
 
   Future<void> _showPremiumLockedSheet(BuildContext context, String title) async {
-    final ar = localeCode == 'ar';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -466,16 +468,17 @@ class _CategoryCard extends StatelessWidget {
               Icon(Icons.lock_rounded, size: 40,
                 color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: AppSpacing.md),
-              Text(ar ? 'هذه الفئة متاحة مع Premium' : 'This topic requires Premium',
+              Text(pickLocaleText(localeCode, 'هذه الفئة متاحة مع Premium', 'This topic requires Premium', 'Dit onderwerp vereist Premium'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: AppSpacing.sm),
               Text(title, textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: AppSpacing.lg),
-              Text(ar
-                ? 'افتح كل فئات مرحلتك وشاهد الحل قبل الإجابة واحصل على إحصائيات وتقارير شخصية.'
-                : 'Unlock all topics in your stage, preview solutions, and access personal reports.',
+              Text(pickLocaleText(localeCode,
+                'افتح كل فئات مرحلتك وشاهد الحل قبل الإجابة واحصل على إحصائيات وتقارير شخصية.',
+                'Unlock all topics in your stage, preview solutions, and access personal reports.',
+                'Ontgrendel alle onderwerpen in je niveau, bekijk uitwerkingen en krijg persoonlijke rapporten.'),
                 textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.lg),
               FilledButton.icon(
@@ -484,7 +487,7 @@ class _CategoryCard extends StatelessWidget {
                   Navigator.pushNamed(context, AppRoutes.premiumBenefits);
                 },
                 icon: const Icon(Icons.workspace_premium_rounded),
-                label: Text(ar ? 'المميزات وترقية الحساب' : 'Benefits & upgrade'),
+                label: Text(pickLocaleText(localeCode, 'المميزات وترقية الحساب', 'Benefits & upgrade', 'Voordelen en upgraden')),
               ),
               const SizedBox(height: AppSpacing.md),
             ],

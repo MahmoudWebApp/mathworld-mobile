@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../utils/locale_text.dart';
 import 'premium_analytics_service.dart';
 
 /// Generates a true multipage A4 report from an authenticated Premium API
@@ -18,7 +19,9 @@ class PremiumAnalyticsPdfService {
   final Future<List<pw.Font>> Function()? fontLoader;
 
   Future<Uint8List> export(PremiumAnalyticsReport report,
-      {required bool arabic}) async {
+      {required bool arabic, String? languageCode}) async {
+    final lang = languageCode ?? (arabic ? 'ar' : 'en');
+    final rtl = lang == 'ar';
     final fonts = await (fontLoader?.call() ?? Future.wait([
       PdfGoogleFonts.notoNaskhArabicRegular(),
       PdfGoogleFonts.notoNaskhArabicBold(),
@@ -77,7 +80,7 @@ class PremiumAnalyticsPdfService {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Expanded(child: pw.Text(
-                  arabic ? c.categoryNameAr : c.categoryNameEn,
+                  c.localizedCategoryName(lang),
                   style: pw.TextStyle(fontSize: 10, color: dark))),
                 pw.SizedBox(width: 8),
                 pw.Text('${(proportion * 100).round()}%',
@@ -116,20 +119,20 @@ class PremiumAnalyticsPdfService {
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(arabic ? c.categoryNameAr : c.categoryNameEn,
+          pw.Text(c.localizedCategoryName(lang),
             style: pw.TextStyle(fontSize: 12, color: dark,
                 fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 3),
-          pw.Text(arabic ? c.stageNameAr : c.stageNameEn,
+          pw.Text(pickLocalizedField(lang, ar: c.stageNameAr, en: c.stageNameEn, nl: c.stageNameNl),
             style: pw.TextStyle(color: muted, fontSize: 9)),
           pw.SizedBox(height: 4),
           pw.Text(
-            (arabic ? 'محلولة: ' : 'Solved: ') +
+            pickLocaleText(lang, 'محلولة: ', 'Solved: ', 'Opgelost: ') +
                 c.solvedProblems.toString() + ' / ' +
                 c.attemptedProblems.toString() +
-                (arabic ? '    المحاولات: ' : '    Attempts: ') +
+                pickLocaleText(lang, '    المحاولات: ', '    Attempts: ', '    Pogingen: ') +
                 c.attempts.toString() +
-                (arabic ? '    النقاط: ' : '    Points: ') +
+                pickLocaleText(lang, '    النقاط: ', '    Points: ', '    Punten: ') +
                 c.awardedPoints.toString(),
             style: pw.TextStyle(color: dark, fontSize: 9)),
         ],
@@ -137,7 +140,7 @@ class PremiumAnalyticsPdfService {
     );
 
     final document = pw.Document(
-      title: arabic ? 'MathSuper - تقرير الطالب' : 'MathSuper - Student report',
+      title: pickLocaleText(lang, 'MathSuper - تقرير الطالب', 'MathSuper - Student report', 'MathSuper - Leerlingrapport'),
       author: 'MathSuper', compress: true,
     );
 
@@ -145,7 +148,7 @@ class PremiumAnalyticsPdfService {
       pageFormat: PdfPageFormat.a4,
       maxPages: 250,
       margin: const pw.EdgeInsets.all(32),
-      textDirection: arabic ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+      textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       theme: pw.ThemeData.withFont(base: fonts[0], bold: fonts[1]),
       header: (_) => pw.Container(
         padding: const pw.EdgeInsets.only(bottom: 12),
@@ -166,7 +169,7 @@ class PremiumAnalyticsPdfService {
                     pw.Text('MathSuper', textDirection: pw.TextDirection.ltr,
                       style: pw.TextStyle(fontSize: 15, color: purple,
                         fontWeight: pw.FontWeight.bold)),
-                    pw.Text(arabic ? 'منصة الرياضيات التفاعلية' : 'Interactive mathematics learning',
+                    pw.Text(pickLocaleText(lang, 'منصة الرياضيات التفاعلية', 'Interactive mathematics learning', 'Interactief wiskundeplatform'),
                       style: pw.TextStyle(fontSize: 8, color: pink)),
                   ]),
               ],
@@ -181,24 +184,26 @@ class PremiumAnalyticsPdfService {
         style: pw.TextStyle(fontSize: 9, color: muted)),
       build: (_) => [
         pw.SizedBox(height: 12),
-        pw.Text(arabic ? 'تقرير التقدم الشخصي' : 'Personal progress report',
+        pw.Text(pickLocaleText(lang, 'تقرير التقدم الشخصي', 'Personal progress report', 'Persoonlijk voortgangsrapport'),
           style: pw.TextStyle(fontSize: 22, color: dark,
               fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.Text(
-          arabic ? 'الإحصائيات مبنية على محاولات الحل المحفوظة في حسابك.'
-              : 'Statistics are based on your saved problem-solving attempts.',
+          pickLocaleText(lang,
+              'الإحصائيات مبنية على محاولات الحل المحفوظة في حسابك.',
+              'Statistics are based on your saved problem-solving attempts.',
+              'Statistieken zijn gebaseerd op je opgeslagen pogingen.'),
           style: pw.TextStyle(fontSize: 10, color: muted)),
         pw.SizedBox(height: 18),
-        metric(arabic ? 'المسائل المجربة' : 'Attempted problems',
+        metric(pickLocaleText(lang, 'المسائل المجربة', 'Attempted problems', 'Geprobeerde opgaven'),
             report.attemptedProblems.toString()),
-        metric(arabic ? 'المسائل المحلولة' : 'Solved problems',
+        metric(pickLocaleText(lang, 'المسائل المحلولة', 'Solved problems', 'Opgeloste opgaven'),
             report.solvedProblems.toString()),
-        metric(arabic ? 'جميع المحاولات' : 'All attempts',
+        metric(pickLocaleText(lang, 'جميع المحاولات', 'All attempts', 'Alle pogingen'),
             report.attempts.toString()),
-        metric(arabic ? 'دقة المحاولات' : 'Attempt accuracy',
+        metric(pickLocaleText(lang, 'دقة المحاولات', 'Attempt accuracy', 'Nauwkeurigheid'),
             success.toStringAsFixed(1) + '%'),
-        metric(arabic ? 'النقاط المكتسبة' : 'Awarded points',
+        metric(pickLocaleText(lang, 'النقاط المكتسبة', 'Awarded points', 'Behaalde punten'),
             report.awardedPoints.toString()),
         if (report.categories.isNotEmpty) ...[
           pw.SizedBox(height: 15),
@@ -209,27 +214,31 @@ class PremiumAnalyticsPdfService {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(arabic ? 'مخطط إنجاز الفئات' : 'Topic completion chart',
+                pw.Text(pickLocaleText(lang, 'مخطط إنجاز الفئات', 'Topic completion chart', 'Voortgang per onderwerp'),
                   style: pw.TextStyle(fontSize: 13, color: dark,
                     fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 8),
                 ...report.categories.take(10).map(categoryBar),
                 if (report.categories.length > 10)
-                  pw.Text(arabic ? 'أول 10 فئات، والتفاصيل الكاملة أدناه.'
-                      : 'First 10 topics; full details below.',
+                  pw.Text(pickLocaleText(lang,
+                      'أول 10 فئات، والتفاصيل الكاملة أدناه.',
+                      'First 10 topics; full details below.',
+                      'Eerste 10 onderwerpen; volledige details hieronder.'),
                     style: pw.TextStyle(fontSize: 8, color: muted)),
               ],
             ),
           ),
         ],
         pw.SizedBox(height: 12),
-        pw.Text(arabic ? 'التقدم حسب الفئة' : 'Progress by category',
+        pw.Text(pickLocaleText(lang, 'التقدم حسب الفئة', 'Progress by category', 'Voortgang per categorie'),
           style: pw.TextStyle(fontSize: 16, color: dark,
               fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 8),
         if (report.categories.isEmpty)
-          pw.Text(arabic ? 'لا توجد محاولات محفوظة بعد.'
-                  : 'No saved attempts yet.',
+          pw.Text(pickLocaleText(lang,
+                  'لا توجد محاولات محفوظة بعد.',
+                  'No saved attempts yet.',
+                  'Nog geen opgeslagen pogingen.'),
               style: pw.TextStyle(fontSize: 11, color: muted)),
         ...report.categories.map(category),
       ],

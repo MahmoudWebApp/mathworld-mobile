@@ -17,6 +17,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/problem_card.dart';
 import '../../widgets/practice_collection_header.dart';
 import '../../widgets/mathworld_pagination.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays localized favorite problems with consistent spacing.
 class FavoritesScreen extends ConsumerStatefulWidget {
@@ -60,6 +61,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
   @override
   Widget build(BuildContext context) {
+    final lang = context.locale.languageCode;
     final embedded=widget.embedded;
     final onOpenStages=widget.onOpenStages;
     final favoritesState = ref.watch(favoritesProvider(_page));
@@ -79,14 +81,14 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
           data: (result) {
             final items=result.problems;
             if(items.isEmpty&&_page>1) {
-              return Center(child:TextButton(onPressed:()=>setState(()=>_page=1),child:Text(context.locale.languageCode=='ar'?'العودة لأول صفحة':'Back to first page')));
+              return Center(child:TextButton(onPressed:()=>setState(()=>_page=1),child:Text(pickLocaleText(lang,'العودة لأول صفحة','Back to first page','Terug naar eerste pagina'))));
             }
             if (items.isEmpty) {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: AppSpacing.studentPage,
                 children: [
-                  Text('${result.total} ${context.locale.languageCode=='ar'?'مسائل مفضلة':'saved problems'}'),
+                  Text('${result.total} ${pickLocaleText(lang,'مسائل مفضلة','saved problems','opgeslagen opgaven')}'),
                   AppEmptyView(
                     icon: Icons.favorite_border,
                     iconColor: AppColors.error,
@@ -120,11 +122,10 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                     const SizedBox(height: AppSpacing.sm),
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    final ar=context.locale.languageCode=='ar';
-                    return Text('${ar?'إجمالي المفضلة':'Saved problems'}: ${result.total}',style:Theme.of(context).textTheme.titleSmall);
+                    return Text('${pickLocaleText(lang,'إجمالي المفضلة','Saved problems','Opgeslagen opgaven')}: ${result.total}',style:Theme.of(context).textTheme.titleSmall);
                   }
                   if(index==items.length+headerOffset&&result.totalPages<=1)return const SizedBox.shrink();
-                  if(index==items.length+headerOffset)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
+                  if(index==items.length+headerOffset)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:lang=='ar',onChanged:(p)=>setState(()=>_page=p));
                   final problem = items[index - headerOffset];
                   return ProblemCard(
                     compactCollection: true,

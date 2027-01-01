@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/design_tokens.dart';
 import 'mobile_section.dart';
+import '../utils/locale_text.dart';
 import '../utils/student_presentation.dart';
 
 /// Intrinsic-height topic surface shared by stage and grade catalogs.
@@ -102,9 +103,10 @@ class AtlasTopicCard extends StatelessWidget {
                 const SizedBox(height:8),
                 LayoutBuilder(builder:(context,constraints){
                   final compact=constraints.maxWidth<220;
-                  final ar=Directionality.of(context)==TextDirection.rtl;
-                  final practice=compact?(ar?'تدرّب':'Practice'):openLabel;
-                  final skills=compact?(ar?'مهارات':'Skills'):skillsLabel;
+                  final rtl=Directionality.of(context)==TextDirection.rtl;
+                  final lang=rtl?'ar':(Localizations.maybeLocaleOf(context)?.languageCode=='nl'?'nl':'en');
+                  final practice=compact?pickLocaleText(lang,'تدرّب','Practice','Oefenen'):openLabel;
+                  final skills=compact?pickLocaleText(lang,'مهارات','Skills','Vaardigheden'):skillsLabel;
                   final theme = Theme.of(context);
                   final label = theme.textTheme.labelLarge;
                   final shape = RoundedRectangleBorder(

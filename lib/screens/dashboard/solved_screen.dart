@@ -25,6 +25,7 @@ import '../../widgets/app_states.dart';
 import '../../widgets/problem_card.dart';
 import '../../widgets/practice_collection_header.dart';
 import '../../widgets/mathworld_pagination.dart';
+import '../../utils/locale_text.dart';
 
 /// Displays localized solved problems with consistent spacing.
 class SolvedScreen extends ConsumerStatefulWidget {
@@ -45,14 +46,14 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
     final trackId=scope?['TrackId'];
     if(actor==null||selected.isLoading||selected.hasError||stageId<=0||
         (scope?['Enabled']==true&&trackNumber(trackId)<=0))return;
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
     setState(()=>_resetting=true);
     try {
       final accepted=await showMathWorldConfirmation(context,
-        title:ar?'تأكيد إعادة التدريب':'Confirm practice restart',
-        message:(problemId==null?(ar?'إعادة تدريب جميع المسائل المحلولة في صفك الحالي؟':'Restart all solved questions in your current grade?'):(ar?'إعادة تدريب هذه المسألة؟':'Restart this question?'))+
-          '\n'+(ar?'تعود المسائل إلى غير محلولة. النقاط الدائمة والمفضلة والشهادات محفوظة.':'Questions become unsolved. Lifetime points, favorites and certificates are preserved.'),
-        cancel:ar?'إلغاء':'Cancel',confirm:ar?'تأكيد':'Confirm');
+        title:pickLocaleText(lang,'تأكيد إعادة التدريب','Confirm practice restart','Opnieuw oefenen bevestigen'),
+        message:(problemId==null?pickLocaleText(lang,'إعادة تدريب جميع المسائل المحلولة في صفك الحالي؟','Restart all solved questions in your current grade?','Alle opgeloste opgaven in dit leerjaar opnieuw starten?'):pickLocaleText(lang,'إعادة تدريب هذه المسألة؟','Restart this question?','Deze opgave opnieuw starten?'))+
+          '\n'+pickLocaleText(lang,'تعود المسائل إلى غير محلولة. النقاط الدائمة والمفضلة والشهادات محفوظة.','Questions become unsolved. Lifetime points, favorites and certificates are preserved.','Opgaven worden weer onopgelost. Totale punten, favorieten en certificaten blijven behouden.'),
+        cancel:pickLocaleText(lang,'إلغاء','Cancel','Annuleren'),confirm:pickLocaleText(lang,'تأكيد','Confirm','Bevestigen'));
       if(accepted!=true||!mounted||ref.read(authProvider).user?.id!=actor)return;
       final latest=await ref.refresh(trackSelectionProvider.future);
       if(!mounted||ref.read(authProvider).user?.id!=actor)return;
@@ -72,7 +73,7 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
       ref.invalidate(currentGradeReportProvider);
       ref.invalidate(premiumAnalyticsProvider);ref.invalidate(filteredPremiumAnalyticsProvider);ref.invalidate(leaderboardProvider);
       setState(()=>_page=1);
-      showMathWorldNotice(context,ar?'تمت إعادة التدريب.':'Practice restarted.',kind:MathWorldNoticeKind.success);
+      showMathWorldNotice(context,pickLocaleText(lang,'تمت إعادة التدريب.','Practice restarted.','Oefenen opnieuw gestart.'),kind:MathWorldNoticeKind.success);
     }catch(error){
       if(mounted&&ref.read(authProvider).user?.id==actor)showMathWorldNotice(context,localizedErrorMessage(error),kind:MathWorldNoticeKind.error);
     }finally{if(mounted)setState(()=>_resetting=false);}
@@ -84,7 +85,8 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
     final scope=selected.valueOrNull;
     final ready=!selected.isLoading&&!selected.hasError&&trackNumber(scope?['StageId'])>0&&
         (scope?['Enabled']!=true||trackNumber(scope?['TrackId'])>0);
-    final ar=context.locale.languageCode=='ar';
+    final lang=context.locale.languageCode;
+    final ar=lang=='ar';
 
     return Scaffold(
       appBar: AppBar(),
@@ -103,14 +105,14 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
             data: (result) {
             final items=result.problems;
             if(items.isEmpty&&_page>1) {
-              return Center(child:TextButton(onPressed:()=>setState(()=>_page=1),child:Text(context.locale.languageCode=='ar'?'العودة لأول صفحة':'Back to first page')));
+              return Center(child:TextButton(onPressed:()=>setState(()=>_page=1),child:Text(pickLocaleText(lang,'العودة لأول صفحة','Back to first page','Terug naar eerste pagina'))));
             }
               if (items.isEmpty) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: AppSpacing.studentPage,
                   children: [
-                    Text('${ar?'إجمالي المحلولة':'Solved questions'}: ${result.total}'),
+                    Text('${pickLocaleText(lang,'إجمالي المحلولة','Solved questions','Opgeloste opgaven')}: ${result.total}'),
                     AppEmptyView(
                       icon: Icons.check_circle_outline,
                       title: 'no_solved_yet'.tr(),
@@ -137,10 +139,10 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                       const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('${ar?'إجمالي المحلولة':'Solved questions'}: ${result.total}',style:Theme.of(context).textTheme.titleSmall), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(ar?'إعادة تدريب جميع المحلولة':'Restart all solved'))]);
+                      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('${pickLocaleText(lang,'إجمالي المحلولة','Solved questions','Opgeloste opgaven')}: ${result.total}',style:Theme.of(context).textTheme.titleSmall), const SizedBox(height:6), OutlinedButton.icon(onPressed:ready&&!_resetting&&!solvedState.isLoading?()=>_restart():null,icon:const Icon(Icons.restart_alt),label:Text(pickLocaleText(lang,'إعادة تدريب جميع المحلولة','Restart all solved','Alle opgeloste opnieuw starten')))]);
                     }
                     if(index==items.length+1&&result.totalPages<=1)return const SizedBox.shrink();
-                    if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:context.locale.languageCode=='ar',onChanged:(p)=>setState(()=>_page=p));
+                    if(index==items.length+1)return MathWorldPagination(page:result.page,pageCount:result.totalPages,arabic:ar,onChanged:(p)=>setState(()=>_page=p));
                     final problem = items[index - 1];
                     return ProblemCard(
                       compactCollection: true,

@@ -1,8 +1,11 @@
+import '../utils/locale_text.dart';
+
 /// Backend-enforced quota for first-ever attempts in a single stage.
 class StageDailyQuota {
   final int stageId;
   final String nameAr;
   final String nameEn;
+  final String? nameNl;
   final int limit;
   final int used;
   final int? remaining;
@@ -15,6 +18,7 @@ class StageDailyQuota {
     required this.stageId,
     required this.nameAr,
     required this.nameEn,
+    this.nameNl,
     required this.limit,
     required this.used,
     required this.remaining,
@@ -38,6 +42,7 @@ class StageDailyQuota {
       stageId: integer('StageId', 'stageId'),
       nameAr: (json['NameAr'] ?? json['nameAr'] ?? '').toString(),
       nameEn: (json['NameEn'] ?? json['nameEn'] ?? '').toString(),
+      nameNl: (json['NameNl'] ?? json['nameNl'])?.toString(),
       limit: integer('Limit', 'limit'),
       used: integer('Used', 'used'),
       remaining: unlimited ? null : remaining is num
@@ -56,5 +61,5 @@ class StageDailyQuota {
   }
 
   bool get exhausted => !unlimited && (remaining ?? 0) <= 0;
-  String stageName(String language) => language == 'en' ? nameEn : nameAr;
+  String stageName(String language) => pickLocalizedField(language, ar: nameAr, en: nameEn, nl: nameNl);
 }

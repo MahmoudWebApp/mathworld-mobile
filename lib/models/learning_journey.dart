@@ -1,9 +1,12 @@
+import '../utils/locale_text.dart';
+
 /// Stage-scoped progress as reported by MathWorld's backend.
 class LearningJourney {
   final int stageId;
   final int? trackId;
   final String nameAr;
   final String nameEn;
+  final String? nameNl;
   final int totalProblems;
   final int attemptedProblems;
   final int solvedProblems;
@@ -24,6 +27,7 @@ class LearningJourney {
     this.trackId,
     required this.nameAr,
     required this.nameEn,
+    this.nameNl,
     required this.totalProblems,
     required this.attemptedProblems,
     required this.solvedProblems,
@@ -46,6 +50,7 @@ class LearningJourney {
       trackId: _integer(data['TrackId'] ?? data['trackId']) > 0 ? _integer(data['TrackId'] ?? data['trackId']) : null,
       nameAr: _string(data['NameAr'] ?? data['nameAr']),
       nameEn: _string(data['NameEn'] ?? data['nameEn']),
+      nameNl: (data['NameNl'] ?? data['nameNl'])?.toString(),
       totalProblems: _integer(data['TotalProblems'] ?? data['totalProblems']),
       attemptedProblems: _integer(
         data['AttemptedProblems'] ?? data['attemptedProblems'],
@@ -91,13 +96,14 @@ class LearningJourney {
     return available.first;
   }
 
-  String getName(String locale) => locale == 'en' ? nameEn : nameAr;
+  String getName(String locale) => pickLocalizedField(locale, ar: nameAr, en: nameEn, nl: nameNl);
 }
 
 class LearningJourneyCategory {
   final int categoryId;
   final String nameAr;
   final String nameEn;
+  final String? nameNl;
   final int totalProblems;
   final int solvedProblems;
   final int completionPercent;
@@ -111,6 +117,7 @@ class LearningJourneyCategory {
     required this.categoryId,
     required this.nameAr,
     required this.nameEn,
+    this.nameNl,
     required this.totalProblems,
     required this.solvedProblems,
     required this.completionPercent,
@@ -126,6 +133,7 @@ class LearningJourneyCategory {
       categoryId: _integer(data['CategoryId'] ?? data['categoryId']),
       nameAr: _string(data['NameAr'] ?? data['nameAr']),
       nameEn: _string(data['NameEn'] ?? data['nameEn']),
+      nameNl: (data['NameNl'] ?? data['nameNl'])?.toString(),
       totalProblems: _integer(data['TotalProblems'] ?? data['totalProblems']),
       solvedProblems: _integer(data['SolvedProblems'] ?? data['solvedProblems']),
       completionPercent: _integer(
@@ -144,7 +152,7 @@ class LearningJourneyCategory {
     );
   }
 
-  String getName(String locale) => locale == 'en' ? nameEn : nameAr;
+  String getName(String locale) => pickLocalizedField(locale, ar: nameAr, en: nameEn, nl: nameNl);
 }
 
 int _integer(dynamic value) {

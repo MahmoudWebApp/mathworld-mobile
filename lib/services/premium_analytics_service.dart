@@ -31,8 +31,10 @@ class PremiumCategoryStatistics {
     required this.categoryId,
     required this.stageNameAr,
     required this.stageNameEn,
+    this.stageNameNl,
     required this.categoryNameAr,
     required this.categoryNameEn,
+    this.categoryNameNl,
     required this.attemptedProblems,
     this.totalProblems,
     this.masteredProblems,
@@ -50,8 +52,10 @@ class PremiumCategoryStatistics {
   final int categoryId;
   final String stageNameAr;
   final String stageNameEn;
+  final String? stageNameNl;
   final String categoryNameAr;
   final String categoryNameEn;
+  final String? categoryNameNl;
   final int attemptedProblems;
   final int? totalProblems;
   final int? masteredProblems;
@@ -64,14 +68,29 @@ class PremiumCategoryStatistics {
   final int awardedPoints;
   final int timeSpentSeconds;
 
+  String localizedCategoryName(String languageCode) {
+    if (languageCode == 'nl') {
+      final nl = categoryNameNl?.trim() ?? '';
+      if (nl.isNotEmpty) return nl;
+      if (categoryNameEn.trim().isNotEmpty) return categoryNameEn;
+      return categoryNameAr;
+    }
+    if (languageCode == 'ar') {
+      return categoryNameAr.trim().isNotEmpty ? categoryNameAr : categoryNameEn;
+    }
+    return categoryNameEn.trim().isNotEmpty ? categoryNameEn : categoryNameAr;
+  }
+
   factory PremiumCategoryStatistics.fromJson(Map<String, dynamic> json) =>
       PremiumCategoryStatistics(
         stageId: _nonnegativeInt(json, 'StageId'),
         categoryId: _nonnegativeInt(json, 'CategoryId'),
         stageNameAr: _requiredText(json, 'StageNameAr'),
         stageNameEn: _requiredText(json, 'StageNameEn'),
+        stageNameNl: _field(json, 'StageNameNl') is String ? _field(json, 'StageNameNl') as String : null,
         categoryNameAr: _requiredText(json, 'CategoryNameAr'),
         categoryNameEn: _requiredText(json, 'CategoryNameEn'),
+        categoryNameNl: _field(json, 'CategoryNameNl') is String ? _field(json, 'CategoryNameNl') as String : null,
         attemptedProblems: _nonnegativeInt(json, 'AttemptedProblems'),
         totalProblems: _field(json, 'TotalProblems') == null ? null : _nonnegativeInt(json, 'TotalProblems'),
         masteredProblems: _field(json, 'MasteredProblems') == null ? null : _nonnegativeInt(json, 'MasteredProblems'),
@@ -149,11 +168,20 @@ class PremiumAnalyticsReport {
 
 class PremiumRecentAttempt {
   const PremiumRecentAttempt({required this.problemId, required this.titleAr,
-    required this.titleEn, required this.isCorrect, required this.submittedAtUtc});
+    required this.titleEn, this.titleNl = '', required this.isCorrect, required this.submittedAtUtc});
   final int problemId;
-  final String titleAr, titleEn;
+  final String titleAr, titleEn, titleNl;
   final bool isCorrect;
   final DateTime submittedAtUtc;
+
+  String localizedTitle(String languageCode) {
+    if (languageCode == 'nl') {
+      if (titleNl.trim().isNotEmpty) return titleNl;
+      if (titleEn.trim().isNotEmpty) return titleEn;
+      return titleAr;
+    }
+    return languageCode == 'en' ? titleEn : titleAr;
+  }
 }
 
 List<PremiumRecentAttempt>? _recentAttempts(Map<String,dynamic> json) {
@@ -172,6 +200,7 @@ List<PremiumRecentAttempt>? _recentAttempts(Map<String,dynamic> json) {
     }
     return PremiumRecentAttempt(problemId: _nonnegativeInt(row, 'ProblemId'),
       titleAr: _requiredText(row, 'TitleAr'), titleEn: _requiredText(row, 'TitleEn'),
+      titleNl: (_field(row, 'TitleNl') ?? '').toString(),
       isCorrect: correct, submittedAtUtc: date.toUtc());
   }));
 }

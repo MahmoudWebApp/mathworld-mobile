@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../config/constants.dart';
+import 'hive_service.dart';
 
 /// Foreground-only, JWT-authenticated notification hints using SSE.
 /// No tokens in the URL, no third-party SDK, no notification contents in events.
@@ -70,8 +71,11 @@ class NotificationLiveUpdates {
       // SSE authentication is never redirected to another host.
       request.followRedirects = false;
       request.maxRedirects = 0;
+      final languageCode = HiveService.getLanguage();
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       request.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
+      request.headers.set(HttpHeaders.acceptLanguageHeader, languageCode);
+      request.headers.set('X-Language', languageCode);
       request.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
       final response = await request.close();
       if (!_active) return;

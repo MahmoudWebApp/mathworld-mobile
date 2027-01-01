@@ -7,6 +7,7 @@ import '../models/problem.dart';
 import '../utils/layout_utils.dart';
 import 'glass_card.dart';
 import 'rich_math_text.dart';
+import '../utils/locale_text.dart';
 
 /// Displays a compact localized problem preview with rendered math content.
 class ProblemCard extends StatelessWidget {
@@ -35,7 +36,7 @@ class ProblemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final lang = Localizations.localeOf(context).languageCode;
     final needsReview = problem.progressKnown && !problem.isSolved && problem.hasAttempted;
     final rose = isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C);
     final titleColor = isDark ? AppColors.darkText : AppColors.lightText;
@@ -66,11 +67,11 @@ class ProblemCard extends StatelessWidget {
             if(showCategory&&problem.categoryName.trim().isNotEmpty)
               _MetaPill(icon:Icons.category_outlined,label:problem.categoryName,color:stageAccent),
             if (problem.progressKnown && problem.isSolved)
-              _StatusIcon(icon: Icons.check_circle_outline_rounded, label: isArabic ? 'محلولة' : 'Solved', color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857)),
+              _StatusIcon(icon: Icons.check_circle_outline_rounded, label: pickLocaleText(lang, 'محلولة', 'Solved', 'Opgelost'), color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857)),
             if (needsReview)
-              _MetaPill(icon: Icons.error_outline_rounded, label: isArabic ? 'تحتاج مراجعة' : 'Needs review', color: rose, tintLabel: true),
+              _MetaPill(icon: Icons.error_outline_rounded, label: pickLocaleText(lang, 'تحتاج مراجعة', 'Needs review', 'Opnieuw bekijken'), color: rose, tintLabel: true),
             if (problem.progressKnown && !problem.isSolved && !problem.hasAttempted)
-              _MetaPill(icon: Icons.auto_awesome_rounded, label: isArabic ? 'جديدة' : 'New', color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
+              _MetaPill(icon: Icons.auto_awesome_rounded, label: pickLocaleText(lang, 'جديدة', 'New', 'Nieuw'), color: isDark ? const Color(0xFFFF79BE) : const Color(0xFFC51678), tintLabel: true),
           ]),
           if (compactCollection)
             SizedBox(width: double.infinity, child: Wrap(
@@ -94,20 +95,20 @@ class ProblemCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onTap,
                   icon: LayoutUtils.forwardIcon(context, size: 18, color: needsReview ? rose : stageAccent),
-                  label: Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View')),
+                  label: Text(needsReview ? pickLocaleText(lang, 'راجع الخطأ', 'Review mistake', 'Fout bekijken') : pickLocaleText(lang, 'عرض', 'View', 'Bekijken')),
                   style: TextButton.styleFrom(foregroundColor: needsReview ? rose : stageAccent,
                     minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
                 ),
                 if (showReset && problem.isSolved)
                   IconButton(
-                    tooltip: isArabic ? 'إعادة التدريب' : 'Restart practice',
+                    tooltip: pickLocaleText(lang, 'إعادة التدريب', 'Restart practice', 'Opnieuw oefenen'),
                     onPressed: onReset,
                     icon: const Icon(Icons.restart_alt, size: 20),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   ),
                 if (onRemoveFavorite != null || favoriteRemovalBusy)
                   IconButton(
-                    tooltip: isArabic ? 'إزالة من المفضلة' : 'Remove favorite',
+                    tooltip: pickLocaleText(lang, 'إزالة من المفضلة', 'Remove favorite', 'Uit favorieten verwijderen'),
                     onPressed: favoriteRemovalBusy ? null : onRemoveFavorite,
                     color: rose,
                     icon: favoriteRemovalBusy
@@ -127,7 +128,7 @@ class ProblemCard extends StatelessWidget {
             Text('${problem.points}',style:Theme.of(context).textTheme.labelLarge?.copyWith(color:pointsColor,fontWeight:FontWeight.w800,shadows:isDark?null:AppColors.rewardKeyline)),
             if(problem.isFavorite && onRemoveFavorite == null && !favoriteRemovalBusy)...[const SizedBox(width:6),const Icon(Icons.favorite_rounded,color:AppColors.error,size:16)],
             const Spacer(),
-            Flexible(child:Text(needsReview ? (isArabic ? 'راجع الخطأ' : 'Review mistake') : (isArabic ? 'عرض' : 'View'),
+            Flexible(child:Text(needsReview ? pickLocaleText(lang, 'راجع الخطأ', 'Review mistake', 'Fout bekijken') : pickLocaleText(lang, 'عرض', 'View', 'Bekijken'),
               style:Theme.of(context).textTheme.labelLarge?.copyWith(color:needsReview ? rose : stageAccent,fontWeight:FontWeight.w800))),
             const SizedBox(width:4),
             LayoutUtils.forwardIcon(context,size:18,color:needsReview ? rose : stageAccent),
@@ -137,7 +138,7 @@ class ProblemCard extends StatelessWidget {
               if (showReset && problem.isSolved)
                 TextButton.icon(
                   onPressed: onReset, icon: const Icon(Icons.restart_alt,size:18),
-                  label: Text(isArabic?'إعادة التدريب':'Restart practice'),
+                  label: Text(pickLocaleText(lang,'إعادة التدريب','Restart practice','Opnieuw oefenen')),
                   style: TextButton.styleFrom(minimumSize: const Size(44,44)),
                 ),
               if (onRemoveFavorite != null || favoriteRemovalBusy)
@@ -146,7 +147,7 @@ class ProblemCard extends StatelessWidget {
                   icon: favoriteRemovalBusy
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.heart_broken_outlined, size: 18),
-                  label: Text(isArabic ? 'إزالة من المفضلة' : 'Remove favorite'),
+                  label: Text(pickLocaleText(lang, 'إزالة من المفضلة', 'Remove favorite', 'Uit favorieten verwijderen')),
                   style: TextButton.styleFrom(foregroundColor: rose, minimumSize: const Size(44,44)),
                 ),
           ]),

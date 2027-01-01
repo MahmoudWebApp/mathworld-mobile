@@ -1,4 +1,5 @@
 import '../core/network/api_client.dart';
+import '../utils/locale_text.dart';
 
 class UserNotice {
   const UserNotice({
@@ -6,8 +7,10 @@ class UserNotice {
     required this.type,
     required this.titleAr,
     required this.titleEn,
+    this.titleNl = '',
     required this.bodyAr,
     required this.bodyEn,
+    this.bodyNl = '',
     required this.createdAtUtc,
     this.readAtUtc,
     this.targetPath,
@@ -17,21 +20,31 @@ class UserNotice {
   final String type;
   final String titleAr;
   final String titleEn;
+  final String titleNl;
   final String bodyAr;
   final String bodyEn;
+  final String bodyNl;
   final DateTime createdAtUtc;
   final DateTime? readAtUtc;
   final String? targetPath;
 
   bool get isUnread => readAtUtc == null;
 
+  String localizedTitle(String languageCode) =>
+      pickLocalizedField(languageCode, ar: titleAr, en: titleEn, nl: titleNl);
+
+  String localizedBody(String languageCode) =>
+      pickLocalizedField(languageCode, ar: bodyAr, en: bodyEn, nl: bodyNl);
+
   factory UserNotice.fromJson(Map<String, dynamic> json) => UserNotice(
         id: (json['Id'] as num).toInt(),
         type: json['Type'] as String? ?? 'system',
         titleAr: json['TitleAr'] as String? ?? '',
         titleEn: json['TitleEn'] as String? ?? '',
+        titleNl: json['TitleNl'] as String? ?? '',
         bodyAr: json['BodyAr'] as String? ?? '',
         bodyEn: json['BodyEn'] as String? ?? '',
+        bodyNl: json['BodyNl'] as String? ?? '',
         createdAtUtc: DateTime.tryParse(json['CreatedAtUtc'] as String? ?? '') ??
             DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
         readAtUtc: DateTime.tryParse(json['ReadAtUtc'] as String? ?? ''),

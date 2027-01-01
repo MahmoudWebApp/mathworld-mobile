@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../config/design_tokens.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../config/constants.dart';
+import '../../utils/locale_text.dart';
 
 /// Server-demanded security verification for the native student app.
 ///
@@ -225,16 +226,16 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
             Row(children: [
               Icon(Icons.verified_user_outlined,
                 color: Theme.of(context).colorScheme.primary,
-                semanticLabel: widget.ar ? 'التحقق الأمني' : 'Security verification',
+                semanticLabel: pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'التحقق الأمني', 'Security verification', 'Beveiligingsverificatie'),
               ),
               const SizedBox(width: 8),
               Expanded(child: Text(
-                widget.ar ? 'التحقق الأمني' : 'Security verification',
+                pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'التحقق الأمني', 'Security verification', 'Beveiligingsverificatie'),
                 style: Theme.of(context).textTheme.titleMedium,
               )),
               IconButton(
                 onPressed: _cancel,
-                tooltip: widget.ar ? 'إلغاء' : 'Cancel',
+                tooltip: pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'إلغاء', 'Cancel', 'Annuleren'),
                 icon: const Icon(Icons.close_rounded),
               ),
             ]),
@@ -263,20 +264,21 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
                                 const SizedBox(height: 12),
                                 Text(
                                   _failed
-                                    ? (widget.ar ? 'تعذّر تحميل التحقق الأمني' : 'Could not load verification')
-                                    : (widget.ar ? 'جارٍ تجهيز التحقق…' : 'Preparing verification…'),
+                                    ? pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'تعذّر تحميل التحقق الأمني', 'Could not load verification', 'Kan verificatie niet laden')
+                                    : pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'جارٍ تجهيز التحقق…', 'Preparing verification…', 'Verificatie voorbereiden…'),
                                   textAlign: TextAlign.center,
                                 ),
                                 if (_failed && _canRetry)
                                   TextButton(
                                     onPressed: _retry,
-                                    child: Text(widget.ar ? 'إعادة المحاولة' : 'Retry'),
+                                    child: Text(pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'إعادة المحاولة', 'Retry', 'Opnieuw proberen')),
                                   ),
                                 if (_failed && !_canRetry)
                                   Text(
-                                    widget.ar
-                                      ? 'أغلق النافذة وأعد تسجيل الدخول لاحقاً.'
-                                      : 'Close this dialog and try signing in again later.',
+                                    pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'),
+                                      'أغلق النافذة وأعد تسجيل الدخول لاحقاً.',
+                                      'Close this dialog and try signing in again later.',
+                                      'Sluit dit venster en probeer later opnieuw in te loggen.'),
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context).textTheme.bodySmall,
                                   ),
@@ -294,7 +296,7 @@ class _AuthCaptchaScreenState extends State<_AuthCaptchaScreen> {
               child: TextButton.icon(
                 onPressed: (_loading || !_canRetry) ? null : _retry,
                 icon: const Icon(Icons.refresh_rounded),
-                label: Text(widget.ar ? 'إعادة تحميل التحقق' : 'Reload verification'),
+                label: Text(pickLocaleText(Localizations.maybeLocaleOf(context)?.languageCode ?? (widget.ar ? 'ar' : 'en'), 'إعادة تحميل التحقق', 'Reload verification', 'Verificatie opnieuw laden')),
               ),
             ),
           ],

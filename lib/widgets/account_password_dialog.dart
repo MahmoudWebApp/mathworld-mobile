@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/utils/error_message.dart';
 import '../providers/auth_provider.dart';
+import '../utils/locale_text.dart';
 
 bool validNewAccountPassword(String password, String confirmation) =>
     password == confirmation && password.length >= 12 &&
@@ -29,12 +30,13 @@ class _AccountPasswordDialogState extends ConsumerState<AccountPasswordDialog> {
     super.dispose();
   }
 
-  Future<void> _submit(bool ar) async {
+  Future<void> _submit(String lang) async {
     if (_busy) return;
     if (_current.text.isEmpty || !validNewAccountPassword(_password.text, _confirm.text)) {
-      setState(() => _error = ar
-          ? 'تأكد من كلمة المرور الحالية وتطابق الكلمتين الجديدتين (12 حرفاً على الأقل و72 بايت كحد أقصى).'
-          : 'Enter your current password and matching new passwords (12 characters minimum, 72 UTF-8 bytes maximum).');
+      setState(() => _error = pickLocaleText(lang,
+          'تأكد من كلمة المرور الحالية وتطابق الكلمتين الجديدتين (12 حرفاً على الأقل و72 بايت كحد أقصى).',
+          'Enter your current password and matching new passwords (12 characters minimum, 72 UTF-8 bytes maximum).',
+          'Voer je huidige wachtwoord en overeenkomende nieuwe wachtwoorden in (minimaal 12 tekens, maximaal 72 UTF-8-bytes).'));
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -51,7 +53,7 @@ class _AccountPasswordDialogState extends ConsumerState<AccountPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = context.locale.languageCode == 'ar';
+    final lang = context.locale.languageCode;
     Widget field(TextEditingController controller, String label, String autofill) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TextField(
@@ -63,20 +65,22 @@ class _AccountPasswordDialogState extends ConsumerState<AccountPasswordDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: Text(ar ? 'تغيير كلمة المرور' : 'Change password'),
+        title: Text(pickLocaleText(lang, 'تغيير كلمة المرور', 'Change password', 'Wachtwoord wijzigen')),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(ar ? 'لحسابات كلمة المرور المحلية. سيتم تسجيل خروج الأجهزة بعد النجاح. حسابات Google فقط تدير كلمة المرور عبر Google.'
-              : 'For local passwords. Devices sign out after success. Google-only accounts manage passwords through Google.'),
-          field(_current, ar ? 'الحالية' : 'Current password', AutofillHints.password),
-          field(_password, ar ? 'الجديدة' : 'New password', AutofillHints.newPassword),
-          field(_confirm, ar ? 'تأكيد الجديدة' : 'Confirm password', AutofillHints.newPassword),
+          Text(pickLocaleText(lang,
+              'لحسابات كلمة المرور المحلية. سيتم تسجيل خروج الأجهزة بعد النجاح. حسابات Google فقط تدير كلمة المرور عبر Google.',
+              'For local passwords. Devices sign out after success. Google-only accounts manage passwords through Google.',
+              'Voor lokale wachtwoorden. Apparaten worden na het wijzigen uitgelogd. Accounts via alleen Google beheren wachtwoorden bij Google.')),
+          field(_current, pickLocaleText(lang, 'الحالية', 'Current password', 'Huidig wachtwoord'), AutofillHints.password),
+          field(_password, pickLocaleText(lang, 'الجديدة', 'New password', 'Nieuw wachtwoord'), AutofillHints.newPassword),
+          field(_confirm, pickLocaleText(lang, 'تأكيد الجديدة', 'Confirm password', 'Bevestig wachtwoord'), AutofillHints.newPassword),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         ])),
         actions: [
-          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(ar ? 'إلغاء' : 'Cancel')),
-          FilledButton(onPressed: _busy ? null : () => _submit(ar), child: _busy
+          TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(pickLocaleText(lang, 'إلغاء', 'Cancel', 'Annuleren'))),
+          FilledButton(onPressed: _busy ? null : () => _submit(lang), child: _busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(ar ? 'تغيير' : 'Change')),
+            : Text(pickLocaleText(lang, 'تغيير', 'Change', 'Wijzigen'))),
         ],
       ),
     );

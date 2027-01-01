@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/design_tokens.dart';
 import '../models/category.dart';
 import '../providers/published_curriculum_skills_provider.dart';
+import '../utils/locale_text.dart';
 
 /// Optional learning-objective disclosure, matched to the live stage catalogue.
 /// It never exposes answers or circumvents Free/Premium question access.
@@ -26,11 +27,11 @@ class PublishedStageSkillsPanel extends ConsumerWidget {
     if (skills == null || skills.isEmpty) return const SizedBox.shrink();
 
     final groups = <Category, List<String>>{};
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final lang = Localizations.localeOf(context).languageCode;
     for (final category in categories) {
       final names = skills
           .where((skill) => skill.categoryId == category.id)
-          .map((skill) => skill.localizedName(ar ? 'ar' : 'en'))
+          .map((skill) => skill.localizedName(lang))
           .toList(growable: false);
       if (names.isNotEmpty) groups[category] = names;
     }
@@ -59,13 +60,14 @@ class PublishedStageSkillsPanel extends ConsumerWidget {
           ),
           leading: Icon(Icons.account_tree_outlined, color: colors.primary),
           title: Text(
-            ar ? 'المهارات الرياضية المنشورة' : 'Published mathematical skills',
+            pickLocaleText(lang, 'المهارات الرياضية المنشورة', 'Published mathematical skills', 'Gepubliceerde wiskundevaardigheden'),
             style: textStyle.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           subtitle: Text(
-            ar
-                ? 'استكشف مهارات الفئات المنشورة حسب موضوعها.'
-                : 'Explore learning objectives grouped by topic.',
+            pickLocaleText(lang,
+                'استكشف مهارات الفئات المنشورة حسب موضوعها.',
+                'Explore learning objectives grouped by topic.',
+                'Bekijk leerdoelen gegroepeerd per onderwerp.'),
             style: textStyle.bodySmall,
           ),
           children: [
@@ -73,7 +75,7 @@ class PublishedStageSkillsPanel extends ConsumerWidget {
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  entry.key.getName(ar ? 'ar' : 'en'),
+                  entry.key.getName(lang),
                   style: textStyle.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -97,9 +99,10 @@ class PublishedStageSkillsPanel extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
             ],
             Text(
-              ar
-                  ? 'هذه أهداف تعليمية وليست نسب إتقان أو اعتماداً رسمياً. يُحسب تقدمك من محاولاتك الفعلية.'
-                  : 'These are learning objectives, not mastery percentages or official accreditation. Progress comes from real attempts.',
+              pickLocaleText(lang,
+                  'هذه أهداف تعليمية وليست نسب إتقان أو اعتماداً رسمياً. يُحسب تقدمك من محاولاتك الفعلية.',
+                  'These are learning objectives, not mastery percentages or official accreditation. Progress comes from real attempts.',
+                  'Dit zijn leerdoelen, geen beheersingspercentages of officiële accreditatie. Voortgang komt uit echte pogingen.'),
               style: textStyle.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
