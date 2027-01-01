@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/app_routes.dart';
 import '../../config/locale_policy.dart';
+import 'dutch_curriculum_preview_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../config/design_tokens.dart';
 import '../../providers/auth_provider.dart';
@@ -199,6 +200,8 @@ class SettingsScreen extends ConsumerWidget {
             RadioListTile<String>(value:'en',title:Text('language_english'.tr()),secondary:const Icon(Icons.language_rounded)),
             if(LocalePolicy.dutchEnabled) const RadioListTile<String>(value:'nl',title:Text('Nederlands (QA)'),secondary:Icon(Icons.language_rounded)),
           ]))))),
+          if (lang == 'nl' && DutchCurriculumPreviewScreen.enabled)
+            MobileActionRow(icon:Icons.route_outlined,color:primary,title:'Nederlandse leerpaden (QA)',subtitle:'Alleen ter controle',onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DutchCurriculumPreviewScreen()))),
         ]),
         const SizedBox(height:16),
         group('about_and_legal'.tr(),[
